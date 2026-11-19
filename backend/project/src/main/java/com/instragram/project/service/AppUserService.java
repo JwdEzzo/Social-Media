@@ -18,10 +18,12 @@ import com.instragram.project.exception.NotFoundException;
 import com.instragram.project.exception.UnauthorizedException;
 import com.instragram.project.mapper.MappingMethods;
 import com.instragram.project.model.AppUser;
+import com.instragram.project.model.Post;
 import com.instragram.project.model.ProfilePicture;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.repository.FollowRepository;
 import com.instragram.project.repository.PostLikeRepository;
+import com.instragram.project.repository.PostRepository;
 import com.instragram.project.repository.ProfilePictureRepository;
 import com.instragram.project.security.jwt.JwtService;
 import com.instragram.project.utils.FieldViolation;
@@ -59,6 +61,7 @@ public class AppUserService {
 	private final ProfilePictureRepository profilePictureRepository;
 	private final PostLikeRepository postLikeRepository;
 	private final FollowService followService;
+	private final PostRepository postRepository;
 
 	/**
 	 * Sign up a new user with the {@link SignUpRequest} <br>
@@ -165,7 +168,10 @@ public class AppUserService {
 	/**
 	 * Get Users who liked a post, most recent like first
 	 */
-	public Page<SearchUserResponse> getUsersWhoLikedPost(Long postId, Pageable pageable) {
+	public Page<SearchUserResponse> getUsersWhoLikedPost(Long postId, String viewerUsername, Pageable pageable) {
+		Post post = postRepository.findById(postId)
+				.orElseThrow(() -> new NotFoundException("Post with id " + postId + " was not found."));
+		followService.requireCanView(viewerUsername, post.getAppUser());
 		return postLikeRepository.findLikersByPostId(postId, pageable)
 				.map(mappingMethods::convertAppUserEntityToSearchUserResponse);
 	}

@@ -22,6 +22,7 @@ public class PostSaveService {
 	private final PostSaveRepository postSaveRepository;
 	private final AppUserRepository appUserRepository;
 	private final PostRepository postRepository;
+	private final FollowService followService;
 
 	// Toggle PostSave
 	@Transactional
@@ -34,13 +35,16 @@ public class PostSaveService {
 		// a delete of 0 rows means it was not saved, and the insert skips a row that
 		// already exists.
 		if (postSaveRepository.deleteByAppUserAndPost(user, post) == 0) {
+			// Unsaving stays allowed after losing access; saving needs it
+			followService.requireCanView(username, post.getAppUser());
 			postSaveRepository.insertIfAbsent(user.getId(), postId);
 		}
 	}
 
 	// Get save count for a post
-	public Long getSaveCount(Long postId) {
+	public Long getSaveCount(Long postId, String viewerUsername) {
 		Post post = getPostOrThrow(postId);
+		followService.requireCanView(viewerUsername, post.getAppUser());
 		return postSaveRepository.countByPost(post);
 	}
 

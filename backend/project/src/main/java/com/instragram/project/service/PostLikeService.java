@@ -24,6 +24,7 @@ public class PostLikeService {
 	private final AppUserRepository appUserRepository;
 	private final PostRepository postRepository;
 	private final NotificationService notificationService;
+	private final FollowService followService;
 
 	// Toggle PostLike
 	@Transactional
@@ -43,6 +44,8 @@ public class PostLikeService {
 		// Step 2: Not liked, so like it. 0 rows inserted means a concurrent request
 		// liked it first,
 		// and only the request that actually inserted sends the notification.
+		// Unliking (above) stays allowed after losing access; liking needs it
+		followService.requireCanView(username, post.getAppUser());
 		if (postLikeRepository.insertIfAbsent(user.getId(), postId) > 0) {
 			notificationService.createNotification(post.getAppUser(), // recipient - the post owner
 					user, // sender - the person liking
@@ -52,8 +55,9 @@ public class PostLikeService {
 	}
 
 	// Get like count for a post
-	public Long getLikeCount(Long postId) {
+	public Long getLikeCount(Long postId, String viewerUsername) {
 		Post post = getPostOrThrow(postId);
+		followService.requireCanView(viewerUsername, post.getAppUser());
 		return postLikeRepository.countByPost(post);
 	}
 

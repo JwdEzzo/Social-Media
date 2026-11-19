@@ -8,8 +8,10 @@ import com.instragram.project.exception.NotFoundException;
 import com.instragram.project.mapper.MappingMethods;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Comment;
+import com.instragram.project.model.Post;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.repository.CommentRepository;
+import com.instragram.project.repository.PostRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +28,8 @@ public class CommentService {
 	private final AppUserRepository appUserRepository;
 	private final MappingMethods mappingMethods;
 	private final NotificationService notificationService;
+	private final FollowService followService;
+	private final PostRepository postRepository;
 
 	// Create Comment
 	@Transactional
@@ -33,6 +37,7 @@ public class CommentService {
 		AppUser appUser = getUserOrThrow(username);
 
 		Comment comment = mappingMethods.convertWriteCommentRequestToCommentEntity(appUser, requestDto);
+		followService.requireCanView(username, comment.getPost().getAppUser());
 		commentRepository.save(comment);
 
 		notificationService.createNotification(comment.getPost().getAppUser(), // recipient - the post owner
@@ -46,7 +51,8 @@ public class CommentService {
 	 * number, size and sort, and the returned {@link Page} carries the total count
 	 * so the caller can render pagination controls.
 	 */
-	public Page<Comment> findByPostId(Long postId, Pageable pageable) {
+	public Page<Comment> findByPostId(Long postId, String viewerUsername, Pageable pageable) {
+		followService.requireCanView(viewerUsername, getPostOrThrow(postId).getAppUser());
 		return commentRepository.findByPostId(postId, pageable);
 	}
 
@@ -84,13 +90,19 @@ public class CommentService {
 	}
 
 	// Get number of comments on a post
-	public long getCommentCount(Long postId) {
+	public long getCommentCount(Long postId, String viewerUsername) {
+		followService.requireCanView(viewerUsername, getPostOrThrow(postId).getAppUser());
 		return commentRepository.countByPostId(postId);
 	}
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
 				.orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+	}
+
+	private Post getPostOrThrow(Long id) {
+		return postRepository.findById(id)
+				.orElseThrow(() -> new NotFoundException("Post with id " + id + " was not found."));
 	}
 
 	private Comment getCommentOrThrow(Long id) {

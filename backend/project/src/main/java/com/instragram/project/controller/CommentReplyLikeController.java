@@ -33,8 +33,8 @@ public class CommentReplyLikeController {
 
 	// GET : Get a Comment Reply's like count
 	@GetMapping("/comment-reply/{commentReplyId}/like-count")
-	public ResponseEntity<Long> getLikeCount(@PathVariable Long commentReplyId) {
-		long count = commentReplyLikeService.getLikeCount(commentReplyId);
+	public ResponseEntity<Long> getLikeCount(@PathVariable Long commentReplyId, Authentication authentication) {
+		long count = commentReplyLikeService.getLikeCount(commentReplyId, authentication == null ? null : authentication.getName());
 		return ResponseEntity.ok(count);
 	}
 

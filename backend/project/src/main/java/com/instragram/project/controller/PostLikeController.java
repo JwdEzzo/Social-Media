@@ -36,9 +36,9 @@ public class PostLikeController {
 
 	// GET : Get a Post's like count
 	@GetMapping("/post/{postId}/like-count")
-	public ResponseEntity<Long> getLikeCount(@PathVariable Long postId) {
+	public ResponseEntity<Long> getLikeCount(@PathVariable Long postId, Authentication authentication) {
 		try {
-			long count = postLikeService.getLikeCount(postId);
+			long count = postLikeService.getLikeCount(postId, authentication == null ? null : authentication.getName());
 			return ResponseEntity.ok(count);
 		} catch (Exception e) {
 			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();

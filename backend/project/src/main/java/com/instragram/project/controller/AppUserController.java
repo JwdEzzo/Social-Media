@@ -142,8 +142,8 @@ public class AppUserController {
 	@GetMapping("/liked-post/{postId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<SearchUserResponse>> getUsersWhoLikedPost(@PathVariable Long postId,
-			@PageableDefault(size = 20) Pageable pageable) {
-		return ResponseEntity.ok(new PagedModel<>(appUserService.getUsersWhoLikedPost(postId, pageable)));
+			@PageableDefault(size = 20) Pageable pageable, Authentication authentication) {
+		return ResponseEntity.ok(new PagedModel<>(appUserService.getUsersWhoLikedPost(postId, authentication.getName(), pageable)));
 	}
 
 	// GET: serve image bytes for a post

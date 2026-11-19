@@ -8,8 +8,10 @@ import com.instragram.project.exception.ForbiddenException;
 import com.instragram.project.exception.NotFoundException;
 import com.instragram.project.mapper.MappingMethods;
 import com.instragram.project.model.AppUser;
+import com.instragram.project.model.Comment;
 import com.instragram.project.model.CommentReply;
 import com.instragram.project.repository.AppUserRepository;
+import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.CommentReplyRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,8 @@ public class CommentReplyService {
 	private final AppUserRepository appUserRepository;
 	private final MappingMethods mappingMethods;
 	private final NotificationService notificationService;
+	private final FollowService followService;
+	private final CommentRepository commentRepository;
 
 	// Create Comment Reply
 	@Transactional
@@ -38,6 +42,7 @@ public class CommentReplyService {
 		}
 		// Create reply
 		CommentReply commentReply = mappingMethods.convertWriteReplyRequestToCommentReplyEntity(appUser, requestDto);
+		followService.requireCanView(username, commentReply.getComment().getPost().getAppUser());
 		commentReplyRepository.save(commentReply);
 
 		// Notify the comment owner
@@ -53,7 +58,8 @@ public class CommentReplyService {
 	 * number, size and sort, and the returned {@link Page} carries the total count
 	 * so the caller can render pagination controls.
 	 */
-	public Page<GetReplyResponse> findByCommentId(Long commentId, Pageable pageable) {
+	public Page<GetReplyResponse> findByCommentId(Long commentId, String viewerUsername, Pageable pageable) {
+		followService.requireCanView(viewerUsername, getCommentOrThrow(commentId).getPost().getAppUser());
 		return commentReplyRepository.findByCommentId(commentId, pageable)
 				.map(mappingMethods::convertCommentReplyEntityToGetCommentReplyResponse);
 	}
@@ -88,13 +94,19 @@ public class CommentReplyService {
 	}
 
 	// Get number of replies to a comment
-	public long getReplyCount(Long commentId) {
+	public long getReplyCount(Long commentId, String viewerUsername) {
+		followService.requireCanView(viewerUsername, getCommentOrThrow(commentId).getPost().getAppUser());
 		return commentReplyRepository.countByCommentId(commentId);
 	}
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
 				.orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+	}
+
+	private Comment getCommentOrThrow(Long id) {
+		return commentRepository.findById(id)
+				.orElseThrow(() -> new NotFoundException("Comment with id " + id + " was not found."));
 	}
 
 	private CommentReply getCommentReplyOrThrow(Long id) {

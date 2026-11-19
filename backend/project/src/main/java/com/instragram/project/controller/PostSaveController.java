@@ -37,8 +37,8 @@ public class PostSaveController {
 
 	// GET : Get a Post's save count
 	@GetMapping("/post/{postId}/save-count")
-	public ResponseEntity<Long> getSaveCount(@PathVariable Long postId) {
-		long count = postSaveService.getSaveCount(postId);
+	public ResponseEntity<Long> getSaveCount(@PathVariable Long postId, Authentication authentication) {
+		long count = postSaveService.getSaveCount(postId, authentication == null ? null : authentication.getName());
 		return ResponseEntity.ok(count);
 	}
 

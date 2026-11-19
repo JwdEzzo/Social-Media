@@ -219,6 +219,17 @@ public class FollowService {
 	}
 
 	/**
+	 * Throws {@link ForbiddenException} unless {@link #canView} allows it. Use it
+	 * before reading or adding to anything on a post (comments, replies, likes,
+	 * saves, counts), so a private account's posts stay closed to non-followers.
+	 */
+	public void requireCanView(String viewerUsername, AppUser owner) {
+		if (!canView(viewerUsername, owner)) {
+			throw new ForbiddenException("This account is private.");
+		}
+	}
+
+	/**
 	 * ONLY LOOK FOR PENDING REQUESTS, maybe we declined a previous one, it shouldnt
 	 * be the target of our response
 	 */

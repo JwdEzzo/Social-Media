@@ -51,20 +51,21 @@ public class CommentController {
 
 	// GET: Comment Count on a Post
 	@GetMapping("/post/{postId}/comment-count")
-	public ResponseEntity<Long> getCommentCount(@PathVariable Long postId) {
+	public ResponseEntity<Long> getCommentCount(@PathVariable Long postId, Authentication authentication) {
 		if (!postRepository.existsById(postId)) {
 			return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
 		}
 
-		Long count = commentService.getCommentCount(postId);
+		Long count = commentService.getCommentCount(postId, authentication == null ? null : authentication.getName());
 		return ResponseEntity.ok(count);
 	}
 
 	// Get Comments By PostId, paginated — ?page=0&size=20&sort=createdAt,desc
 	@GetMapping("/post/{postId}")
 	public ResponseEntity<PagedModel<GetCommentResponse>> getCommentsByPostId(@PathVariable Long postId,
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-		Page<GetCommentResponse> commentResponseDtos = commentService.findByPostId(postId, pageable)
+			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+			Authentication authentication) {
+		Page<GetCommentResponse> commentResponseDtos = commentService.findByPostId(postId, authentication == null ? null : authentication.getName(), pageable)
 				.map(mappingMethods::convertCommentEntityToGetCommentResponse);
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(commentResponseDtos));
 	}

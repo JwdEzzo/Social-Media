@@ -23,6 +23,7 @@ public class CommentLikeService {
 	private final CommentRepository commentRepository;
 	private final CommentLikeRepository commentLikeRepository;
 	private final NotificationService notificationService;
+	private final FollowService followService;
 
 	@Transactional
 	public void toggleLike(String username, Long commentId) {
@@ -43,6 +44,8 @@ public class CommentLikeService {
 		// Step 2: Not liked, so like it. 0 rows inserted means a concurrent request
 		// liked it first,
 		// and only the request that actually inserted sends the notification.
+		// Unliking (above) stays allowed after losing access; liking needs it
+		followService.requireCanView(username, comment.getPost().getAppUser());
 		if (commentLikeRepository.insertIfAbsent(user.getId(), commentId) > 0) {
 			notificationService.createNotification(comment.getAppUser(), // recipient - the comment owner
 					user, // sender - the person liking
@@ -52,8 +55,9 @@ public class CommentLikeService {
 	}
 
 	// Get like count for a comment
-	public Long getLikeCount(Long commentId) {
+	public Long getLikeCount(Long commentId, String viewerUsername) {
 		Comment comment = getCommentOrThrow(commentId);
+		followService.requireCanView(viewerUsername, comment.getPost().getAppUser());
 		return commentLikeRepository.countByComment(comment);
 	}
 
