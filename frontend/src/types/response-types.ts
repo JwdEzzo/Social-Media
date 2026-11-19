@@ -17,7 +17,6 @@ export interface GetUserResponse {
   createdAt: string;
   updatedAt: string;
   accountStatus: AccountStatus;
-  posts: GetPostResponse[];
 }
 
 // The logged-in user's own account, from GET /users/me

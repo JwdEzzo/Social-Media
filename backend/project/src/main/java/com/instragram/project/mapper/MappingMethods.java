@@ -94,11 +94,6 @@ public class MappingMethods {
 				.toUriString();
 	}
 
-	// Convert List<Post> to List<GetPostResponse> responses;
-	public List<GetPostResponse> convertListPostEntityToListGetPostResponse(List<Post> posts) {
-		return posts.stream().map(this::convertPostEntityToGetPostResponse).collect(Collectors.toList());
-	}
-
 	// Convert AppUser to GetUserresponse
 	public GetUserResponse convertAppUserEntityToGetUserResponse(AppUser appUser) {
 		GetUserResponse response = new GetUserResponse();
@@ -109,7 +104,6 @@ public class MappingMethods {
 		response.setCreatedAt(appUser.getCreatedAt());
 		response.setUpdatedAt(appUser.getUpdatedAt());
 		response.setAccountStatus(appUser.getAccountStatus());
-		response.setPosts(convertListPostEntityToListGetPostResponse(appUser.getPosts()));
 		return response;
 	}
 
