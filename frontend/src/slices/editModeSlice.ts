@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { closePostModal, openPostModal } from "@/slices/viewPostSlice";
 
 interface EditModeState {
   isEditing: boolean;
@@ -30,12 +31,13 @@ export const editModeSlice = createSlice({
       state.replyId = action.payload;
       state.editType = "reply";
     },
-    closeEditMode: (state) => {
-      state.isEditing = false;
-      state.commentId = null;
-      state.replyId = null;
-      state.editType = null;
-    },
+    closeEditMode: () => EditModeInitialState,
+  },
+  // Same as reply mode: an edit never outlives the post modal it started in
+  extraReducers: (builder) => {
+    builder
+      .addCase(openPostModal, () => EditModeInitialState)
+      .addCase(closePostModal, () => EditModeInitialState);
   },
 });
 

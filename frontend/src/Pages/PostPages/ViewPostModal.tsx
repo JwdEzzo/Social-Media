@@ -128,6 +128,19 @@ function ViewPostModal() {
   // below can only use stable functions, and setState is stable.
   const [isSubmitError, setIsSubmitError] = useState<boolean>(false);
 
+  // B8: a half-typed comment is thrown away when the modal closes or shows a
+  // different post (reply/edit mode reset in their slices on the same events).
+  // This component stays mounted while closed, so its local state would
+  // otherwise carry over. Adjusting state during render on a key change is
+  // React's recommended alternative to an effect here.
+  const composerKey = isOpen ? selectedPostId : null;
+  const [prevComposerKey, setPrevComposerKey] = useState(composerKey);
+  if (composerKey !== prevComposerKey) {
+    setPrevComposerKey(composerKey);
+    setNewComment("");
+    setIsSubmitError(false);
+  }
+
   // Fetch comments for the current post, a page at a time
   const commentsQuery = useGetCommentsByPostIdInfiniteQuery(
     { postId: selectedPostId! },
@@ -167,8 +180,9 @@ function ViewPostModal() {
   const [deletePostById, { isLoading: isPostDeleting }] =
     useDeletePostByPostIdMutation();
 
+  // Draft, reply and edit state are reset by the composerKey check above and
+  // the reply/edit slices, which covers every way the modal closes
   function handleCloseViewModal(): void {
-    setIsSubmitError(false);
     dispatch(closePostModal());
   }
 

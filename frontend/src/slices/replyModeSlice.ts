@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { closePostModal, openPostModal } from "@/slices/viewPostSlice";
 
 interface ReplyModeState {
   isReplying: boolean;
@@ -28,11 +29,14 @@ export const replyModeSlice = createSlice({
       state.isReplying = false;
       state.commentId = null;
     },
-    resetReplyMode: (state) => {
-      state.isReplying = false;
-      state.commentId = null;
-      state.username = null;
-    },
+    resetReplyMode: () => ReplyModeInitialState,
+  },
+  // Reply mode belongs to one viewing of one post: opening or closing the post
+  // modal by any route ends it, so a reply can't land on the previous post
+  extraReducers: (builder) => {
+    builder
+      .addCase(openPostModal, () => ReplyModeInitialState)
+      .addCase(closePostModal, () => ReplyModeInitialState);
   },
 });
 
