@@ -3,10 +3,16 @@ package com.instragram.project.configuration;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.repository.AppUserRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
+// Seeds three demo accounts whose password is their username. Dev only: run
+// with SPRING_PROFILES_ACTIVE=dev (or --spring.profiles.active=dev) to get them
+// on a fresh database. Never active by default, so no other environment gets
+// guessable logins.
 @Component
+@Profile("dev")
 public class DataInitialization implements CommandLineRunner {
 
 	private final AppUserRepository appUserRepository;
