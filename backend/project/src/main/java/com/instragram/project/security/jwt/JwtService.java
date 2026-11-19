@@ -3,19 +3,46 @@ package com.instragram.project.security.jwt;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import java.security.Key;
+import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 import javax.crypto.SecretKey;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 @Service
 public class JwtService {
 
-	private final String secretKey = "oOH5jWkeT6vxI1BOz3CH6pM4xyWNjfs6hsCFSveApo8=";
+	// HS256 needs a key of at least 256 bits.
+	private static final int MIN_KEY_BYTES = 32;
+
+	private final SecretKey signingKey;
+
+	/**
+	 * @param base64Secret the JWT_SECRET env var (via jwt.secret): base64 of at
+	 *                     least 32 random bytes. Startup fails if it is missing,
+	 *                     not base64, or too short.
+	 */
+	public JwtService(@Value("${jwt.secret:}") String base64Secret) {
+		if (base64Secret == null || base64Secret.isBlank()) {
+			throw new IllegalStateException(
+					"JWT_SECRET is not set. Set it to base64 of 32+ random bytes before starting the backend.");
+		}
+		byte[] keyBytes;
+		try {
+			keyBytes = Base64.getDecoder().decode(base64Secret.trim());
+		} catch (IllegalArgumentException e) {
+			throw new IllegalStateException("JWT_SECRET is not valid base64.", e);
+		}
+		if (keyBytes.length < MIN_KEY_BYTES) {
+			throw new IllegalStateException("JWT_SECRET decodes to " + keyBytes.length + " bytes; at least "
+					+ MIN_KEY_BYTES + " are required.");
+		}
+		this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+	}
 
 	public String generateToken(String username) {
 		Map<String, Object> claims = new HashMap<>();
@@ -25,8 +52,8 @@ public class JwtService {
 				.and().signWith(getKey()).compact();
 	}
 
-	private Key getKey() {
-		return Keys.hmacShaKeyFor(secretKey.getBytes());
+	private SecretKey getKey() {
+		return signingKey;
 	}
 
 	public String extractUsername(String token) {
@@ -43,7 +70,7 @@ public class JwtService {
 	}
 
 	private Claims extractAllClaims(String token) {
-		return Jwts.parser().verifyWith((SecretKey) getKey()).build().parseSignedClaims(token).getPayload();
+		return Jwts.parser().verifyWith(getKey()).build().parseSignedClaims(token).getPayload();
 	}
 
 	public Boolean validateToken(String token, UserDetails userDetails) {
