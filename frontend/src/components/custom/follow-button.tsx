@@ -4,6 +4,10 @@ import {
   useIsFollowedQuery,
   useToggleFollowMutation,
 } from "@/api/followers/followApi";
+import {
+  getFollowButtonState,
+  type FollowButtonVariant,
+} from "@/components/custom/follow-button-state";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
@@ -11,54 +15,59 @@ interface FollowButtonProps {
   username: string;
 }
 
+const variantClasses: Record<FollowButtonVariant, string> = {
+  cancel: "bg-destructive text-white hover:bg-destructive/90",
+  pending: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+  following:
+    "bg-secondary text-secondary-foreground hover:bg-destructive/10 hover:text-destructive",
+  follow: "bg-sky-500 text-white hover:bg-sky-600",
+  neutral: "bg-secondary text-secondary-foreground",
+};
+
 // toggleFollow's invalidatesTags refreshes everything a follow affects
 // (counts, follower lists, the following feed), so no callback is needed here
 function FollowButton({ username }: FollowButtonProps) {
   const [isHoveringPending, setIsHoveringPending] = useState(false);
 
-  const { data: isFollowed } = useIsFollowedQuery(username);
-  const { data: pendingRequestId } = useHasPendingRequestQuery(username);
+  // currentData, not data: data keeps the previous username's answer while
+  // this one loads, which would show another profile's Follow/Unfollow state
+  const followedQuery = useIsFollowedQuery(username);
+  const pendingQuery = useHasPendingRequestQuery(username);
   const [toggleFollow, { isLoading: isTogglingFollow }] =
     useToggleFollowMutation();
   const [cancelRequest, { isLoading: isCancelling }] =
     useCancelFollowRequestMutation();
 
-  const isPending = pendingRequestId !== undefined && pendingRequestId > 0;
+  const pendingRequestId = pendingQuery.currentData;
+  const state = getFollowButtonState({
+    isFollowed: followedQuery.currentData,
+    pendingRequestId,
+    isStatusError: followedQuery.isError || pendingQuery.isError,
+    isStatusFetching: followedQuery.isFetching || pendingQuery.isFetching,
+    isMutating: isTogglingFollow || isCancelling,
+    isHoveringPending,
+  });
 
   function handleFollowClick() {
-    if (isPending && pendingRequestId) {
+    if (state.action === "cancel" && pendingRequestId) {
       cancelRequest({
         requestId: pendingRequestId,
         targetUsername: username,
       });
-      return;
+    } else if (state.action === "toggle") {
+      toggleFollow(username);
     }
-    toggleFollow(username);
   }
 
   return (
     <Button
-      className={`ml-2 h-8 cursor-pointer rounded-lg px-4 text-sm font-semibold shadow-none transition-colors ${
-        isPending && isHoveringPending
-          ? "bg-destructive text-white hover:bg-destructive/90"
-          : isPending
-            ? "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-            : isFollowed
-              ? "bg-secondary text-secondary-foreground hover:bg-destructive/10 hover:text-destructive"
-              : "bg-sky-500 text-white hover:bg-sky-600"
-      }`}
+      className={`ml-2 h-8 cursor-pointer rounded-lg px-4 text-sm font-semibold shadow-none transition-colors ${variantClasses[state.variant]}`}
       onClick={handleFollowClick}
-      onMouseEnter={() => isPending && setIsHoveringPending(true)}
+      onMouseEnter={() => state.action === "cancel" && setIsHoveringPending(true)}
       onMouseLeave={() => setIsHoveringPending(false)}
-      disabled={isTogglingFollow || isCancelling}
+      disabled={state.disabled}
     >
-      {isPending && isHoveringPending
-        ? "Cancel"
-        : isPending
-          ? "Pending"
-          : isFollowed
-            ? "Unfollow"
-            : "Follow"}
+      {state.label}
     </Button>
   );
 }
