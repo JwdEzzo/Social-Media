@@ -1,3 +1,4 @@
+import { MAX_TEXT_LENGTH } from "@/utils/limits";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -26,7 +27,11 @@ import UserAvatar from "@/components/custom/user-avatar";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 const updateProfileSchema = z.object({
-  bioText: z.string().nullable().optional(),
+  bioText: z
+    .string()
+    .max(MAX_TEXT_LENGTH, `Bio must be at most ${MAX_TEXT_LENGTH} characters`)
+    .nullable()
+    .optional(),
 });
 
 type UpdateProfileSchema = z.infer<typeof updateProfileSchema>;
@@ -182,6 +187,7 @@ function SetOrEditProfile({ title, isEditingProfile }: SetOrEditProfileProps) {
                       <FormControl>
                         <Input
                           placeholder="Enter Bio"
+                          maxLength={MAX_TEXT_LENGTH}
                           {...field}
                           disabled={isSubmitting}
                           type="text"

@@ -1,5 +1,6 @@
 package com.instragram.project.controller;
 
+import com.instragram.project.dto.TextLimits;
 import com.instragram.project.dto.security.request.LoginRequest;
 import com.instragram.project.dto.security.request.SignUpRequest;
 import com.instragram.project.dto.security.response.LoginResponse;
@@ -13,6 +14,7 @@ import com.instragram.project.dto.user.response.SignUpResponse;
 import com.instragram.project.enums.AccountStatus;
 import com.instragram.project.service.AppUserService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -174,7 +176,7 @@ public class AppUserController {
 	@PutMapping(value = "/username/{username}/update-profile-upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> updateUserProfileWithUpload(@PathVariable String username,
-			@RequestParam(value = "bioText", required = false) String bioText,
+			@RequestParam(value = "bioText", required = false) @Size(max = TextLimits.MAX_TEXT, message = "Bio must be at most 255 characters") String bioText,
 			@RequestParam(value = "profileImage", required = false) MultipartFile image,
 			Authentication authentication) {
 

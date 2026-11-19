@@ -1,3 +1,4 @@
+import { MAX_TEXT_LENGTH } from "@/utils/limits";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -35,7 +36,9 @@ interface PostFormModalProps {
 type PostSchema = z.infer<typeof postSchema>;
 
 const postSchema = z.object({
-  description: z.string().min(0, "Description is required"),
+  description: z
+    .string()
+    .max(MAX_TEXT_LENGTH, `Caption must be at most ${MAX_TEXT_LENGTH} characters`),
 });
 
 export interface PostFormData {
@@ -270,6 +273,7 @@ function PostFormModal({
                     <FormControl>
                       <Textarea
                         placeholder="Write a caption..."
+                        maxLength={MAX_TEXT_LENGTH}
                         {...field}
                         disabled={isSubmitting}
                         rows={3}

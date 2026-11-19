@@ -1,11 +1,14 @@
 package com.instragram.project.controller;
 
+import com.instragram.project.dto.TextLimits;
 import com.instragram.project.dto.post.request.EditPostWithUploadRequest;
 import com.instragram.project.dto.post.response.GetPostResponse;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.PostImage;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.service.PostService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +54,8 @@ public class PostController {
 	// POST: create post with image upload
 	@PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize("isAuthenticated()")
-	public ResponseEntity<Void> uploadPost(@RequestParam("description") String description,
+	public ResponseEntity<Void> uploadPost(
+			@RequestParam("description") @Size(max = TextLimits.MAX_TEXT, message = "Caption must be at most 255 characters") String description,
 			@RequestParam("image") MultipartFile image, Authentication authentication) {
 		String username = authentication.getName();
 		postService.createPostWithUpload(description, image, username);
@@ -180,7 +184,7 @@ public class PostController {
 	// image when present
 	@PutMapping(value = "/edit-with-upload/{postId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize("isAuthenticated()")
-	public ResponseEntity<Void> editPostWithUpload(@PathVariable Long postId, EditPostWithUploadRequest requestDto,
+	public ResponseEntity<Void> editPostWithUpload(@PathVariable Long postId, @Valid EditPostWithUploadRequest requestDto,
 			Authentication authentication) throws IOException {
 		String username = authentication.getName();
 		postService.updatePostWithUpload(postId, requestDto, username);

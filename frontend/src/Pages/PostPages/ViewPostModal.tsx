@@ -65,6 +65,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import Spinner from "@/components/custom/spinner";
 import { StatusCard } from "@/components/custom/status-card";
 import { formatDate } from "@/utils/helpers";
+import { MAX_TEXT_LENGTH } from "@/utils/limits";
 import { getPostModalView } from "@/Pages/PostPages/post-modal-view";
 
 // The post viewer opened from a post tile or "View Comments". Whether it's open and
@@ -644,6 +645,7 @@ function ViewPostModal() {
               />
               <Input
                 ref={focusRef}
+                maxLength={MAX_TEXT_LENGTH}
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder={

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -25,6 +26,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -184,6 +187,30 @@ public class GlobalExceptionHandler {
 		if (!global.isEmpty())
 			errors.put("_form", global);
 		log.warn("Validation failed: {}", errors);
+
+		return ResponseEntity.badRequest()
+				.body(ApiResponse.validationError("Validation failed for one or more fields.", errors));
+	}
+
+	/**
+	 * A constraint on a plain controller parameter fails, e.g.
+	 * {@code @RequestParam @Size(max = 255) String description} on a multipart
+	 * upload. Spring's built-in method validation throws this instead of
+	 * {@link MethodArgumentNotValidException}. Same response shape as
+	 * {@link #handleValidation}, keyed by parameter name. <br>
+	 * {@code 400} - client error.
+	 */
+	@ExceptionHandler(HandlerMethodValidationException.class)
+	public ResponseEntity<ApiResponse<Void>> handleParameterValidation(HandlerMethodValidationException ex) {
+
+		Map<String, List<String>> errors = new LinkedHashMap<>();
+		for (ParameterValidationResult result : ex.getParameterValidationResults()) {
+			String name = result.getMethodParameter().getParameterName();
+			List<String> messages = result.getResolvableErrors().stream()
+					.map(MessageSourceResolvable::getDefaultMessage).toList();
+			errors.computeIfAbsent(name != null ? name : "_form", k -> new ArrayList<>()).addAll(messages);
+		}
+		log.warn("Parameter validation failed: {}", errors);
 
 		return ResponseEntity.badRequest()
 				.body(ApiResponse.validationError("Validation failed for one or more fields.", errors));
