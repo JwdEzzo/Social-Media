@@ -65,6 +65,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import Spinner from "@/components/custom/spinner";
 import { StatusCard } from "@/components/custom/status-card";
 import { formatDate } from "@/utils/helpers";
+import { getPostModalView } from "@/Pages/PostPages/post-modal-view";
 
 // The post viewer opened from a post tile or "View Comments". Whether it's open and
 // which post it shows live in the viewPostModal slice (openPostModal / closePostModal),
@@ -160,9 +161,10 @@ function ViewPostModal() {
     isFetchingNextPage: isFetchingMoreComments,
   } = usePagedList(commentsQuery);
 
-  // Fetch post details
+  // Fetch post details. currentData, not data: data keeps the previous post
+  // while this one loads or after it fails
   const {
-    data: post,
+    currentData: post,
     isLoading: isPostLoading,
     isError: isPostError,
     refetch: refetchPost,
@@ -363,29 +365,18 @@ function ViewPostModal() {
 
   if (!isOpen) return null;
 
-  // Post data matches the selected post ID and nothing is still loading
-  const isPostReady =
-    post?.id === selectedPostId && !isPostLoading && !isCommentsLoading;
-
-  // Show loading screen while the post loads, or while it's being deleted
-  if (!isPostReady || isPostDeleting) {
-    return (
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 sm:p-4 md:p-8"
-        onClick={handleCloseViewModal}
-      >
-        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card p-8 shadow-xl">
-          <Spinner className="mx-auto size-8" />
-          <p className="mt-4 text-sm text-muted-foreground">
-            {isPostReady ? "Deleting Post..." : "Loading post..."}
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const view = getPostModalView({
+    selectedPostId,
+    loadedPostId: post?.id,
+    isPostLoading,
+    isCommentsLoading,
+    isPostError,
+    isCommentsError,
+    isPostDeleting,
+  });
 
   // Show error screen if there are errors loading post or comments
-  if (isPostError || isCommentsError) {
+  if (view === "error") {
     return (
       <div
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 sm:p-4 md:p-8"
@@ -407,6 +398,23 @@ function ViewPostModal() {
             Close
           </Button>
         </StatusCard>
+      </div>
+    );
+  }
+
+  // Show loading screen while the post loads, or while it's being deleted
+  if (view !== "ready" || !post) {
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 sm:p-4 md:p-8"
+        onClick={handleCloseViewModal}
+      >
+        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card p-8 shadow-xl">
+          <Spinner className="mx-auto size-8" />
+          <p className="mt-4 text-sm text-muted-foreground">
+            {view === "deleting" ? "Deleting Post..." : "Loading post..."}
+          </p>
+        </div>
       </div>
     );
   }
