@@ -78,13 +78,20 @@ const CommentCard = memo(
       { commentId: comment.id },
       { skip: !showReplies },
     );
-    const { isLoading: isRepliesLoading } = repliesQuery;
     const {
+      // Not the query's isLoading: that stays false while retrying after an error
+      isLoadingFirstPage: isRepliesLoading,
       items: replies,
       loadMore: loadMoreReplies,
       hasNextPage: hasMoreReplies,
       isFetchingNextPage: isFetchingMoreReplies,
+      isListError: isRepliesError,
+      isLoadMoreError: isLoadMoreRepliesError,
     } = usePagedList(repliesQuery);
+
+    function handleRetryReplies() {
+      void repliesQuery.refetch();
+    }
 
     // Matches the backend: only the author edits; the post owner can also delete
     const canEdit = isMe(comment.appUser.username);
@@ -172,18 +179,21 @@ const CommentCard = memo(
                     }`}
               </button>
             )}
-            {/* If showReplies is true, render the replies */}
-            {/* If replies are loading, show loading replies... */}
-            {/* If they are loaded, and their length is > 0 , render them */}
-            {/* If either the 1st condition or the 3rd is false, show "No replies yet" */}
-
-            {/* Replies Section */}
+            {/* Replies Section: loading, then failed (with a retry), then the
+                replies, and "No replies yet" only for a list that loaded empty */}
             {showReplies && (
               <div>
                 {isRepliesLoading ? (
                   <div className="mt-2 text-xs text-muted-foreground">
                     Loading replies...
                   </div>
+                ) : isRepliesError ? (
+                  <button
+                    onClick={handleRetryReplies}
+                    className="mt-2 text-xs font-semibold text-destructive hover:opacity-70"
+                  >
+                    Couldn't load replies. Try again
+                  </button>
                 ) : replies.length > 0 ? (
                   <>
                     {replies.map((reply) => (
@@ -207,7 +217,9 @@ const CommentCard = memo(
                       >
                         {isFetchingMoreReplies
                           ? "Loading replies..."
-                          : "View more replies"}
+                          : isLoadMoreRepliesError
+                            ? "Couldn't load more replies. Try again"
+                            : "View more replies"}
                       </button>
                     )}
                   </>
