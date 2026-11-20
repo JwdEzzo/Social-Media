@@ -32,6 +32,24 @@ function IncomingRequestsCard() {
   // Accept and Decline share one guard per row: once either is running, both disable
   const { run, isPending } = usePendingIds<number>();
 
+  function handleAccept(requestId: number, requesterUsername: string) {
+    void run(requestId, () =>
+      toastOnError(
+        acceptOneFollowRequest({ requestId, requesterUsername }).unwrap(),
+        `Couldn't accept ${requesterUsername}'s request.`,
+      ),
+    );
+  }
+
+  function handleDecline(requestId: number, requesterUsername: string) {
+    void run(requestId, () =>
+      toastOnError(
+        declineOneFollowRequest({ requestId, requesterUsername }).unwrap(),
+        `Couldn't decline ${requesterUsername}'s request.`,
+      ),
+    );
+  }
+
   if (loggedInUser?.accountStatus !== "PRIVATE") {
     return null;
   }
@@ -61,14 +79,9 @@ function IncomingRequestsCard() {
                 className="h-8 rounded-lg bg-sky-500 px-4 font-semibold text-white shadow-none hover:bg-sky-600"
                 disabled={isPending(followRequest.requestId)}
                 onClick={() =>
-                  run(followRequest.requestId, () =>
-                    toastOnError(
-                      acceptOneFollowRequest({
-                        requestId: followRequest.requestId,
-                        requesterUsername: followRequest.requesterUsername,
-                      }).unwrap(),
-                      `Couldn't accept ${followRequest.requesterUsername}'s request.`,
-                    ),
+                  handleAccept(
+                    followRequest.requestId,
+                    followRequest.requesterUsername,
                   )
                 }
               >
@@ -79,14 +92,9 @@ function IncomingRequestsCard() {
                 size="sm"
                 disabled={isPending(followRequest.requestId)}
                 onClick={() =>
-                  run(followRequest.requestId, () =>
-                    toastOnError(
-                      declineOneFollowRequest({
-                        requestId: followRequest.requestId,
-                        requesterUsername: followRequest.requesterUsername,
-                      }).unwrap(),
-                      `Couldn't decline ${followRequest.requesterUsername}'s request.`,
-                    ),
+                  handleDecline(
+                    followRequest.requestId,
+                    followRequest.requesterUsername,
                   )
                 }
               >

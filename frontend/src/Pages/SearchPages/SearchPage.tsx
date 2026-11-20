@@ -76,6 +76,22 @@ function SearchPage() {
   const [deleteSearch] = useDeleteSearchForUserMutation();
   const { run: runDeleteSearch, isPending: isDeletingSearch } =
     usePendingIds<number>();
+
+  function handleClearAllSearches() {
+    void toastOnError(
+      deleteAllSearches().unwrap(),
+      "Couldn't clear your recent searches.",
+    );
+  }
+
+  function handleDeleteSearch(id: number, searchTerm: string) {
+    void runDeleteSearch(id, () =>
+      toastOnError(
+        deleteSearch(id).unwrap(),
+        `Couldn't remove "${searchTerm}".`,
+      ),
+    );
+  }
   const [deleteAllSearches, { isLoading: isDeletingAllSearches }] =
     useDeleteAllSearchesForUserMutation();
 
@@ -262,12 +278,7 @@ function SearchPage() {
                   <button
                     type="button"
                     className="cursor-pointer text-sm text-sky-500 hover:text-sky-600 disabled:opacity-60"
-                    onClick={() =>
-                      void toastOnError(
-                        deleteAllSearches().unwrap(),
-                        "Couldn't clear your recent searches.",
-                      )
-                    }
+                    onClick={handleClearAllSearches}
                     disabled={isDeletingAllSearches}
                   >
                     Clear all
@@ -327,12 +338,7 @@ function SearchPage() {
                     className="shrink-0 cursor-pointer text-muted-foreground hover:text-foreground disabled:opacity-60"
                     disabled={isDeletingSearch(term.id)}
                     onClick={() =>
-                      runDeleteSearch(term.id, () =>
-                        toastOnError(
-                          deleteSearch(term.id).unwrap(),
-                          `Couldn't remove "${term.searchTerm}".`,
-                        ),
-                      )
+                      handleDeleteSearch(term.id, term.searchTerm)
                     }
                   >
                     <X className="size-5" strokeWidth={1.5} />

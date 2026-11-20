@@ -32,6 +32,13 @@ function NotificationDropdown() {
     useMarkAllAsReadMutation();
   const openNotification = useOpenNotification();
 
+  function handleMarkAllAsRead() {
+    void toastOnError(
+      markAllAsRead().unwrap(),
+      "Couldn't mark notifications as read.",
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -51,12 +58,7 @@ function NotificationDropdown() {
             </span>
           </div>
           <Button
-            onClick={() =>
-              void toastOnError(
-                markAllAsRead().unwrap(),
-                "Couldn't mark notifications as read.",
-              )
-            }
+            onClick={handleMarkAllAsRead}
             disabled={isMarkingAll}
             variant="ghost"
             size="sm"

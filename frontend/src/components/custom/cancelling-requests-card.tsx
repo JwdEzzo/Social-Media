@@ -20,6 +20,15 @@ function CancellingRequestsCard() {
   const [cancelFollowRequest] = useCancelFollowRequestMutation();
   const { run, isPending } = usePendingIds<number>();
 
+  function handleCancel(requestId: number, targetUsername: string) {
+    void run(requestId, () =>
+      toastOnError(
+        cancelFollowRequest({ requestId, targetUsername }).unwrap(),
+        `Couldn't cancel your request to ${targetUsername}.`,
+      ),
+    );
+  }
+
   if (outgoingRequests.length === 0) {
     return null;
   }
@@ -43,15 +52,7 @@ function CancellingRequestsCard() {
               className="h-8 rounded-lg bg-secondary px-4 text-sm font-semibold text-secondary-foreground shadow-none hover:bg-destructive hover:text-white"
               disabled={isPending(request.requestId)}
               onClick={() =>
-                run(request.requestId, () =>
-                  toastOnError(
-                    cancelFollowRequest({
-                      requestId: request.requestId,
-                      targetUsername: request.targetUsername,
-                    }).unwrap(),
-                    `Couldn't cancel your request to ${request.targetUsername}.`,
-                  ),
-                )
+                handleCancel(request.requestId, request.targetUsername)
               }
             >
               Cancel

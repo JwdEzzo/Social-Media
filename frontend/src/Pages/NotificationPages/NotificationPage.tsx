@@ -22,6 +22,13 @@ function NotificationPage() {
   const [markAllAsRead, { isLoading: isMarkingAll }] =
     useMarkAllAsReadMutation();
 
+  function handleMarkAllAsRead() {
+    void toastOnError(
+      markAllAsRead().unwrap(),
+      "Couldn't mark notifications as read.",
+    );
+  }
+
   const notificationsQuery = useGetAllNotificationsInfiniteQuery(undefined, {
     refetchOnFocus: true,
   });
@@ -108,12 +115,7 @@ function NotificationPage() {
             </div>
             {hasUnread && (
               <Button
-                onClick={() =>
-                  void toastOnError(
-                    markAllAsRead().unwrap(),
-                    "Couldn't mark notifications as read.",
-                  )
-                }
+                onClick={handleMarkAllAsRead}
                 disabled={isMarkingAll}
                 variant="outline"
                 size="sm"

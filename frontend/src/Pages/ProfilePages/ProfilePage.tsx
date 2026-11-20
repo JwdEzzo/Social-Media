@@ -40,6 +40,12 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
   const { state, actions } = useProfileLogic(isOwnProfile);
   const { profileUser, viewMode } = state;
 
+  function handleToggleAccountStatus() {
+    if (profileUser?.username) {
+      void actions.toggleAccountStatus(profileUser.username);
+    }
+  }
+
   // Posts section: which list the active tab shows, and which state it's in
   const isPostsTab = viewMode === "posts";
 
@@ -215,13 +221,7 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
                             <DropdownMenuItem
                               className="cursor-pointer"
                               disabled={state.isTogglingAccountStatus}
-                              onClick={() => {
-                                if (profileUser?.username) {
-                                  void actions.toggleAccountStatus(
-                                    profileUser.username,
-                                  );
-                                }
-                              }}
+                              onClick={handleToggleAccountStatus}
                             >
                               {profileUser?.accountStatus === "PRIVATE"
                                 ? "Set Account to Public"
