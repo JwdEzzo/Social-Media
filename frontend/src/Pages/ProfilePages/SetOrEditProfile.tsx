@@ -29,6 +29,7 @@ import {
 } from "react";
 import UserAvatar from "@/components/custom/user-avatar";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { applyServerErrors } from "@/utils/errors";
 
 const updateProfileSchema = z.object({
   bioText: z
@@ -47,10 +48,8 @@ interface SetOrEditProfileProps {
 
 function SetOrEditProfile({ title, isEditingProfile }: SetOrEditProfileProps) {
   const { loggedInUsername: username, loggedInUser: user } = useCurrentUser();
-  const [
-    updateUserProfileWithUpload,
-    { isLoading: isSubmitting, isError, isSuccess },
-  ] = useUpdateUserProfileWithUploadMutation();
+  const [updateUserProfileWithUpload, { isLoading: isSubmitting, isSuccess }] =
+    useUpdateUserProfileWithUploadMutation();
 
   const navigate = useNavigate();
 
@@ -100,9 +99,13 @@ function SetOrEditProfile({ title, isEditingProfile }: SetOrEditProfileProps) {
 
       navigate("/me");
     } catch (error) {
-      console.error("Update failed:", error);
+      // A bio error goes under the input; anything else (403, too-large or
+      // non-image file, server down) becomes the banner with the server's message
+      applyServerErrors(error, form, Object.keys(updateProfileSchema.shape));
     }
   }
+
+  const serverError = form.formState.errors.root?.server;
 
   function handleFileSelect(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -287,11 +290,9 @@ function SetOrEditProfile({ title, isEditingProfile }: SetOrEditProfileProps) {
                   )}
                 </Button>
 
-                {isError && (
+                {serverError && (
                   <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
-                    {isEditingProfile
-                      ? "Failed to update profile! Please try again."
-                      : "Failed to set profile! Please try again."}
+                    {serverError.message}
                   </div>
                 )}
 

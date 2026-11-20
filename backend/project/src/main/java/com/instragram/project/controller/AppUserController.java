@@ -13,6 +13,7 @@ import com.instragram.project.dto.user.response.GetCurrentUserResponse;
 import com.instragram.project.dto.user.response.GetUserResponse;
 import com.instragram.project.dto.user.response.SignUpResponse;
 import com.instragram.project.enums.AccountStatus;
+import com.instragram.project.exception.ForbiddenException;
 import com.instragram.project.exception.UnauthorizedException;
 import com.instragram.project.security.ratelimit.AuthThrottle;
 import com.instragram.project.service.AppUserService;
@@ -187,7 +188,7 @@ public class AppUserController {
 			@Valid @RequestBody UpdateCredentialsRequest request, Authentication authentication) {
 
 		if (!authentication.getName().equals(username)) {
-			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+			throw new ForbiddenException("You can only change your own credentials.");
 		}
 
 		LoginResponse response = appUserService.updateUserCredentials(username, request);
@@ -203,7 +204,7 @@ public class AppUserController {
 			Authentication authentication) {
 
 		if (!authentication.getName().equals(username)) {
-			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+			throw new ForbiddenException("You can only edit your own profile.");
 		}
 
 		// Passed through as-is: null (not sent) keeps the bio, blank clears it
@@ -221,7 +222,7 @@ public class AppUserController {
 			@Valid @RequestBody DeleteAccountRequest request, Authentication authentication) {
 
 		if (!authentication.getName().equals(username)) {
-			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+			throw new ForbiddenException("You can only delete your own account.");
 		}
 
 		appUserService.deleteUser(username, request.getPassword());
