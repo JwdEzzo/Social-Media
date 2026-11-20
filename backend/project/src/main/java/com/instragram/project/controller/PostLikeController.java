@@ -2,7 +2,6 @@ package com.instragram.project.controller;
 
 import com.instragram.project.service.PostLikeService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -37,12 +36,8 @@ public class PostLikeController {
 	// GET : Get a Post's like count
 	@GetMapping("/post/{postId}/like-count")
 	public ResponseEntity<Long> getLikeCount(@PathVariable Long postId, Authentication authentication) {
-		try {
-			long count = postLikeService.getLikeCount(postId, authentication == null ? null : authentication.getName());
-			return ResponseEntity.ok(count);
-		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-		}
+		long count = postLikeService.getLikeCount(postId, authentication == null ? null : authentication.getName());
+		return ResponseEntity.ok(count);
 	}
 
 	// GET : Check if a user liked a post

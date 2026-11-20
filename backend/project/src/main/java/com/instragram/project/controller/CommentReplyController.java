@@ -50,12 +50,8 @@ public class CommentReplyController {
 	// GET: Reply Count on a Comment
 	@GetMapping("/comment/{commentId}/reply-count")
 	public ResponseEntity<Long> getReplyCount(@PathVariable Long commentId, Authentication authentication) {
-		try {
-			Long count = commentReplyService.getReplyCount(commentId, authentication == null ? null : authentication.getName());
-			return ResponseEntity.ok(count);
-		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-		}
+		Long count = commentReplyService.getReplyCount(commentId, authentication == null ? null : authentication.getName());
+		return ResponseEntity.ok(count);
 	}
 
 	// Get Replies By CommentId, paginated — ?page=0&size=20&sort=createdAt,desc
@@ -63,12 +59,8 @@ public class CommentReplyController {
 	public ResponseEntity<PagedModel<GetReplyResponse>> getRepliesByCommentId(@PathVariable Long commentId,
 			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
 			Authentication authentication) {
-		try {
-			Page<GetReplyResponse> commentReplies = commentReplyService.findByCommentId(commentId, authentication == null ? null : authentication.getName(), pageable);
-			return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(commentReplies));
-		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-		}
+		Page<GetReplyResponse> commentReplies = commentReplyService.findByCommentId(commentId, authentication == null ? null : authentication.getName(), pageable);
+		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(commentReplies));
 	}
 
 	// Update Comment
