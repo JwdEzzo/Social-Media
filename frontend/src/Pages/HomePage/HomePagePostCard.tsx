@@ -39,6 +39,11 @@ const HomePagePostCard = memo(
       isPostSaved,
     } = usePostStats(post.id);
 
+    // Double-clicking the image only ever likes; the heart button is the toggle
+    function handleImageDoubleClick() {
+      if (!isPostLiked) handleTogglePostLike(post.id);
+    }
+
     return (
       <div className="w-full">
         <Card className="w-full gap-0 rounded-none border-x-0 border-t-0 border-border bg-background py-0 shadow-none sm:rounded-lg sm:border">
@@ -75,7 +80,7 @@ const HomePagePostCard = memo(
                   loading="lazy"
                   decoding="async"
                   className="size-full object-cover"
-                  onDoubleClick={() => handleTogglePostLike(post.id)}
+                  onDoubleClick={handleImageDoubleClick}
                 />
               </div>
             </CardDescription>

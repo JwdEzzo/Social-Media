@@ -180,6 +180,11 @@ function ViewPostModal() {
     isPostSaved,
   } = usePostStats(post?.id);
 
+  // Double-clicking the image only ever likes; the heart button is the toggle
+  function handleImageDoubleClick(postId: number) {
+    if (!isPostLiked) handleTogglePostLike(postId);
+  }
+
   // Mutation for deleting the post
   const [deletePostById, { isLoading: isPostDeleting }] =
     useDeletePostByPostIdMutation();
@@ -442,7 +447,7 @@ function ViewPostModal() {
                 className="size-full object-contain"
                 loading="lazy"
                 decoding="async"
-                onDoubleClick={() => handleTogglePostLike(post.id)}
+                onDoubleClick={() => handleImageDoubleClick(post.id)}
               />
             </div>
           </CardDescription>
