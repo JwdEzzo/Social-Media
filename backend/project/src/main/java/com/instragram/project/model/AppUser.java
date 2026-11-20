@@ -63,6 +63,12 @@ public class AppUser {
 	@Enumerated(EnumType.STRING)
 	private AccountStatus accountStatus;
 
+	// Copied into every JWT as the "ver" claim. Bumping it (on a password change)
+	// makes every token issued before that point invalid. The column default lets
+	// ddl-auto add it to existing rows.
+	@Column(name = "token_version", nullable = false, columnDefinition = "integer default 0")
+	private int tokenVersion;
+
 	@OneToMany(mappedBy = "appUser", cascade = CascadeType.ALL)
 	private List<Post> posts;
 

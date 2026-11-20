@@ -1,8 +1,12 @@
 package com.instragram.project.security.jwt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.instragram.project.model.AppUser;
+import com.instragram.project.security.users.AppUserPrincipal;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -20,11 +24,51 @@ class JwtServiceTest {
 	// The key that used to be hardcoded in JwtService (and is in git history).
 	private static final String LEAKED_LITERAL = "oOH5jWkeT6vxI1BOz3CH6pM4xyWNjfs6hsCFSveApo8=";
 
+	private static AppUser user(long id, String username, int tokenVersion) {
+		AppUser u = new AppUser();
+		u.setId(id);
+		u.setUsername(username);
+		u.setTokenVersion(tokenVersion);
+		return u;
+	}
+
 	@Test
 	void tokenRoundTripsWithConfiguredSecret() {
 		JwtService service = new JwtService(VALID_SECRET);
-		String token = service.generateToken("alice");
+		AppUser alice = user(7, "alice", 0);
+		String token = service.generateToken(alice);
 		assertEquals("alice", service.extractUsername(token));
+		assertTrue(service.validateToken(token, new AppUserPrincipal(alice)));
+	}
+
+	// B19: a password change bumps the version, so older tokens stop working.
+	@Test
+	void tokenFromBeforePasswordChangeIsRejected() {
+		JwtService service = new JwtService(VALID_SECRET);
+		AppUser alice = user(7, "alice", 0);
+		String old = service.generateToken(alice);
+		alice.setTokenVersion(1);
+		assertFalse(service.validateToken(old, new AppUserPrincipal(alice)));
+		assertTrue(service.validateToken(service.generateToken(alice), new AppUserPrincipal(alice)));
+	}
+
+	// B19: after a rename, someone else can register the old name. A token for
+	// the old owner must not log in as the new one.
+	@Test
+	void tokenForReusedUsernameIsRejected() {
+		JwtService service = new JwtService(VALID_SECRET);
+		String oldOwners = service.generateToken(user(7, "alice", 0));
+		assertFalse(service.validateToken(oldOwners, new AppUserPrincipal(user(8, "alice", 0))));
+	}
+
+	// Tokens issued before the uid/ver claims existed are not accepted.
+	@Test
+	void tokenWithoutIdAndVersionClaimsIsRejected() {
+		JwtService service = new JwtService(VALID_SECRET);
+		String legacy = Jwts.builder().subject("alice").claim("role", "ROLE_USER")
+				.expiration(new Date(System.currentTimeMillis() + 60_000))
+				.signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(VALID_SECRET))).compact();
+		assertFalse(service.validateToken(legacy, new AppUserPrincipal(user(7, "alice", 0))));
 	}
 
 	@Test

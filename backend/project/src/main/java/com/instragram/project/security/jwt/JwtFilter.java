@@ -1,6 +1,7 @@
 package com.instragram.project.security.jwt;
 
 import com.instragram.project.exception.UnauthorizedException;
+import com.instragram.project.security.users.AppUserPrincipal;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -49,7 +50,8 @@ public class JwtFilter extends OncePerRequestFilter {
 
 			if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 				UserDetails userDetails = userDetailsService.loadUserByUsername(username); // load from DB
-				if (jwtService.validateToken(token, userDetails)) { // token matches user + not expired?
+				// token matches this account (name, id, token version) and is not expired?
+				if (userDetails instanceof AppUserPrincipal principal && jwtService.validateToken(token, principal)) {
 					// build an "authenticated" stamp and put it in the security context
 					UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails,
 							null, userDetails.getAuthorities());

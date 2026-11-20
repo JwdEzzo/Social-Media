@@ -26,6 +26,7 @@ import com.instragram.project.repository.PostLikeRepository;
 import com.instragram.project.repository.PostRepository;
 import com.instragram.project.repository.ProfilePictureRepository;
 import com.instragram.project.security.jwt.JwtService;
+import com.instragram.project.security.users.AppUserPrincipal;
 import com.instragram.project.utils.FieldViolation;
 import com.instragram.project.utils.SqlErrors;
 import jakarta.transaction.Transactional;
@@ -41,6 +42,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -223,6 +225,8 @@ public class AppUserService {
 						"The new password must be different from the current password.");
 			}
 			user.setPassword(encoder.encode(newUser.getNewPassword()));
+			// Log out every other session: tokens issued before this carry the old version.
+			user.setTokenVersion(user.getTokenVersion() + 1);
 		}
 		// Step 4: Update the timestamp, save, and return the user.
 		user.setUpdatedAt(LocalDateTime.now());
@@ -234,9 +238,10 @@ public class AppUserService {
 			}
 			throw new AlreadyExistsException("That username or email was just taken by another account.", e);
 		}
-		// Step 5: Issue a new token. The old one names the old username, which no
-		// longer exists after a rename, so it would fail on the very next request.
-		String token = jwtService.generateToken(user.getUsername());
+		// Step 5: Issue a new token. The old one names the old username (gone after a
+		// rename) or the old token version (after a password change), so it fails on
+		// the very next request.
+		String token = jwtService.generateToken(user);
 		return new LoginResponse(token, user.getUsername());
 	}
 
@@ -297,13 +302,15 @@ public class AppUserService {
 	public LoginResponse login(LoginRequest loginRequestDto) {
 		try {
 			// Step 1: Authenticate the user with the provided credentials
-			authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginRequestDto.getUsername(),
-					loginRequestDto.getPassword()));
+			Authentication auth = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+					loginRequestDto.getUsername(), loginRequestDto.getPassword()));
 
 			// Step 2: Generate a JWT token for the authenticated user and return
-			// LoginResponse
-			String token = jwtService.generateToken(loginRequestDto.getUsername());
-			return new LoginResponse(token, loginRequestDto.getUsername());
+			// LoginResponse. The principal already holds the AppUser loaded during
+			// authentication, so its id and token version need no extra lookup.
+			AppUser user = ((AppUserPrincipal) auth.getPrincipal()).getAppUser();
+			String token = jwtService.generateToken(user);
+			return new LoginResponse(token, user.getUsername());
 
 			// Step 3: Catch if Step 1 throws
 		} catch (AuthenticationException e) {

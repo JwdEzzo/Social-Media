@@ -26,6 +26,10 @@ public class AppUserPrincipal implements UserDetails {
 		return appUser.getUsername();
 	}
 
+	public AppUser getAppUser() {
+		return appUser;
+	}
+
 	@Override
 	public String getPassword() {
 		return appUser.getPassword();
