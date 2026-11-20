@@ -32,16 +32,15 @@ function NotificationPage() {
   const notificationsQuery = useGetAllNotificationsInfiniteQuery(undefined, {
     refetchOnFocus: true,
   });
-  const {
-    isLoading: isNotificationsLoading,
-    isError: isNotificationsError,
-    refetch: refetchNotifications,
-  } = notificationsQuery;
+  const { isLoading: isNotificationsLoading, refetch: refetchNotifications } =
+    notificationsQuery;
   const {
     items: notifications,
     loadMore: loadMoreNotifications,
     hasNextPage: hasMoreNotifications,
     isFetchingNextPage: isFetchingMoreNotifications,
+    isListError: isNotificationsError,
+    isLoadMoreError: isLoadMoreNotificationsError,
   } = usePagedList(notificationsQuery);
 
   // Only checks the pages loaded so far; newest-first ordering puts unread ones on top
@@ -205,6 +204,7 @@ function NotificationPage() {
               <LoadMoreTrigger
                 hasNextPage={hasMoreNotifications}
                 isFetchingNextPage={isFetchingMoreNotifications}
+                isError={isLoadMoreNotificationsError}
                 onLoadMore={loadMoreNotifications}
               />
             </div>

@@ -72,7 +72,8 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
     (isPostsTab && state.isPostsLoading && !isPrivateAndNotFollowed) ||
     state.likedOrSavedStatus.isLoading;
 
-  // Only when nothing loaded: a failed "load more" keeps the posts already shown
+  // Only when nothing loaded: a failed background refetch keeps the posts already
+  // shown (a failed "load more" isn't counted here; it gets a retry under the grid)
   const isLikedOrSavedError =
     state.likedOrSavedStatus.isError && activePosts.length === 0;
 

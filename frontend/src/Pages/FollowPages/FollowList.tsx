@@ -73,7 +73,7 @@ function FollowList({ profileUsername, listType }: FollowListProps) {
     { skip: !profileUser?.id || isFollowers || !canSeeList },
   );
   const usersQuery = isFollowers ? followersQuery : followingsQuery;
-  const { isLoading: isUsersLoading, isError: isUsersError } = usersQuery;
+  const { isLoading: isUsersLoading } = usersQuery;
 
   const followers = usePagedList(followersQuery);
   const followings = usePagedList(followingsQuery);
@@ -82,6 +82,8 @@ function FollowList({ profileUsername, listType }: FollowListProps) {
     loadMore: loadMoreUsers,
     hasNextPage: hasMoreUsers,
     isFetchingNextPage: isFetchingMoreUsers,
+    isListError: isUsersError,
+    isLoadMoreError: isLoadMoreUsersError,
   } = isFollowers ? followers : followings;
 
   const { data: followerCount } = useGetFollowerCountQuery(profileUsername, {
@@ -187,6 +189,7 @@ function FollowList({ profileUsername, listType }: FollowListProps) {
               <LoadMoreTrigger
                 hasNextPage={hasMoreUsers}
                 isFetchingNextPage={isFetchingMoreUsers}
+                isError={isLoadMoreUsersError}
                 onLoadMore={loadMoreUsers}
               />
             </div>

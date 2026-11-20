@@ -41,7 +41,7 @@ function PostSearchResults({ query }: PostSearchResultsProps) {
   }
 
   // Error State: message with a retry button
-  if (activeQuery.isError) {
+  if (activeList.isListError) {
     return (
       <ErrorState
         className="py-16"
@@ -76,6 +76,7 @@ function PostSearchResults({ query }: PostSearchResultsProps) {
       <LoadMoreTrigger
         hasNextPage={activeList.hasNextPage}
         isFetchingNextPage={activeList.isFetchingNextPage}
+        isError={activeList.isLoadMoreError}
         onLoadMore={activeList.loadMore}
       />
 

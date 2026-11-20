@@ -2,6 +2,7 @@ import type { GetPostResponse } from "@/types/response-types";
 import { Virtuoso } from "react-virtuoso";
 import HomePagePostCard from "../HomePagePostCard";
 import Spinner from "@/components/custom/spinner";
+import { ErrorState } from "@/components/custom/status-card";
 
 interface RenderedPostsProps {
   posts: GetPostResponse[];
@@ -9,21 +10,37 @@ interface RenderedPostsProps {
   // Infinite scroll: called when the last post is rendered, e.g. to fetch the next page
   onEndReached?: () => void;
   isFetchingMore?: boolean;
+  // The last load-more failed: the footer shows a retry that calls onEndReached
+  // (Virtuoso won't call endReached again until the post count changes)
+  isLoadMoreError?: boolean;
 }
 
 interface FooterContext {
   isFetchingMore?: boolean;
+  isLoadMoreError?: boolean;
+  onRetry?: () => void;
 }
 
 // Defined outside the component so Virtuoso doesn't remount it on every render;
-// it reads isFetchingMore through Virtuoso's context prop instead of a closure.
+// it reads its state through Virtuoso's context prop instead of a closure.
 function Footer({ context }: { context?: FooterContext }) {
-  if (!context?.isFetchingMore) return null;
-  return (
-    <div className="flex justify-center py-6">
-      <Spinner />
-    </div>
-  );
+  if (context?.isFetchingMore) {
+    return (
+      <div className="flex justify-center py-6">
+        <Spinner />
+      </div>
+    );
+  }
+  if (context?.isLoadMoreError && context.onRetry) {
+    return (
+      <ErrorState
+        message="Couldn't load more posts"
+        onRetry={context.onRetry}
+        className="py-6"
+      />
+    );
+  }
+  return null;
 }
 
 //  We pass the props of the HomePagePostCard component to the RenderedPosts Component which then passes them to the HomePagePostCard component in the virtuoso component
@@ -32,6 +49,7 @@ function RenderedPosts({
   onViewComments,
   onEndReached,
   isFetchingMore,
+  isLoadMoreError,
 }: RenderedPostsProps) {
   return (
     <div className="!h-full !w-full">
@@ -39,7 +57,7 @@ function RenderedPosts({
         useWindowScroll
         data={posts}
         endReached={onEndReached}
-        context={{ isFetchingMore }}
+        context={{ isFetchingMore, isLoadMoreError, onRetry: onEndReached }}
         components={{ Footer }}
         itemContent={(index) => {
           const post = posts[index];

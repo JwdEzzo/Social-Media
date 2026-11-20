@@ -18,6 +18,7 @@ interface ProfilePostsSectionProps {
   pagination: {
     hasNextPage: boolean;
     isFetchingNextPage: boolean;
+    isLoadMoreError: boolean;
     loadMore: () => void;
   };
 }
@@ -74,6 +75,7 @@ function ProfilePostsSection({
       <LoadMoreTrigger
         hasNextPage={pagination.hasNextPage}
         isFetchingNextPage={pagination.isFetchingNextPage}
+        isError={pagination.isLoadMoreError}
         onLoadMore={pagination.loadMore}
       />
     </>

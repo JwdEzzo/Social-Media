@@ -53,7 +53,7 @@ function UserSearchResults({ query }: UserSearchResultsProps) {
   }
 
   // Error State: message with a retry button
-  if (searchedUsersQuery.isError) {
+  if (searchedUsers.isListError) {
     return (
       <ErrorState
         className="py-16"
@@ -95,6 +95,7 @@ function UserSearchResults({ query }: UserSearchResultsProps) {
       <LoadMoreTrigger
         hasNextPage={searchedUsers.hasNextPage}
         isFetchingNextPage={searchedUsers.isFetchingNextPage}
+        isError={searchedUsers.isLoadMoreError}
         onLoadMore={searchedUsers.loadMore}
       />
     </>

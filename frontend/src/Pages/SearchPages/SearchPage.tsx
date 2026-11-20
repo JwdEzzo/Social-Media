@@ -60,17 +60,16 @@ function SearchPage() {
   const [createRecentSearch] = useCreateRecentSearchMutation();
 
   const recentSearchesQuery = useGetSearchesForUserInfiniteQuery();
-  const {
-    isLoading: isRecentSearchesLoading,
-    isError: isRecentSearchesError,
-    refetch: refetchRecentSearches,
-  } = recentSearchesQuery;
+  const { isLoading: isRecentSearchesLoading, refetch: refetchRecentSearches } =
+    recentSearchesQuery;
 
   const {
     items: recentSearches,
     loadMore: loadMoreRecentSearches,
     hasNextPage: hasMoreRecentSearches,
     isFetchingNextPage: isFetchingMoreRecentSearches,
+    isListError: isRecentSearchesError,
+    isLoadMoreError: isLoadMoreRecentSearchesError,
   } = usePagedList(recentSearchesQuery);
 
   const [deleteSearch] = useDeleteSearchForUserMutation();
@@ -346,7 +345,8 @@ function SearchPage() {
                 </div>
               ))}
 
-              {/* More: loads the next page of recent searches; hidden once there are no more pages */}
+              {/* More: loads the next page of recent searches; hidden once there are no more pages.
+                  After a failed load it says so, and clicking it retries */}
               {hasMoreRecentSearches && (
                 <button
                   type="button"
@@ -355,7 +355,11 @@ function SearchPage() {
                   disabled={isFetchingMoreRecentSearches}
                 >
                   <span>
-                    {isFetchingMoreRecentSearches ? "Loading..." : "More"}
+                    {isFetchingMoreRecentSearches
+                      ? "Loading..."
+                      : isLoadMoreRecentSearchesError
+                        ? "Couldn't load more. Try again"
+                        : "More"}
                   </span>
                   {!isFetchingMoreRecentSearches && (
                     <ChevronDown className="size-4" />

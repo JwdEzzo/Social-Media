@@ -60,7 +60,7 @@ function ViewPostLikesModal({
             <div className="flex justify-center py-10">
               <Spinner />
             </div>
-          ) : likersQuery.isError ? (
+          ) : likers.isListError ? (
             /* Error State: message with a retry button */
             <ErrorState
               className="py-10"
@@ -92,6 +92,7 @@ function ViewPostLikesModal({
               <LoadMoreTrigger
                 hasNextPage={likers.hasNextPage}
                 isFetchingNextPage={likers.isFetchingNextPage}
+                isError={likers.isLoadMoreError}
                 onLoadMore={likers.loadMore}
               />
             </>

@@ -151,17 +151,16 @@ function ViewPostModal() {
     { skip: !selectedPostId },
   );
 
-  const {
-    isLoading: isCommentsLoading,
-    isError: isCommentsError,
-    refetch: refetchComments,
-  } = commentsQuery;
+  const { isLoading: isCommentsLoading, refetch: refetchComments } =
+    commentsQuery;
 
   const {
     items: comments,
     loadMore: loadMoreComments,
     hasNextPage: hasMoreComments,
     isFetchingNextPage: isFetchingMoreComments,
+    isListError: isCommentsError,
+    isLoadMoreError: isLoadMoreCommentsError,
   } = usePagedList(commentsQuery);
 
   // Fetch post details. currentData, not data: data keeps the previous post
@@ -548,6 +547,7 @@ function ViewPostModal() {
               <LoadMoreTrigger
                 hasNextPage={hasMoreComments}
                 isFetchingNextPage={isFetchingMoreComments}
+                isError={isLoadMoreCommentsError}
                 onLoadMore={loadMoreComments}
               />
             </div>

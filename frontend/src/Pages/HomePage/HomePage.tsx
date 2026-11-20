@@ -34,27 +34,26 @@ function HomePage() {
 
   // Infinite queries: data.pages holds one PagedModel per page fetched so far
   const forYouQuery = useGetPostsExcludingCurrentUserInfiniteQuery();
-  const {
-    isLoading: isPostsLoading,
-    isError: isPostsError,
-    refetch: refetchPosts,
-  } = forYouQuery;
+  const { isLoading: isPostsLoading, refetch: refetchPosts } = forYouQuery;
 
   const followingQuery = useGetFollowingPostsByUserIdInfiniteQuery();
-  const { isLoading: isFollowingPostsLoading, isError: isFollowingPostsError } =
-    followingQuery;
+  const { isLoading: isFollowingPostsLoading } = followingQuery;
 
   // Flattened posts for Virtuoso, plus loadMore for its endReached
   const {
     items: apiPosts,
     loadMore: loadMoreForYouPosts,
     isFetchingNextPage: isFetchingMoreForYouPosts,
+    isListError: isPostsError,
+    isLoadMoreError: isLoadMoreForYouPostsError,
   } = usePagedList(forYouQuery);
 
   const {
     items: followingPosts,
     loadMore: loadMoreFollowingPosts,
     isFetchingNextPage: isFetchingMoreFollowingPosts,
+    isListError: isFollowingPostsError,
+    isLoadMoreError: isLoadMoreFollowingPostsError,
   } = usePagedList(followingQuery);
 
   // Open modal for selected post
@@ -167,6 +166,7 @@ function HomePage() {
               onViewComments={handleViewModal}
               onEndReached={loadMoreForYouPosts}
               isFetchingMore={isFetchingMoreForYouPosts}
+              isLoadMoreError={isLoadMoreForYouPostsError}
             />
           ) : (
             <RenderedPosts
@@ -174,6 +174,7 @@ function HomePage() {
               onViewComments={handleViewModal}
               onEndReached={loadMoreFollowingPosts}
               isFetchingMore={isFetchingMoreFollowingPosts}
+              isLoadMoreError={isLoadMoreFollowingPostsError}
             />
           )}
         </div>

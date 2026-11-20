@@ -94,8 +94,6 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
     { skip: !profileUsername || !useStandardPostsByUsername },
   );
 
-  const { isError: isPostsByUsernameError } = postsByUsernameQuery;
-
   const postsByUsername = usePagedList(postsByUsernameQuery);
 
   const postsAsPrivateFollowerQuery =
@@ -103,8 +101,6 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
       { privateAccountUsername: profileUsername! },
       { skip: !profileUsername || !usePrivateFollowerPosts },
     );
-
-  const { isError: isPostsPrivateFollowerError } = postsAsPrivateFollowerQuery;
 
   const postsAsPrivateFollower = usePagedList(postsAsPrivateFollowerQuery);
 
@@ -118,9 +114,11 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
     (useStandardPostsByUsername && postsByUsername.isLoadingFirstPage) ||
     (usePrivateFollowerPosts && postsAsPrivateFollower.isLoadingFirstPage);
 
+  // isListError, not the query's isError: a failed "load more" keeps the grid
+  // and shows a retry under it instead of the full-page error
   const isPostsError =
-    (useStandardPostsByUsername && isPostsByUsernameError) ||
-    (usePrivateFollowerPosts && isPostsPrivateFollowerError);
+    (useStandardPostsByUsername && postsByUsername.isListError) ||
+    (usePrivateFollowerPosts && postsAsPrivateFollower.isListError);
 
   const { currentData: followerCount } = useGetFollowerCountQuery(profileUsername!, {
     skip: !profileUsername,
@@ -202,7 +200,7 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
       likedOrSavedStatus: {
         isLoading:
           activeLikedOrSavedQuery !== null && activeList.isLoadingFirstPage,
-        isError: activeLikedOrSavedQuery?.isError ?? false,
+        isError: activeLikedOrSavedQuery !== null && activeList.isListError,
         retry: retryLikedOrSaved,
       },
       // Already sorted newest first by the server; re-sorting on the client would
@@ -213,6 +211,7 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
       pagination: {
         hasNextPage: activeList.hasNextPage,
         isFetchingNextPage: activeList.isFetchingNextPage,
+        isLoadMoreError: activeList.isLoadMoreError,
         loadMore: activeList.loadMore,
       },
       stats: { followerCount, followingCount, postCount },
