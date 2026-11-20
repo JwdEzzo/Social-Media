@@ -19,6 +19,11 @@ export const viewPostModalSlice = createSlice({
   initialState: ViewPostModalInitialState,
   reducers: {
     openPostModal: (state, action: PayloadAction<number>) => {
+      // A saved offset belongs to the post it was saved on: only Back from a
+      // profile re-opens that same post, and only then is it restored
+      if (action.payload !== state.selectedPostId) {
+        state.modalScrollPosition = 0;
+      }
       state.isOpen = true;
       state.selectedPostId = action.payload;
     },

@@ -217,18 +217,26 @@ function ViewPostModal() {
     window.scrollTo(0, 0);
   }
 
-  // Restore modal scroll position when it opens
+  const view = getPostModalView({
+    selectedPostId,
+    loadedPostId: post?.id,
+    isPostLoading,
+    isCommentsLoading,
+    isPostError,
+    isCommentsError,
+    isPostDeleting,
+  });
+  const isContentShown = isOpen && view === "ready";
+
+  // Restore the scroll position saved before visiting a profile, once: the
+  // scroll container only exists once the post and comments are shown, and
+  // clearing the value keeps later comment changes from snapping back to it
   useEffect(() => {
-    if (isOpen && scrollContainerRef.current && modalScrollPosition > 0) {
-      //  longer delay could be useful to ensure comments have rendered
-      const timer = setTimeout(() => {
-        if (scrollContainerRef.current) {
-          scrollContainerRef.current.scrollTop = modalScrollPosition;
-        }
-      }, 200);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen, modalScrollPosition, comments]);
+    const container = scrollContainerRef.current;
+    if (!isContentShown || !container || modalScrollPosition <= 0) return;
+    container.scrollTop = modalScrollPosition;
+    dispatch(saveModalScrollPosition(0));
+  }, [isContentShown, modalScrollPosition, dispatch]);
 
   // Callback to handle adding a new comment or reply
   const handleAddComment = useCallback(
@@ -373,16 +381,6 @@ function ViewPostModal() {
   }, [post, deletePostById, dispatch]);
 
   if (!isOpen) return null;
-
-  const view = getPostModalView({
-    selectedPostId,
-    loadedPostId: post?.id,
-    isPostLoading,
-    isCommentsLoading,
-    isPostError,
-    isCommentsError,
-    isPostDeleting,
-  });
 
   // Show error screen if there are errors loading post or comments
   if (view === "error") {
