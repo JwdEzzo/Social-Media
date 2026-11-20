@@ -47,8 +47,8 @@ public class CommentReplyLikeService {
 		// Unliking (above) stays allowed after losing access; liking needs it
 		followService.requireCanView(username, commentReply.getComment().getPost().getAppUser());
 		if (commentReplyLikeRepository.insertIfAbsent(user.getId(), commentReplyId) > 0) {
-			notificationService.createNotification(commentReply.getComment().getAppUser(), // recipient - the comment
-					// owner
+			// Same recipient as the unlike path above, so unliking removes this row
+			notificationService.createNotification(commentReply.getAppUser(), // recipient - the reply owner
 					user, // sender - the person liking
 					NotificationType.REPLY_LIKE, commentReplyId);
 		}
