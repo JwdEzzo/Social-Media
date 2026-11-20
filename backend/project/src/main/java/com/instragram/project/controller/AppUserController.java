@@ -13,7 +13,10 @@ import com.instragram.project.dto.user.response.GetCurrentUserResponse;
 import com.instragram.project.dto.user.response.GetUserResponse;
 import com.instragram.project.dto.user.response.SignUpResponse;
 import com.instragram.project.enums.AccountStatus;
+import com.instragram.project.exception.UnauthorizedException;
+import com.instragram.project.security.ratelimit.AuthThrottle;
 import com.instragram.project.service.AppUserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.extern.slf4j.Slf4j;
@@ -49,21 +52,36 @@ import org.springframework.web.multipart.MultipartFile;
 public class AppUserController {
 
 	private final AppUserService appUserService;
+	private final AuthThrottle authThrottle;
 
-	public AppUserController(AppUserService appUserService) {
+	public AppUserController(AppUserService appUserService, AuthThrottle authThrottle) {
 		this.appUserService = appUserService;
+		this.authThrottle = authThrottle;
 	}
 
-	// POST: Login
+	// POST: Login (rate-limited per IP and per IP + username, see AuthThrottle)
 	@PostMapping("/login")
-	public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
-		LoginResponse response = appUserService.login(loginRequest);
+	public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest,
+			HttpServletRequest httpRequest) {
+		String ip = httpRequest.getRemoteAddr();
+		String username = loginRequest.getUsername();
+		authThrottle.beforeLogin(ip, username);
+		LoginResponse response;
+		try {
+			response = appUserService.login(loginRequest);
+		} catch (UnauthorizedException e) {
+			authThrottle.loginFailed(ip, username);
+			throw e;
+		}
+		authThrottle.loginSucceeded(ip, username);
 		return ResponseEntity.ok(response);
 	}
 
-	// POST: Sign Up
+	// POST: Sign Up (rate-limited per IP, see AuthThrottle)
 	@PostMapping("/sign-up")
-	public ResponseEntity<SignUpResponse> signUp(@Valid @RequestBody SignUpRequest request) {
+	public ResponseEntity<SignUpResponse> signUp(@Valid @RequestBody SignUpRequest request,
+			HttpServletRequest httpRequest) {
+		authThrottle.beforeSignUp(httpRequest.getRemoteAddr());
 		SignUpResponse response = appUserService.signUp(request);
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}

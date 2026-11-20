@@ -136,6 +136,17 @@ public class GlobalExceptionHandler {
 	}
 
 	/**
+	 * The Client hit the login or sign-up rate limit. <br>
+	 * {@code 429} - client error, with {@code Retry-After} in seconds.
+	 */
+	@ExceptionHandler(TooManyRequestsException.class)
+	public ResponseEntity<ApiResponse<Void>> handleTooManyRequests(TooManyRequestsException ex) {
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+				.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+				.body(ApiResponse.error(429, ex.getMessage()));
+	}
+
+	/**
 	 * The Client is denied by method security, from a failed {@code @PreAuthorize}
 	 * check. <br>
 	 * This exception covers two different situations, so the status depends on who
