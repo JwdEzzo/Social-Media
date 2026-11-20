@@ -64,6 +64,7 @@ public class AppUserService {
 	private final PostLikeRepository postLikeRepository;
 	private final FollowService followService;
 	private final PostRepository postRepository;
+	private final ImageUploadValidator imageUploadValidator;
 
 	/**
 	 * Sign up a new user with the {@link SignUpRequest} <br>
@@ -270,11 +271,12 @@ public class AppUserService {
 			appUserRepository.save(user);
 			return;
 		}
-		String contentType = image.getContentType();
-		if (contentType == null || !contentType.startsWith("image/")) {
-			throw new BadRequestException("The uploaded profile picture must be an image.");
-		}
 		try {
+			// The type comes from the bytes, never from the client's Content-Type (B23)
+			byte[] data = image.getBytes();
+			String type = imageUploadValidator.requireAllowedType(data,
+					"The uploaded profile picture must be a JPEG, PNG, GIF or WebP image.");
+
 			// Step 3: Update the timestamp, flag the profile picture, and save the user
 			user.setUpdatedAt(LocalDateTime.now());
 			user.setHasProfilePicture(true);
@@ -283,9 +285,9 @@ public class AppUserService {
 			ProfilePicture picture = profilePictureRepository.findByAppUserId(user.getId())
 					.orElseGet(ProfilePicture::new);
 			picture.setAppUser(user);
-			picture.setImageData(image.getBytes());
+			picture.setImageData(data);
 			picture.setImageName(image.getOriginalFilename());
-			picture.setImageType(image.getContentType());
+			picture.setImageType(type);
 			picture.setImageSize(image.getSize());
 			profilePictureRepository.save(picture);
 		} catch (IOException e) {

@@ -33,6 +33,7 @@ public class PostService {
 	private final MappingMethods mappingMethods;
 	private final FollowService followService;
 	private final NotificationService notificationService;
+	private final ImageUploadValidator imageUploadValidator;
 
 	// Create Post with uploaded image
 	@Transactional
@@ -42,18 +43,17 @@ public class PostService {
 		if (image == null || image.isEmpty()) {
 			throw new BadRequestException("An image file is required to create a post.");
 		}
-		requireImageOrThrow(image);
-
 		try {
+			// Image first: a rejected file must not leave an image-less post behind
+			PostImage postImage = new PostImage();
+			applyImage(postImage, image);
 
 			Post post = new Post();
 			post.setDescription(description);
 			post.setAppUser(appUser);
 			postRepository.save(post);
 
-			PostImage postImage = new PostImage();
 			postImage.setPost(post);
-			applyImage(postImage, image);
 			postImageRepository.save(postImage);
 
 		} catch (IOException ex) {
@@ -157,7 +157,6 @@ public class PostService {
 
 		MultipartFile image = requestDto.getImage();
 		if (image != null && !image.isEmpty()) {
-			requireImageOrThrow(image);
 			PostImage postImage = postImageRepository.findByPostId(postId).orElseGet(PostImage::new);
 			postImage.setPost(oldPost);
 			applyImage(postImage, image);
@@ -210,18 +209,15 @@ public class PostService {
 				.orElseThrow(() -> new NotFoundException("No image is stored for post " + postId + "."));
 	}
 
+	// Stores the type detected from the bytes, never the client's Content-Type
 	private void applyImage(PostImage postImage, MultipartFile image) throws IOException {
-		postImage.setImageData(image.getBytes());
+		byte[] data = image.getBytes();
+		String type = imageUploadValidator.requireAllowedType(data,
+				"The uploaded file must be a JPEG, PNG, GIF or WebP image.");
+		postImage.setImageData(data);
 		postImage.setImageName(image.getOriginalFilename());
-		postImage.setImageType(image.getContentType());
+		postImage.setImageType(type);
 		postImage.setImageSize(image.getSize());
-	}
-
-	private void requireImageOrThrow(MultipartFile file) {
-		String contentType = file.getContentType();
-		if (contentType == null || !contentType.startsWith("image/")) {
-			throw new BadRequestException("The uploaded file must be an image.");
-		}
 	}
 
 	private AppUser getUserOrThrow(String username) {
