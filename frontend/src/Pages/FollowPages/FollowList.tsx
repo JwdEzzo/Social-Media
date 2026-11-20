@@ -119,15 +119,8 @@ function FollowList({ profileUsername, listType }: FollowListProps) {
     return <FullPageLoading label="Loading profile..." />;
   }
 
-  if (!loggedInUser) {
-    return (
-      <FullPageStatus
-        title="User Not Found"
-        message="The requested user does not exist"
-      />
-    );
-  }
-
+  // Errors first: a failed current-user request also leaves loggedInUser
+  // undefined, which the check below would report as "User Not Found"
   if (
     isUsersError ||
     isLoggedInUserError ||
@@ -140,6 +133,15 @@ function FollowList({ profileUsername, listType }: FollowListProps) {
         title="Error"
         message="Could not load profile"
         onRetry={() => window.location.reload()}
+      />
+    );
+  }
+
+  if (!loggedInUser) {
+    return (
+      <FullPageStatus
+        title="User Not Found"
+        message="The requested user does not exist"
       />
     );
   }

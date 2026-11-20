@@ -31,6 +31,7 @@ import {
   FullPageStatus,
 } from "@/components/custom/status-card";
 import ProfilePostsSection from "@/components/custom/profile-posts-section";
+import { formatCount } from "@/utils/helpers";
 
 interface ProfilePageProps {
   isOwnProfile: boolean;
@@ -275,7 +276,7 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
                 {/* Number of Posts */}
                 <div className="flex-1 cursor-pointer rounded-md px-3 py-1 text-center transition-colors hover:bg-accent md:flex-none">
                   <div className="text-base font-semibold">
-                    {state.stats.postCount || 0}
+                    {formatCount(state.stats.postCount)}
                   </div>
                   <p className="text-sm text-muted-foreground">Posts</p>
                 </div>
@@ -286,7 +287,7 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
                   onClick={actions.navigateToFollowers}
                 >
                   <div className="text-base font-semibold">
-                    {state.stats.followerCount || 0}
+                    {formatCount(state.stats.followerCount)}
                   </div>
                   <p className="text-sm text-muted-foreground">Followers</p>
                 </div>
@@ -297,7 +298,7 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
                   onClick={actions.navigateToFollowing}
                 >
                   <div className="text-base font-semibold">
-                    {state.stats.followingCount || 0}
+                    {formatCount(state.stats.followingCount)}
                   </div>
                   <p className="text-sm text-muted-foreground">Following</p>
                 </div>

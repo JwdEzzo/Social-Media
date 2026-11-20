@@ -21,16 +21,30 @@ import { formatTimeAgo } from "@/utils/helpers";
 import { getNotificationDetails } from "@/utils/notification-details";
 import { useOpenNotification } from "@/hooks/useOpenNotification";
 import { toastOnError } from "@/utils/toast-on-error";
+import { ErrorState } from "./status-card";
 
 function NotificationDropdown() {
-  const { data: latest3Notifications, isLoading } =
-    useGetLatest3NotificationsQuery(undefined, {
-      refetchOnFocus: true,
-    });
+  const {
+    data: latest3Notifications,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetLatest3NotificationsQuery(undefined, {
+    refetchOnFocus: true,
+  });
+  // Not isLoading: that stays false on a retry after an error, which would flash
+  // the "All caught up!" message while the retry runs
+  const isLoadingFirst = isFetching && !latest3Notifications;
+  // Only when nothing loaded: a failed background refetch keeps the list shown
+  const isListError = isError && !latest3Notifications;
   const navigate = useNavigate();
   const [markAllAsRead, { isLoading: isMarkingAll }] =
     useMarkAllAsReadMutation();
   const openNotification = useOpenNotification();
+
+  function handleRetry() {
+    void refetch();
+  }
 
   function handleMarkAllAsRead() {
     void toastOnError(
@@ -69,7 +83,7 @@ function NotificationDropdown() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="-mx-2 my-1" />
 
-        {isLoading ? (
+        {isLoadingFirst ? (
           <div className="flex flex-col gap-3 p-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="flex items-center gap-3">
@@ -81,6 +95,12 @@ function NotificationDropdown() {
               </div>
             ))}
           </div>
+        ) : isListError ? (
+          <ErrorState
+            message="Couldn't load notifications."
+            onRetry={handleRetry}
+            className="py-8"
+          />
         ) : !latest3Notifications || latest3Notifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
             <div className="mb-3 flex size-12 items-center justify-center rounded-full border border-border">

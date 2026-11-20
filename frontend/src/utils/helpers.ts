@@ -22,3 +22,8 @@ export const formatTimeAgo = (dateString: string) => {
 // The calendar date of an ISO timestamp from the API, e.g. "2026-10-18T13:03:02Z" -> "2026-10-18".
 // Shown under posts, comments and replies.
 export const formatDate = (dateString: string) => dateString.substring(0, 10);
+
+// A profile stat (posts, followers, following). undefined means the count is still
+// loading or its request failed, so show a dash rather than a made-up 0.
+export const formatCount = (count: number | undefined) =>
+  count === undefined ? "–" : String(count);
