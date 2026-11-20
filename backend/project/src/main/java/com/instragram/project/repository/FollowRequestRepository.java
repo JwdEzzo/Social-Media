@@ -37,6 +37,17 @@ public interface FollowRequestRepository extends JpaRepository<FollowRequest, Lo
 	int insertPendingIfAbsent(@Param("requesterId") Long requesterId, @Param("targetId") Long targetId);
 
 	/**
+	 * Delete a request only while it is still PENDING; returns the rows deleted.
+	 * <br>
+	 * One conditional statement rather than a status check followed by a delete,
+	 * so a target accepting or declining in between can't be undone: the row is
+	 * then no longer PENDING and nothing is deleted.
+	 */
+	@Modifying
+	@Query("DELETE FROM FollowRequest fr WHERE fr.id = :id AND fr.status = :status")
+	int deleteByIdAndStatus(@Param("id") Long id, @Param("status") FollowRequestStatus status);
+
+	/**
 	 * Get all incoming requests for a private account owner, one page at a time
 	 */
 	Page<FollowRequest> findAllByTargetIdAndStatus(Long targetId, FollowRequestStatus status, Pageable pageable);

@@ -128,9 +128,14 @@ public class FollowService {
 		if (!followRequest.getRequester().getUsername().equals(requesterUsername)) {
 			throw new ForbiddenException("You cannot cancel this follow request.");
 		}
-		deleteRequestSentNotification(followRequest);
 
-		followRequestRepository.deleteById(requestId);
+		// Only a PENDING request can be cancelled. An accepted one already made them a
+		// follower, and deleting a declined one would also delete the "requested to
+		// follow you" notification of a newer pending request between the same users.
+		if (followRequestRepository.deleteByIdAndStatus(requestId, FollowRequestStatus.PENDING) == 0) {
+			throw new BadRequestException("This request has already been responded to.");
+		}
+		deleteRequestSentNotification(followRequest);
 		log.info("{} cancelled follow request to {}", requesterUsername, followRequest.getTarget().getUsername());
 	}
 
