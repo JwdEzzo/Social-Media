@@ -51,9 +51,7 @@ export const postApi = api.injectEndpoints({
         method: 'GET',
         params: postPageParams(pageParam),
       }),
-      // Per-user tag so toggleFollow can refresh this account's posts
-      providesTags: (result, _error, { privateAccountUsername }) =>
-        providePagedPostTags(result, [{ type: 'Post', id: privateAccountUsername }]),
+      providesTags: (result) => providePagedPostTags(result),
     }),
 
     getPosts: builder.infiniteQuery<PostsPage, void, number>({
@@ -89,10 +87,7 @@ export const postApi = api.injectEndpoints({
         method: 'GET',
         params: postPageParams(pageParam),
       }),
-      providesTags: (_result, _error, username) => [
-        { type: 'Post', id: username },
-        { type: 'Post', id: 'LIST' },
-      ],
+      providesTags: [{ type: 'Post', id: 'LIST' }],
     }),
     getPostsExcludingCurrentUser: builder.infiniteQuery<PostsPage, void, number>({
       infiniteQueryOptions: pagedInfiniteQueryOptions,
@@ -131,8 +126,7 @@ export const postApi = api.injectEndpoints({
         method: 'GET',
         params: postPageParams(pageParam),
       }),
-      // FOLLOWING_POSTS: invalidated by toggleFollow / acceptFollowRequest
-      providesTags: (result) => providePagedPostTags(result, [{ type: 'Post', id: 'FOLLOWING_POSTS' }]),
+      providesTags: (result) => providePagedPostTags(result),
     }),
 
     editPostWithUpload: builder.mutation<void, EditPostWithUploadRequest & { postId: number }>({

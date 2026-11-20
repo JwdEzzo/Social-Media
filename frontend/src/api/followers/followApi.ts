@@ -18,10 +18,9 @@ export const followApi = api.injectEndpoints({
         { type: "Follow", id: `PENDING-${followingUsername}` },
         // Follower / following lists
         { type: "User", id: "LIST" },
-        // The home feed of followed accounts, and this account's posts
-        // (a private account's posts appear or disappear)
-        { type: "Post", id: "FOLLOWING_POSTS" },
-        { type: "Post", id: followingUsername },
+        // Every post list: the server filters all of them by follow state, so
+        // a private account's posts appear in or vanish from each one
+        { type: "Post", id: "LIST" },
       ],
     }),
     getFollowerCount: builder.query<number, string>({
