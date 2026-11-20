@@ -65,14 +65,16 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
 	List<Follow> findByFollower(AppUser follower);
 
 	/**
-	 * A separate countQuery is supplied because the projection selects an
-	 * association (f.follower / f.following), which Spring Data cannot reliably
-	 * rewrite into a count query on its own.
+	 * AppUser is the main alias, not Follow, because Spring Data appends the
+	 * client's sort to the main alias: {@code ?sort=username} must become
+	 * {@code u.username}, which does not exist on Follow. <br>
+	 * The count can stay on Follow because (follower, following) is unique, so
+	 * each user appears at most once.
 	 */
 	@Query(value = """
-			SELECT f.follower
-			FROM Follow f
-			WHERE f.following.id = :userId
+			SELECT u
+			FROM AppUser u
+			WHERE u.id IN (SELECT f.follower.id FROM Follow f WHERE f.following.id = :userId)
 			""", countQuery = """
 			SELECT COUNT(f)
 			FROM Follow f
@@ -81,9 +83,9 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
 	Page<AppUser> findFollowersByUserId(@Param("userId") Long userId, Pageable pageable);
 
 	@Query(value = """
-			SELECT f.following
-			FROM Follow f
-			WHERE f.follower.id = :userId
+			SELECT u
+			FROM AppUser u
+			WHERE u.id IN (SELECT f.following.id FROM Follow f WHERE f.follower.id = :userId)
 			""", countQuery = """
 			SELECT COUNT(f)
 			FROM Follow f
