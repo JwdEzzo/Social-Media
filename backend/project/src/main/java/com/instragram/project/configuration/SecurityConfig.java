@@ -3,6 +3,8 @@ package com.instragram.project.configuration;
 import com.instragram.project.security.jwt.JwtFilter;
 import com.instragram.project.security.users.AppUserDetailsService;
 import java.util.Arrays;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -28,10 +30,18 @@ public class SecurityConfig {
 
 	private final AppUserDetailsService appUserDetailsService;
 	private final JwtFilter jwtFilter;
+	private final List<String> allowedOrigins;
 
-	public SecurityConfig(AppUserDetailsService appUserDetailsService, JwtFilter jwtFilter) {
+	/**
+	 * @param allowedOrigins app.cors.allowed-origins: the exact frontend origins
+	 *                       (scheme://host:port) that may call the API from a
+	 *                       browser.
+	 */
+	public SecurityConfig(AppUserDetailsService appUserDetailsService, JwtFilter jwtFilter,
+			@Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
 		this.appUserDetailsService = appUserDetailsService;
 		this.jwtFilter = jwtFilter;
+		this.allowedOrigins = allowedOrigins;
 	}
 
 	@Bean
@@ -63,7 +73,9 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOriginPatterns(Arrays.asList("*"));
+		// Exact origins only. A "*" pattern with credentials echoes back any caller's
+		// origin, so every website could read API responses in a logged-in browser.
+		configuration.setAllowedOrigins(allowedOrigins);
 		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(Arrays.asList("*"));
 		configuration.setAllowCredentials(true);
