@@ -1,6 +1,7 @@
 import { useMarkOneAsReadMutation } from "@/api/notifications/notificationApi";
 import { useNavigateToProfile } from "@/hooks/useNavigateToProfile";
 import type { NotificationResponse } from "@/types/response-types";
+import { toastOnError } from "@/utils/toast-on-error";
 
 /**
  * Returns the click handler for a notification, shared by the Notifications page and
@@ -13,12 +14,13 @@ export function useOpenNotification() {
   return async function openNotification(
     notification: NotificationResponse,
   ): Promise<void> {
+    // A failure still opens the profile; the toast (mounted at the app root)
+    // survives the navigation and says the notification is still unread
     if (!notification.isRead) {
-      try {
-        await markOneAsRead(notification.id).unwrap();
-      } catch (error) {
-        console.error("Failed to mark notification as read:", error);
-      }
+      await toastOnError(
+        markOneAsRead(notification.id).unwrap(),
+        "Couldn't mark the notification as read.",
+      );
     }
     navigateToProfile(notification.sender.username);
   };

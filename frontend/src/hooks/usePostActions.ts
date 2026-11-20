@@ -1,5 +1,6 @@
 import { useTogglePostLikeMutation } from "@/api/posts/postLikesApi";
 import { useTogglePostSaveMutation } from "@/api/posts/postSavesApi";
+import { toastOnError } from "@/utils/toast-on-error";
 
 /**
  * Like / save toggles for a post. Call it in the component that renders the buttons
@@ -18,20 +19,18 @@ export function usePostActions() {
   async function handleTogglePostLike(postId: number) {
     // Ignore clicks while the previous toggle is still in flight
     if (isTogglingPostLike) return;
-    try {
-      await togglePostLike(postId).unwrap();
-    } catch (error) {
-      console.error("Failed to toggle like:", error);
-    }
+    await toastOnError(
+      togglePostLike(postId).unwrap(),
+      "Couldn't update your like.",
+    );
   }
 
   async function handleToggleSavePost(postId: number) {
     if (isTogglingSavePost) return;
-    try {
-      await togglePostSave(postId).unwrap();
-    } catch (error) {
-      console.error("Failed to toggle save:", error);
-    }
+    await toastOnError(
+      togglePostSave(postId).unwrap(),
+      "Couldn't update your saved posts.",
+    );
   }
 
   return {

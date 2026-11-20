@@ -5,6 +5,7 @@ import {
 } from "@/api/comments/commentLikesApi";
 import { skipToken } from "@reduxjs/toolkit/query/react";
 import { useCallback } from "react";
+import { toastOnError } from "@/utils/toast-on-error";
 /**
  * Like stats for one comment, instead of the two separate queries.
  *
@@ -22,11 +23,10 @@ export function useCommentLike(commentId: number | undefined) {
 
   const toggleCommentLike = useCallback(async () => {
     if (!commentId || isTogglingCommentLike) return;
-    try {
-      await toggleCommentLikeMutation(commentId).unwrap();
-    } catch (error) {
-      console.error("Failed to toggle comment like", error);
-    }
+    await toastOnError(
+      toggleCommentLikeMutation(commentId).unwrap(),
+      "Couldn't update your like on this comment.",
+    );
   }, [commentId, isTogglingCommentLike, toggleCommentLikeMutation]);
 
   return {
