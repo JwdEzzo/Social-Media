@@ -33,6 +33,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @RestControllerAdvice
 @Log4j2
@@ -248,6 +249,20 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiResponse<Void>> handleMissingParam(MissingServletRequestParameterException ex) {
 		log.warn("Missing request parameter: {}", ex.getParameterName());
 		String msg = "The required parameter '" + ex.getParameterName() + "' is missing.";
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, msg));
+	}
+
+	/**
+	 * The Client sends a multipart request without a required part. <br>
+	 * Uploading a post with a description but no image. <br>
+	 * Not a MissingServletRequestParameterException, so it needs its own handler,
+	 * or it falls through to the generic 500. <br>
+	 * {@code 400} - client error.
+	 */
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	public ResponseEntity<ApiResponse<Void>> handleMissingPart(MissingServletRequestPartException ex) {
+		log.warn("Missing request part: {}", ex.getRequestPartName());
+		String msg = "The required part '" + ex.getRequestPartName() + "' is missing.";
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, msg));
 	}
 
