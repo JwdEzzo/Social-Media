@@ -10,6 +10,8 @@ import { memo, useCallback } from "react";
 import UserAvatar from "@/components/custom/user-avatar";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { formatDate } from "@/utils/helpers";
+import { getErrorMessage } from "@/utils/errors";
+import { toast } from "sonner";
 
 interface ReplyCardProps {
   reply: GetReplyResponse;
@@ -43,7 +45,9 @@ const ReplyCard = memo(
       try {
         await deleteReply({ replyId: reply.id, commentId: comment.id }).unwrap();
       } catch (error) {
-        console.error("Failed to delete reply", error);
+        toast.error("Couldn't delete the reply.", {
+          description: getErrorMessage(error),
+        });
       }
     }, [deleteReply, reply.id, comment.id]);
 

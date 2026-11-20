@@ -1,5 +1,6 @@
 import "./App.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { AppToaster } from "@/components/custom/app-toaster";
 import { store } from "./store/store";
 import { Provider } from "react-redux";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -78,6 +79,7 @@ function App() {
             </Route>
           </Routes>
         </BrowserRouter>
+        <AppToaster />
       </Provider>
     </ThemeProvider>
   );

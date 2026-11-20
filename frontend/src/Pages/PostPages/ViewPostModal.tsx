@@ -67,6 +67,8 @@ import { StatusCard } from "@/components/custom/status-card";
 import { formatDate } from "@/utils/helpers";
 import { MAX_TEXT_LENGTH } from "@/utils/limits";
 import { getPostModalView } from "@/Pages/PostPages/post-modal-view";
+import { getErrorMessage } from "@/utils/errors";
+import { toast } from "sonner";
 
 // The post viewer opened from a post tile or "View Comments". Whether it's open and
 // which post it shows live in the viewPostModal slice (openPostModal / closePostModal),
@@ -359,7 +361,9 @@ function ViewPostModal() {
         }).unwrap();
         dispatch(closePostModal());
       } catch (error) {
-        console.error("Failed to delete post:", error);
+        toast.error("Couldn't delete the post.", {
+          description: getErrorMessage(error),
+        });
       }
     }
   }, [post, deletePostById, dispatch]);

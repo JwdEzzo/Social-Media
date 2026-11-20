@@ -8,6 +8,21 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
+ * The text to show for a rejected `.unwrap()`, for example in a toast.
+ * baseQueryWithReauth already normalized it to an `ApiError`, so `message` is either the
+ * backend's own message or the "Cannot connect to server" text. Anything else gets `fallback`.
+ */
+export function getErrorMessage(
+  error: unknown,
+  fallback = "Something went wrong.",
+): string {
+  const message = (error as Partial<ApiError> | null | undefined)?.message;
+  return typeof message === "string" && message.trim() !== ""
+    ? message
+    : fallback;
+}
+
+/**
  * Worked example - a 409 from POST /api/v1/users with two conflicts:
  * ```
  * fieldNames = ["username", "email", "password"]

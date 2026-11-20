@@ -15,6 +15,8 @@ import LikeButton from "@/components/custom/like-button";
 import UserAvatar from "@/components/custom/user-avatar";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { formatDate } from "@/utils/helpers";
+import { getErrorMessage } from "@/utils/errors";
+import { toast } from "sonner";
 
 interface CommentCardProps {
   comment: GetCommentResponse;
@@ -65,7 +67,9 @@ const CommentCard = memo(
       try {
         await deleteComment(comment.id).unwrap();
       } catch (error) {
-        console.error("Failed to delete comment:", error);
+        toast.error("Couldn't delete the comment.", {
+          description: getErrorMessage(error),
+        });
       }
     }, [comment.id, deleteComment]);
 
