@@ -8,6 +8,8 @@ import { ErrorState } from "@/components/custom/status-card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePagedList } from "@/hooks/usePagedList";
+import { usePendingIds } from "@/hooks/usePendingIds";
+import { toastOnError } from "@/utils/toast-on-error";
 import PostSearchResults from "@/Pages/SearchPages/PostSearchResults";
 import UserSearchResults from "@/Pages/SearchPages/UserSearchResults";
 import { ChevronDown, ChevronLeft, Search, X } from "lucide-react";
@@ -72,6 +74,8 @@ function SearchPage() {
   } = usePagedList(recentSearchesQuery);
 
   const [deleteSearch] = useDeleteSearchForUserMutation();
+  const { run: runDeleteSearch, isPending: isDeletingSearch } =
+    usePendingIds<number>();
   const [deleteAllSearches, { isLoading: isDeletingAllSearches }] =
     useDeleteAllSearchesForUserMutation();
 
@@ -258,7 +262,12 @@ function SearchPage() {
                   <button
                     type="button"
                     className="cursor-pointer text-sm text-sky-500 hover:text-sky-600 disabled:opacity-60"
-                    onClick={() => deleteAllSearches()}
+                    onClick={() =>
+                      void toastOnError(
+                        deleteAllSearches().unwrap(),
+                        "Couldn't clear your recent searches.",
+                      )
+                    }
                     disabled={isDeletingAllSearches}
                   >
                     Clear all
@@ -315,8 +324,16 @@ function SearchPage() {
                   <button
                     type="button"
                     aria-label={`Remove ${term.searchTerm}`}
-                    className="shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
-                    onClick={() => deleteSearch(term.id)}
+                    className="shrink-0 cursor-pointer text-muted-foreground hover:text-foreground disabled:opacity-60"
+                    disabled={isDeletingSearch(term.id)}
+                    onClick={() =>
+                      runDeleteSearch(term.id, () =>
+                        toastOnError(
+                          deleteSearch(term.id).unwrap(),
+                          `Couldn't remove "${term.searchTerm}".`,
+                        ),
+                      )
+                    }
                   >
                     <X className="size-5" strokeWidth={1.5} />
                   </button>

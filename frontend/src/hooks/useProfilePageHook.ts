@@ -22,6 +22,7 @@ import {
 import { usePagedList } from "@/hooks/usePagedList";
 import { useCurrentUser } from "./useCurrentUser";
 import { useLogout } from "./useLogout";
+import { toastOnError } from "@/utils/toast-on-error";
 
 export const useProfileLogic = (isOwnProfile: boolean) => {
   const navigate = useNavigate();
@@ -151,7 +152,14 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
         ? savedPosts
         : posts;
 
-  const [toggleAccountStatus] = useToggleAccountStatusMutation();
+  const [toggleAccountStatusMutation, { isLoading: isTogglingAccountStatus }] =
+    useToggleAccountStatusMutation();
+  // The menu item is disabled while this runs; a failure shows a toast
+  const toggleAccountStatus = (username: string) =>
+    toastOnError(
+      toggleAccountStatusMutation({ username }).unwrap(),
+      "Couldn't change your account's privacy.",
+    );
 
   // ======================= HANDLERS ========================
   // Like / save live in usePostActions, called by ViewPostModal itself
@@ -177,6 +185,7 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
       isFollowStatusLoading,
       isFollowed,
       isUserNotFound,
+      isTogglingAccountStatus,
       // Already sorted newest first by the server; re-sorting on the client would
       // reshuffle posts across page boundaries as more pages load
       sortedPosts: posts.items,

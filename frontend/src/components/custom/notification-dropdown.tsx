@@ -20,6 +20,7 @@ import { Button } from "../ui/button";
 import { formatTimeAgo } from "@/utils/helpers";
 import { getNotificationDetails } from "@/utils/notification-details";
 import { useOpenNotification } from "@/hooks/useOpenNotification";
+import { toastOnError } from "@/utils/toast-on-error";
 
 function NotificationDropdown() {
   const { data: latest3Notifications, isLoading } =
@@ -27,7 +28,8 @@ function NotificationDropdown() {
       refetchOnFocus: true,
     });
   const navigate = useNavigate();
-  const [markAllAsRead] = useMarkAllAsReadMutation();
+  const [markAllAsRead, { isLoading: isMarkingAll }] =
+    useMarkAllAsReadMutation();
   const openNotification = useOpenNotification();
 
   return (
@@ -49,7 +51,13 @@ function NotificationDropdown() {
             </span>
           </div>
           <Button
-            onClick={() => markAllAsRead()}
+            onClick={() =>
+              void toastOnError(
+                markAllAsRead().unwrap(),
+                "Couldn't mark notifications as read.",
+              )
+            }
+            disabled={isMarkingAll}
             variant="ghost"
             size="sm"
             className="h-7 cursor-pointer px-2 text-xs font-semibold text-sky-500 hover:bg-accent hover:text-sky-600 dark:hover:text-sky-400"

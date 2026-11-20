@@ -5,6 +5,8 @@ import {
   useGetIncomingFollowRequestsInfiniteQuery,
 } from "@/api/followers/followApi";
 import { usePagedList } from "@/hooks/usePagedList";
+import { usePendingIds } from "@/hooks/usePendingIds";
+import { toastOnError } from "@/utils/toast-on-error";
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useNavigateToProfile } from "@/hooks/useNavigateToProfile";
@@ -27,6 +29,8 @@ function IncomingRequestsCard() {
 
   const [acceptOneFollowRequest] = useAcceptFollowRequestMutation();
   const [declineOneFollowRequest] = useDeclineFollowRequestMutation();
+  // Accept and Decline share one guard per row: once either is running, both disable
+  const { run, isPending } = usePendingIds<number>();
 
   if (loggedInUser?.accountStatus !== "PRIVATE") {
     return null;
@@ -55,11 +59,17 @@ function IncomingRequestsCard() {
               <Button
                 size="sm"
                 className="h-8 rounded-lg bg-sky-500 px-4 font-semibold text-white shadow-none hover:bg-sky-600"
+                disabled={isPending(followRequest.requestId)}
                 onClick={() =>
-                  acceptOneFollowRequest({
-                    requestId: followRequest.requestId,
-                    requesterUsername: followRequest.requesterUsername,
-                  })
+                  run(followRequest.requestId, () =>
+                    toastOnError(
+                      acceptOneFollowRequest({
+                        requestId: followRequest.requestId,
+                        requesterUsername: followRequest.requesterUsername,
+                      }).unwrap(),
+                      `Couldn't accept ${followRequest.requesterUsername}'s request.`,
+                    ),
+                  )
                 }
               >
                 Accept
@@ -67,11 +77,17 @@ function IncomingRequestsCard() {
               <Button
                 className="h-8 rounded-lg bg-secondary px-4 font-semibold text-secondary-foreground shadow-none hover:bg-secondary/80"
                 size="sm"
+                disabled={isPending(followRequest.requestId)}
                 onClick={() =>
-                  declineOneFollowRequest({
-                    requestId: followRequest.requestId,
-                    requesterUsername: followRequest.requesterUsername,
-                  })
+                  run(followRequest.requestId, () =>
+                    toastOnError(
+                      declineOneFollowRequest({
+                        requestId: followRequest.requestId,
+                        requesterUsername: followRequest.requesterUsername,
+                      }).unwrap(),
+                      `Couldn't decline ${followRequest.requesterUsername}'s request.`,
+                    ),
+                  )
                 }
               >
                 Decline

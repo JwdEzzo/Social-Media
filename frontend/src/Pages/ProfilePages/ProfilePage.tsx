@@ -214,11 +214,12 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
                             {/* Public / Private Toggle */}
                             <DropdownMenuItem
                               className="cursor-pointer"
+                              disabled={state.isTogglingAccountStatus}
                               onClick={() => {
                                 if (profileUser?.username) {
-                                  actions.toggleAccountStatus({
-                                    username: profileUser.username,
-                                  });
+                                  void actions.toggleAccountStatus(
+                                    profileUser.username,
+                                  );
                                 }
                               }}
                             >

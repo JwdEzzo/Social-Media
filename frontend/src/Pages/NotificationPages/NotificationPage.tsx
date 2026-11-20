@@ -14,6 +14,7 @@ import { formatTimeAgo } from "@/utils/helpers";
 import { getNotificationDetails } from "@/utils/notification-details";
 import NavigateBack from "@/components/custom/navigate-back";
 import { StatusCard } from "@/components/custom/status-card";
+import { toastOnError } from "@/utils/toast-on-error";
 
 function NotificationPage() {
   const handleNotificationClick = useOpenNotification();
@@ -107,7 +108,12 @@ function NotificationPage() {
             </div>
             {hasUnread && (
               <Button
-                onClick={() => markAllAsRead()}
+                onClick={() =>
+                  void toastOnError(
+                    markAllAsRead().unwrap(),
+                    "Couldn't mark notifications as read.",
+                  )
+                }
                 disabled={isMarkingAll}
                 variant="outline"
                 size="sm"

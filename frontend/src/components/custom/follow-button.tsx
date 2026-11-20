@@ -9,6 +9,7 @@ import {
   type FollowButtonVariant,
 } from "@/components/custom/follow-button-state";
 import { Button } from "@/components/ui/button";
+import { toastOnError } from "@/utils/toast-on-error";
 import { useState } from "react";
 
 interface FollowButtonProps {
@@ -48,14 +49,21 @@ function FollowButton({ username }: FollowButtonProps) {
     isHoveringPending,
   });
 
+  // state.disabled already covers isMutating, so a second click can't fire
   function handleFollowClick() {
     if (state.action === "cancel" && pendingRequestId) {
-      cancelRequest({
-        requestId: pendingRequestId,
-        targetUsername: username,
-      });
+      void toastOnError(
+        cancelRequest({
+          requestId: pendingRequestId,
+          targetUsername: username,
+        }).unwrap(),
+        "Couldn't cancel the follow request.",
+      );
     } else if (state.action === "toggle") {
-      toggleFollow(username);
+      void toastOnError(
+        toggleFollow(username).unwrap(),
+        `Couldn't update your follow of ${username}.`,
+      );
     }
   }
 
