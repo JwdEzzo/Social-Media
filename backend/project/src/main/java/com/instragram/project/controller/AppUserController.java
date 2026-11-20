@@ -1,5 +1,6 @@
 package com.instragram.project.controller;
 
+import com.instragram.project.configuration.SortableBy;
 import com.instragram.project.dto.TextLimits;
 import com.instragram.project.dto.security.request.LoginRequest;
 import com.instragram.project.dto.security.request.SignUpRequest;
@@ -79,7 +80,7 @@ public class AppUserController {
 	@GetMapping
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllUsers(
-			@PageableDefault(size = 10, sort = "id") Pageable pageable) {
+			@SortableBy({ "id", "username" }) @PageableDefault(size = 10, sort = "id") Pageable pageable) {
 		Page<GetUserResponse> page = appUserService.getAllUsers(pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
@@ -114,7 +115,8 @@ public class AppUserController {
 	@GetMapping("/excluded")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllUsersExcludingCurrentUser(
-			@PageableDefault(size = 10, sort = "id") Pageable pageable, Authentication authentication) {
+			@SortableBy({ "id", "username" }) @PageableDefault(size = 10, sort = "id") Pageable pageable,
+			Authentication authentication) {
 		Page<GetUserResponse> page = appUserService.getAllUsersExcludingCurrentUser(authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
@@ -123,7 +125,8 @@ public class AppUserController {
 	@GetMapping("/followers/{userId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllFollowers(@PathVariable Long userId,
-			@PageableDefault(size = 10, sort = "id") Pageable pageable, Authentication authentication) {
+			@SortableBy({ "id", "username" }) @PageableDefault(size = 10, sort = "id") Pageable pageable,
+			Authentication authentication) {
 		Page<GetUserResponse> page = appUserService.getAllFollowers(userId, authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
@@ -133,7 +136,8 @@ public class AppUserController {
 	@GetMapping("/followings/{userId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllFollowings(@PathVariable Long userId,
-			@PageableDefault(size = 10, sort = "id") Pageable pageable, Authentication authentication) {
+			@SortableBy({ "id", "username" }) @PageableDefault(size = 10, sort = "id") Pageable pageable,
+			Authentication authentication) {
 		Page<GetUserResponse> page = appUserService.getAllFollowings(userId, authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
@@ -142,7 +146,9 @@ public class AppUserController {
 	@GetMapping("/liked-post/{postId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<SearchUserResponse>> getUsersWhoLikedPost(@PathVariable Long postId,
-			@PageableDefault(size = 20) Pageable pageable, Authentication authentication) {
+			// The query fixes the order (newest like first); the frontend still sends
+			// sort=id, which only breaks ties on the like row
+			@SortableBy("id") @PageableDefault(size = 20) Pageable pageable, Authentication authentication) {
 		return ResponseEntity.ok(new PagedModel<>(appUserService.getUsersWhoLikedPost(postId, authentication.getName(), pageable)));
 	}
 
