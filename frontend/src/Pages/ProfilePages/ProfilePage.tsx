@@ -69,7 +69,12 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
 
   const isLoadingPosts =
     isCheckingFollowStatus ||
-    (isPostsTab && state.isPostsLoading && !isPrivateAndNotFollowed);
+    (isPostsTab && state.isPostsLoading && !isPrivateAndNotFollowed) ||
+    state.likedOrSavedStatus.isLoading;
+
+  // Only when nothing loaded: a failed "load more" keeps the posts already shown
+  const isLikedOrSavedError =
+    state.likedOrSavedStatus.isError && activePosts.length === 0;
 
   // Liked/Saved show an empty message; the Posts tab just shows an empty grid
   const isEmptyLikedOrSaved = !isPostsTab && activePosts.length === 0;
@@ -350,6 +355,17 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
           isEmpty={isEmptyLikedOrSaved}
           emptyMessage={
             viewMode === "liked" ? "No liked posts yet" : "No saved posts yet"
+          }
+          error={
+            isLikedOrSavedError
+              ? {
+                  message:
+                    viewMode === "liked"
+                      ? "Couldn't load your liked posts."
+                      : "Couldn't load your saved posts.",
+                  onRetry: state.likedOrSavedStatus.retry,
+                }
+              : null
           }
           pagination={state.pagination}
         />

@@ -2,6 +2,7 @@ import { Lock } from "lucide-react";
 import ProfilePagePostCard from "@/Pages/PostPages/ProfilePagePostCard";
 import LoadMoreTrigger from "@/components/custom/load-more-trigger";
 import LoadingPostTiles from "@/components/custom/loading-post-tiles";
+import { ErrorState } from "@/components/custom/status-card";
 import type { GetPostResponse } from "@/types/response-types";
 
 const GRID = "grid grid-cols-3 gap-0.5 sm:gap-1";
@@ -12,6 +13,8 @@ interface ProfilePostsSectionProps {
   isPrivate: boolean;
   isEmpty: boolean;
   emptyMessage: string;
+  // The list failed to load: shown with a Try Again button instead of the empty message
+  error: { message: string; onRetry: () => void } | null;
   pagination: {
     hasNextPage: boolean;
     isFetchingNextPage: boolean;
@@ -26,6 +29,7 @@ function ProfilePostsSection({
   isPrivate,
   isEmpty,
   emptyMessage,
+  error,
   pagination,
 }: ProfilePostsSectionProps) {
   // Loading: placeholder tiles
@@ -40,6 +44,11 @@ function ProfilePostsSection({
   // Private account you don't follow
   if (isPrivate) {
     return <PrivateAccountNotice />;
+  }
+
+  // The list failed to load (checked before isEmpty: a failed list is empty too)
+  if (error) {
+    return <ErrorState message={error.message} onRetry={error.onRetry} />;
   }
 
   // Liked / Saved tab with nothing in it

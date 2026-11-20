@@ -133,16 +133,16 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
   });
   // Own profile only: on someone else's profile these would be the wrong lists,
   // and a logged-out visitor's request would be a 401
-  const likedPosts = usePagedList(
-    useGetPostsLikedByCurrentUserInfiniteQuery(undefined, {
-      skip: !isOwnProfile,
-    }),
+  const likedPostsQuery = useGetPostsLikedByCurrentUserInfiniteQuery(
+    undefined,
+    { skip: !isOwnProfile },
   );
-  const savedPosts = usePagedList(
-    useGetPostsSavedByCurrentUserInfiniteQuery(undefined, {
-      skip: !isOwnProfile,
-    }),
+  const savedPostsQuery = useGetPostsSavedByCurrentUserInfiniteQuery(
+    undefined,
+    { skip: !isOwnProfile },
   );
+  const likedPosts = usePagedList(likedPostsQuery);
+  const savedPosts = usePagedList(savedPostsQuery);
 
   // Pagination for whichever tab is showing, so the page has a single "load more" to wire up
   const activeList =
@@ -151,6 +151,19 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
       : viewMode === "saved"
         ? savedPosts
         : posts;
+
+  // Liked / Saved tab status, so the page can tell "loading" and "failed" apart
+  // from "you haven't liked anything". Null on the Posts tab.
+  const activeLikedOrSavedQuery =
+    viewMode === "liked"
+      ? likedPostsQuery
+      : viewMode === "saved"
+        ? savedPostsQuery
+        : null;
+
+  function retryLikedOrSaved() {
+    void activeLikedOrSavedQuery?.refetch();
+  }
 
   const [toggleAccountStatusMutation, { isLoading: isTogglingAccountStatus }] =
     useToggleAccountStatusMutation();
@@ -186,6 +199,12 @@ export const useProfileLogic = (isOwnProfile: boolean) => {
       isFollowed,
       isUserNotFound,
       isTogglingAccountStatus,
+      likedOrSavedStatus: {
+        isLoading:
+          activeLikedOrSavedQuery !== null && activeList.isLoadingFirstPage,
+        isError: activeLikedOrSavedQuery?.isError ?? false,
+        retry: retryLikedOrSaved,
+      },
       // Already sorted newest first by the server; re-sorting on the client would
       // reshuffle posts across page boundaries as more pages load
       sortedPosts: posts.items,
