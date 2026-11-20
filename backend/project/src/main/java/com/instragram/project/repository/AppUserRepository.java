@@ -26,14 +26,19 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 	 */
 	Page<AppUser> findByUsernameNot(String username, Pageable pageable);
 
+	/**
+	 * Search users by username (not case sensitive). The term is matched
+	 * literally: Spring Data's escape() escapes the LIKE wildcards % and _, so
+	 * "%" doesn't match everyone.
+	 */
 	@Query(value = """
 			SELECT au
 			FROM AppUser au
-			WHERE LOWER(au.username) LIKE LOWER(CONCAT('%', :username, '%'))
+			WHERE LOWER(au.username) LIKE LOWER(CONCAT('%', :#{escape(#username)}, '%')) ESCAPE :#{escapeCharacter()}
 			""", countQuery = """
 			SELECT COUNT(au)
 			FROM AppUser au
-			WHERE LOWER(au.username) LIKE LOWER(CONCAT('%', :username, '%'))
+			WHERE LOWER(au.username) LIKE LOWER(CONCAT('%', :#{escape(#username)}, '%')) ESCAPE :#{escapeCharacter()}
 			""")
 	Page<AppUser> findByUsernameContaining(@Param("username") String username, Pageable pageable);
 }

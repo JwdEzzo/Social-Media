@@ -138,17 +138,18 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
 	/**
 	 * Search posts by description (not case sensitive), only those the viewer may
-	 * see
+	 * see. The term is matched literally: Spring Data's escape() escapes the LIKE
+	 * wildcards % and _.
 	 */
 	@Query(value = """
 			SELECT p
 			FROM Post p
-			WHERE LOWER(p.description) LIKE LOWER(CONCAT('%', :description, '%'))
+			WHERE LOWER(p.description) LIKE LOWER(CONCAT('%', :#{escape(#description)}, '%')) ESCAPE :#{escapeCharacter()}
 			AND
 			""" + VISIBLE_TO_VIEWER, countQuery = """
 			SELECT COUNT(p)
 			FROM Post p
-			WHERE LOWER(p.description) LIKE LOWER(CONCAT('%', :description, '%'))
+			WHERE LOWER(p.description) LIKE LOWER(CONCAT('%', :#{escape(#description)}, '%')) ESCAPE :#{escapeCharacter()}
 			AND
 			""" + VISIBLE_TO_VIEWER)
 	Page<Post> findByDescriptionContaining(@Param("description") String description, @Param("viewer") String viewer,
