@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getErrorMessage } from "./errors";
+import { getErrorMessage } from "@/utils/errors";
 
 describe("getErrorMessage", () => {
   it("returns the backend's message from a normalized ApiError", () => {

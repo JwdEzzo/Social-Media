@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 import { toast } from "sonner";
-import { toastOnError } from "./toast-on-error";
+import { toastOnError } from "@/utils/toast-on-error";
 
 describe("toastOnError", () => {
   beforeEach(() => vi.mocked(toast.error).mockClear());

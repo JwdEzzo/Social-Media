@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_IMAGE_BYTES, isImageTooLarge } from "./limits";
+import { MAX_IMAGE_BYTES, isImageTooLarge } from "@/utils/limits";
 
 describe("isImageTooLarge", () => {
   it("uses Spring's binary megabytes, like max-file-size=5MB", () => {
