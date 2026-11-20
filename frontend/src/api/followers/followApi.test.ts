@@ -66,4 +66,23 @@ describe("toggleFollow cache invalidation (B33)", () => {
     expect(paths[0]).toBe("/follows/following/alice");
     expect(paths.slice(1).sort()).toEqual(lists);
   });
+
+  it("refetches my outgoing requests and their count, since following a private account sends one (B37)", async () => {
+    const { paths, store } = setup();
+    const e = followApi.endpoints;
+
+    await Promise.all([
+      store.dispatch(e.getAllOutgoingFollowRequests.initiate()),
+      store.dispatch(e.getOutgoingFollowRequestsCount.initiate()),
+    ]);
+    paths.length = 0;
+
+    await store.dispatch(e.toggleFollow.initiate("alice"));
+    await vi.waitFor(() => expect(paths.length).toBeGreaterThan(2));
+
+    expect(paths.slice(1).sort()).toEqual([
+      "/follow-requests/outgoing",
+      "/follow-requests/outgoing/count",
+    ]);
+  });
 });

@@ -16,6 +16,8 @@ export const followApi = api.injectEndpoints({
         { type: "Follow", id: followingUsername },
         { type: "Follow", id: "COUNT" },
         { type: "Follow", id: `PENDING-${followingUsername}` },
+        // Following a private account sends a request: my outgoing list and count
+        { type: "Follow", id: "REQUESTS" },
         // Follower / following lists
         { type: "User", id: "LIST" },
         // Every post list: the server filters all of them by follow state, so
