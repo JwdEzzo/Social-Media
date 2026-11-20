@@ -15,7 +15,7 @@ function CancellingRequestsCard() {
     loadMore,
     hasNextPage,
     isFetchingNextPage,
-  } = usePagedList(useGetAllOutgoingFollowRequestsInfiniteQuery());
+  } = usePagedList(useGetAllOutgoingFollowRequestsInfiniteQuery(), "requestId");
 
   const [cancelFollowRequest] = useCancelFollowRequestMutation();
   const { run, isPending } = usePendingIds<number>();

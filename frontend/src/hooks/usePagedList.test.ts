@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { configureStore } from "@reduxjs/toolkit";
-import { createApi } from "@reduxjs/toolkit/query";
+import { createApi, type InfiniteData } from "@reduxjs/toolkit/query";
 import { pagedInfiniteQueryOptions } from "@/api/pagination";
 import type { PagedModel } from "@/types/api-response";
-import { pagedListErrors } from "@/hooks/usePagedList";
+import { flattenPages, pagedListErrors } from "@/hooks/usePagedList";
+
+type Item = { id: number; label: string };
 
 // A real RTK infinite query over a fake server with 3 pages. `failing` lists the
 // page numbers that answer with a 500, so each test decides which request breaks.
@@ -93,5 +95,37 @@ describe("pagedListErrors (B28)", () => {
       isListError: true,
       isLoadMoreError: false,
     });
+  });
+});
+
+// Builds the infinite-query data shape from each page's ids
+function pagesOf(...pages: number[][]): InfiniteData<PagedModel<Item>, number> {
+  return {
+    pages: pages.map((ids, number) => ({
+      content: ids.map((id) => ({ id, label: `page ${number}` })),
+      page: { size: 3, number, totalElements: 0, totalPages: pages.length },
+    })),
+    pageParams: pages.map((_, number) => number),
+  };
+}
+
+describe("flattenPages (B40)", () => {
+  it("lists a row once when a new item pushed it onto the next page", () => {
+    // Page 0 loaded [9, 8, 7]; then a new item 10 arrived, so page 1 starts at 7
+    const items = flattenPages(pagesOf([9, 8, 7], [7, 6, 5]), "id");
+
+    expect(items.map((item) => item.id)).toEqual([9, 8, 7, 6, 5]);
+    // The copy already on screen stays, so the row doesn't move
+    expect(items[2].label).toBe("page 0");
+  });
+
+  it("keeps every row, in order, when nothing repeats", () => {
+    const items = flattenPages(pagesOf([3, 2], [1]), "id");
+
+    expect(items.map((item) => item.id)).toEqual([3, 2, 1]);
+  });
+
+  it("is empty before the first page loads", () => {
+    expect(flattenPages<Item>(undefined, "id")).toEqual([]);
   });
 });

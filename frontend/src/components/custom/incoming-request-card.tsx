@@ -22,7 +22,7 @@ function IncomingRequestsCard() {
     loadMore,
     hasNextPage,
     isFetchingNextPage,
-  } = usePagedList(useGetIncomingFollowRequestsInfiniteQuery());
+  } = usePagedList(useGetIncomingFollowRequestsInfiniteQuery(), "requestId");
 
   const { data: incomingRequestCount } =
     useGetIncomingFollowRequestsCountQuery();

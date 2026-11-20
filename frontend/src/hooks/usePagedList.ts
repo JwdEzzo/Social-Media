@@ -28,6 +28,46 @@ export function pagedListErrors({
   };
 }
 
+// What usePagedList returns; documented on the hook
+export interface PagedList<T> {
+  items: T[];
+  loadMore: () => void;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  isListError: boolean;
+  isLoadMoreError: boolean;
+  isLoadingFirstPage: boolean;
+  totalElements: number;
+}
+
+// The fields of T that can identify a row ("id", "requestId", ...)
+type IdKey<T> = {
+  [K in keyof T]-?: T[K] extends number | string ? K : never;
+}[keyof T];
+
+// Every loaded page in one array, each id once. Pages are offsets into a live list:
+// an item added at the top between two loads pushes the last row of one page onto
+// the start of the next, which would list it twice (and give React a duplicate key).
+// The first copy is kept, so a row already on screen doesn't move.
+export function flattenPages<T>(
+  data: InfiniteData<PagedModel<T>, number> | undefined,
+  idKey: IdKey<T>,
+): T[] {
+  const seen = new Set<T[IdKey<T>]>();
+  const items: T[] = [];
+
+  for (const page of data?.pages ?? []) {
+    for (const item of page.content) {
+      if (!seen.has(item[idKey])) {
+        seen.add(item[idKey]);
+        items.push(item);
+      }
+    }
+  }
+
+  return items;
+}
+
 /**
  * Turns an infinite query result into what a list renders:
  * - items: every loaded page flattened into one array, memoized so its identity only
@@ -42,21 +82,33 @@ export function pagedListErrors({
  *   failed and would throw away the pages already on screen.
  * - isLoadMoreError: only the next page failed - keep the list and offer an inline
  *   retry (LoadMoreTrigger's isError) instead of re-requesting it automatically
+ *
+ * Rows are de-duplicated by `id`. Rows without one name their id field instead,
+ * e.g. usePagedList(requestsQuery, "requestId"); a field name, not a function, so
+ * passing it inline doesn't change `items` on every render.
  */
-export function usePagedList<T>({
-  data,
-  currentData,
-  isFetching,
-  isError,
-  hasNextPage,
-  isFetchingNextPage,
-  isFetchNextPageError,
-  fetchNextPage,
-}: PagedQueryResult<T>) {
-  const items = useMemo(
-    () => data?.pages.flatMap((page) => page.content) ?? [],
-    [data],
-  );
+export function usePagedList<T extends { id: number | string }>(
+  query: PagedQueryResult<T>,
+): PagedList<T>;
+export function usePagedList<T>(
+  query: PagedQueryResult<T>,
+  idKey: IdKey<T>,
+): PagedList<T>;
+export function usePagedList<T>(
+  {
+    data,
+    currentData,
+    isFetching,
+    isError,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  }: PagedQueryResult<T>,
+  // Only reachable without an idKey when T has an `id` (first overload)
+  idKey = "id" as IdKey<T>,
+): PagedList<T> {
+  const items = useMemo(() => flattenPages(data, idKey), [data, idKey]);
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
