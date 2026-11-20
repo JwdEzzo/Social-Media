@@ -30,10 +30,21 @@ import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.unit.DataSize;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 @Log4j2
 public class GlobalExceptionHandler {
+
+	// The per-file upload limit, read from config so the 413 message never drifts
+	// from what is actually enforced
+	private final DataSize maxFileSize;
+
+	public GlobalExceptionHandler(@Value("${spring.servlet.multipart.max-file-size}") DataSize maxFileSize) {
+		this.maxFileSize = maxFileSize;
+	}
 
 	/**
 	 * The Client hits an endpoint to get a user. <br>
@@ -266,6 +277,21 @@ public class GlobalExceptionHandler {
 		log.warn("Http Method type not supported: {}", ex.getMethod());
 		String msg = "The HTTP method '" + ex.getMethod() + "' is not supported for this endpoint.";
 		return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(ApiResponse.error(405, msg));
+	}
+
+	/**
+	 * The Client uploads an image over {@code max-file-size}, or a whole request
+	 * over {@code max-request-size}. <br>
+	 * Thrown while the multipart body is parsed, before any controller runs. <br>
+	 * Every upload endpoint carries a single image, so one message covers both
+	 * limits. <br>
+	 * {@code 413} - client error.
+	 */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+		log.warn("Upload too large: {}", ex.getMostSpecificCause().getMessage());
+		String msg = "Image must be " + maxFileSize.toMegabytes() + " MB or smaller.";
+		return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(ApiResponse.error(413, msg));
 	}
 
 	/**

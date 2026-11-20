@@ -1,4 +1,8 @@
-import { MAX_TEXT_LENGTH } from "@/utils/limits";
+import {
+  IMAGE_TOO_LARGE_MESSAGE,
+  MAX_TEXT_LENGTH,
+  isImageTooLarge,
+} from "@/utils/limits";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -99,6 +103,10 @@ function PostFormModal({
     const file = event.target.files?.[0];
     if (file) {
       if (file.type.startsWith("image/")) {
+        if (isImageTooLarge(file)) {
+          alert(IMAGE_TOO_LARGE_MESSAGE);
+          return;
+        }
         setSelectedFile(file);
         form.clearErrors("root");
         const url = URL.createObjectURL(file);
@@ -113,6 +121,10 @@ function PostFormModal({
     event.preventDefault();
     const file = event.dataTransfer.files[0];
     if (file && file.type.startsWith("image/")) {
+      if (isImageTooLarge(file)) {
+        alert(IMAGE_TOO_LARGE_MESSAGE);
+        return;
+      }
       setSelectedFile(file);
       form.clearErrors("root");
       const url = URL.createObjectURL(file);
