@@ -43,13 +43,13 @@ public class CommentReplyService {
 		// Create reply
 		CommentReply commentReply = mappingMethods.convertWriteReplyRequestToCommentReplyEntity(appUser, requestDto);
 		followService.requireCanView(username, commentReply.getComment().getPost().getAppUser());
-		commentReplyRepository.save(commentReply);
+		CommentReply savedReply = commentReplyRepository.save(commentReply);
 
 		// Notify the comment owner
 		notificationService.createNotification(commentReply.getComment().getAppUser(), // recipient - the comment owner
 				appUser, // sender - the person replying
 				NotificationType.REPLY, //
-				requestDto.getCommentId() //
+				savedReply.getId() // entityId - this reply, so deleting it removes only its notification
 		);
 	}
 
@@ -83,14 +83,7 @@ public class CommentReplyService {
 		if (!canDeleteReply(appUser, commentReply)) {
 			throw new ForbiddenException("You do not have permission to delete this reply.");
 		}
-		// Delete the notification that was created when the reply was made
-		notificationService.deleteEntityNotification(
-				commentReply.getComment().getAppUser().getId(), // recipient — comment owner
-				commentReply.getAppUser().getId(), // sender — the person who replied
-				NotificationType.REPLY,
-				commentReply.getComment().getId() // entityId
-		);
-		// Likes on the reply
+		// Its own REPLY notification and the likes on it
 		notificationService.deleteAllForReply(commentReplyId);
 		commentReplyRepository.deleteById(commentReplyId);
 	}

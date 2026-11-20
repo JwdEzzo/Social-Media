@@ -38,11 +38,11 @@ public class CommentService {
 
 		Comment comment = mappingMethods.convertWriteCommentRequestToCommentEntity(appUser, requestDto);
 		followService.requireCanView(username, comment.getPost().getAppUser());
-		commentRepository.save(comment);
+		Comment savedComment = commentRepository.save(comment);
 
 		notificationService.createNotification(comment.getPost().getAppUser(), // recipient - the post owner
 				appUser, // sender - the person commenting
-				NotificationType.COMMENT, requestDto.getPostId() // entityId
+				NotificationType.COMMENT, savedComment.getId() // entityId - this comment, so deleting it removes only its notification
 		);
 	}
 
@@ -80,12 +80,8 @@ public class CommentService {
 			throw new ForbiddenException("You do not have permission to delete this comment.");
 		}
 
-		// Sender is always the commenter — regardless of who is performing the deletion
-		notificationService.deleteEntityNotification(comment.getPost().getAppUser().getId(), // recipient — post owner
-				comment.getAppUser().getId(), // sender — commenter
-				NotificationType.COMMENT, comment.getPost().getId() // entityId
-		);
-		// Likes on it, replies to it and likes on those replies
+		// Its own COMMENT notification, likes on it, replies to it and likes on those
+		// replies
 		notificationService.deleteAllForComment(commentId);
 
 		commentRepository.deleteById(commentId);
