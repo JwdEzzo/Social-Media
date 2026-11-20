@@ -25,6 +25,7 @@ import { z } from "zod/v3";
 import type { LoginRequest } from "@/types/request-types";
 import { setCredentials } from "@/auth/authSlice";
 import { ModeToggle } from "@/components/theme/ModeToggle";
+import { describeLoginError } from "@/utils/login-error";
 
 const loginSchema = z.object({
   username: z.string(),
@@ -49,6 +50,8 @@ function Login() {
   const [username, password] = form.watch(["username", "password"]);
   const isEmptyInput = !username.trim() || !password;
   const isDisabledButton = isEmptyInput || isLoading;
+  // Login failures that aren't wrong credentials; handleSubmit clears it on the next try
+  const serverError = form.formState.errors.root?.server;
 
   async function handleFormSubmit(data: LoginSchema) {
     try {
@@ -66,12 +69,10 @@ function Login() {
       );
       navigate(`/home/${response.username}`);
     } catch (error) {
-      // Set error field for login failure
-      form.setError("password", {
-        type: "manual",
-        message: "Invalid username or password. Please try again.",
-      });
-      console.log("Error logging in: ", error);
+      // Wrong credentials go under the password; anything else (server down,
+      // too many attempts, ...) shows the server's message in the banner
+      const { target, message } = describeLoginError(error);
+      form.setError(target, { type: "manual", message });
     }
   }
 
@@ -146,6 +147,18 @@ function Login() {
                     </FormItem>
                   )}
                 />
+
+                {/* Server Error Banner */}
+                {serverError && (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-destructive"
+                  >
+                    <p className="text-sm leading-snug">
+                      {serverError.message}
+                    </p>
+                  </div>
+                )}
 
                 {/* Submit Button */}
                 <Button
