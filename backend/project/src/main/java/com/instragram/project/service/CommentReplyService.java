@@ -90,6 +90,8 @@ public class CommentReplyService {
 				NotificationType.REPLY,
 				commentReply.getComment().getId() // entityId
 		);
+		// Likes on the reply
+		notificationService.deleteAllForReply(commentReplyId);
 		commentReplyRepository.deleteById(commentReplyId);
 	}
 

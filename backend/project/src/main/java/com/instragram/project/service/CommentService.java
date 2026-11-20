@@ -85,6 +85,8 @@ public class CommentService {
 				comment.getAppUser().getId(), // sender — commenter
 				NotificationType.COMMENT, comment.getPost().getId() // entityId
 		);
+		// Likes on it, replies to it and likes on those replies
+		notificationService.deleteAllForComment(commentId);
 
 		commentRepository.deleteById(commentId);
 	}

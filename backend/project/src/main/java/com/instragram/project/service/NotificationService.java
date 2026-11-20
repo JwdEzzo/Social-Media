@@ -119,6 +119,30 @@ public class NotificationService {
 				entityId);
 	}
 
+	// What entityId holds for each content notification type
+	private static final List<NotificationType> POST_ID_TYPES = List.of(NotificationType.POST_LIKE,
+			NotificationType.COMMENT);
+	private static final List<NotificationType> COMMENT_ID_TYPES = List.of(NotificationType.COMMENT_LIKE,
+			NotificationType.REPLY);
+	private static final List<NotificationType> REPLY_ID_TYPES = List.of(NotificationType.REPLY_LIKE);
+
+	// Called before a post is deleted: drops every notification about it, its
+	// comments and their replies
+	public void deleteAllForPost(Long postId) {
+		notificationRepository.deleteAllForPost(postId, POST_ID_TYPES, COMMENT_ID_TYPES, REPLY_ID_TYPES);
+	}
+
+	// Called before a comment is deleted: drops its likes' and replies'
+	// notifications (the COMMENT notification itself is keyed by post id)
+	public void deleteAllForComment(Long commentId) {
+		notificationRepository.deleteAllForComment(commentId, COMMENT_ID_TYPES, REPLY_ID_TYPES);
+	}
+
+	// Called before a reply is deleted: drops its likes' notifications
+	public void deleteAllForReply(Long replyId) {
+		notificationRepository.deleteAllForReply(replyId, REPLY_ID_TYPES);
+	}
+
 	// Called when a follow is removed : no entityId involved
 	public void deleteFollowNotification(Long recipientId, Long senderId, NotificationType type) {
 		notificationRepository.deleteByRecipientIdAndSenderIdAndNotificationType(recipientId, senderId, type);

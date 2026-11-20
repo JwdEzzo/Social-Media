@@ -32,6 +32,7 @@ public class PostService {
 	private final AppUserRepository appUserRepository;
 	private final MappingMethods mappingMethods;
 	private final FollowService followService;
+	private final NotificationService notificationService;
 
 	// Create Post with uploaded image
 	@Transactional
@@ -193,6 +194,8 @@ public class PostService {
 		// 2. Authorization: Check if post owner == logged-in user
 		// 3. If different → FORBIDDEN (403) response
 		// 4. If same → Delete the post
+		// Notifications first: the cleanup looks up the post's comments and replies
+		notificationService.deleteAllForPost(postId);
 		postRepository.delete(post);
 	}
 
