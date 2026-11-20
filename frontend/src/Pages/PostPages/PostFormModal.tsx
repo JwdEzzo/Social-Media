@@ -170,15 +170,24 @@ function PostFormModal({
     return sentences[Math.floor(Math.random() * sentences.length)];
   };
 
+  // Keyed on the string, not the initialValues object: callers pass a new object
+  // every render, and a failed save re-renders the caller, which would put the
+  // original caption back over what was typed
+  const initialDescription = initialValues?.description;
+
   useEffect(() => {
     if (isOpen && mode === "create") {
       // Only generate a random caption for create mode
       form.setValue("description", getRandomSentence());
-    } else if (isOpen && mode === "edit" && initialValues) {
-      // Set initial values for edit mode
-      form.setValue("description", initialValues.description || "");
     }
-  }, [isOpen, mode, initialValues, form]);
+  }, [isOpen, mode, form]);
+
+  // Edit mode: fill in the caption once the post has loaded
+  useEffect(() => {
+    if (isOpen && mode === "edit" && initialDescription !== undefined) {
+      form.setValue("description", initialDescription);
+    }
+  }, [isOpen, mode, initialDescription, form]);
 
   useEffect(() => {
     // Clean up preview URL when modal closes
