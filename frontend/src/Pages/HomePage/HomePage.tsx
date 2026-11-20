@@ -15,10 +15,7 @@ import RenderedPosts from "./react-virtuoso/RenderedPosts";
 import NotificationDropdown from "@/components/custom/notification-dropdown";
 import { usePagedList } from "@/hooks/usePagedList";
 import { ModeToggle } from "@/components/theme/ModeToggle";
-import {
-  FullPageLoading,
-  FullPageStatus,
-} from "@/components/custom/status-card";
+import { ErrorState, FullPageLoading } from "@/components/custom/status-card";
 
 function HomePage() {
   //
@@ -37,7 +34,8 @@ function HomePage() {
   const { isLoading: isPostsLoading, refetch: refetchPosts } = forYouQuery;
 
   const followingQuery = useGetFollowingPostsByUserIdInfiniteQuery();
-  const { isLoading: isFollowingPostsLoading } = followingQuery;
+  const { isLoading: isFollowingPostsLoading, refetch: refetchFollowingPosts } =
+    followingQuery;
 
   // Flattened posts for Virtuoso, plus loadMore for its endReached
   const {
@@ -93,16 +91,14 @@ function HomePage() {
     return <FullPageLoading label="Loading..." />;
   }
 
-  // Error state
-  if (isPostsError || isFollowingPostsError) {
-    return (
-      <FullPageStatus
-        isError
-        title="Error Loading Posts"
-        message="Failed to load posts"
-        onRetry={refetchPosts}
-      />
-    );
+  // Error state: only the feed on screen counts, and it's shown under the tabs,
+  // so a broken Following feed doesn't hide For You (or the other way round)
+  const isActiveFeedError =
+    viewMode === "For You" ? isPostsError : isFollowingPostsError;
+
+  function handleRetryActiveFeed() {
+    if (viewMode === "For You") void refetchPosts();
+    else void refetchFollowingPosts();
   }
 
   return (
@@ -160,7 +156,13 @@ function HomePage() {
       >
         <div className="flex w-full max-w-[470px] flex-col items-center justify-center">
           {/* Map over posts - now using HomePagePostCard component */}
-          {viewMode === "For You" ? (
+          {isActiveFeedError ? (
+            <ErrorState
+              className="py-16"
+              message="Couldn't load posts"
+              onRetry={handleRetryActiveFeed}
+            />
+          ) : viewMode === "For You" ? (
             <RenderedPosts
               posts={apiPosts}
               onViewComments={handleViewModal}
