@@ -150,7 +150,7 @@ public class PostService {
 		LocalDateTime now = LocalDateTime.now();
 
 		if (oldPost.getAppUser() != appUser || !oldPost.getAppUser().getUsername().equals(username)) {
-			throw new RuntimeException("You do not have permission to update this post");
+			throw new ForbiddenException("You do not have permission to edit this post.");
 		}
 
 		oldPost.setDescription(requestDto.getDescription());
@@ -188,7 +188,7 @@ public class PostService {
 		// bob!=John => Exception
 		// User2 cant delete User1 posts
 		if (!post.getAppUser().getUsername().equals(username)) {
-			throw new RuntimeException("You do not have permission to delete this post");
+			throw new ForbiddenException("You do not have permission to delete this post.");
 		}
 		// 1. Authentication: Get logged-in user (user2)
 		// 2. Authorization: Check if post owner == logged-in user
