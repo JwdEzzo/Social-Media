@@ -145,9 +145,10 @@ public class AppUserService {
 	 * and the returned {@link Page} carries the total count so the caller can
 	 * render pagination controls.
 	 */
-	public Page<GetUserResponse> getAllFollowers(Long userId, Pageable pageable) {
+	public Page<GetUserResponse> getAllFollowers(Long userId, String viewerUsername, Pageable pageable) {
 
-		getUserByIdOrThrow(userId);
+		// Private account: only the owner and followers may see who is in the list
+		followService.requireCanView(viewerUsername, getUserByIdOrThrow(userId));
 
 		return followRepository.findFollowersByUserId(userId, pageable)
 				.map(mappingMethods::convertAppUserEntityToGetUserResponse);
@@ -157,9 +158,10 @@ public class AppUserService {
 	 * Find a page of the users that are followed by a certain user and return it as
 	 * a page of GetUserResponse.
 	 */
-	public Page<GetUserResponse> getAllFollowings(Long userId, Pageable pageable) {
+	public Page<GetUserResponse> getAllFollowings(Long userId, String viewerUsername, Pageable pageable) {
 
-		getUserByIdOrThrow(userId);
+		// Private account: only the owner and followers may see who is in the list
+		followService.requireCanView(viewerUsername, getUserByIdOrThrow(userId));
 
 		return followRepository.findFollowingsByUserId(userId, pageable)
 				.map(mappingMethods::convertAppUserEntityToGetUserResponse);

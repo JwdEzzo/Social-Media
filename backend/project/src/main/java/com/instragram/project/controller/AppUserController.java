@@ -123,8 +123,8 @@ public class AppUserController {
 	@GetMapping("/followers/{userId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllFollowers(@PathVariable Long userId,
-			@PageableDefault(size = 10, sort = "id") Pageable pageable) {
-		Page<GetUserResponse> page = appUserService.getAllFollowers(userId, pageable);
+			@PageableDefault(size = 10, sort = "id") Pageable pageable, Authentication authentication) {
+		Page<GetUserResponse> page = appUserService.getAllFollowers(userId, authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
 
@@ -133,8 +133,8 @@ public class AppUserController {
 	@GetMapping("/followings/{userId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllFollowings(@PathVariable Long userId,
-			@PageableDefault(size = 10, sort = "id") Pageable pageable) {
-		Page<GetUserResponse> page = appUserService.getAllFollowings(userId, pageable);
+			@PageableDefault(size = 10, sort = "id") Pageable pageable, Authentication authentication) {
+		Page<GetUserResponse> page = appUserService.getAllFollowings(userId, authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
 

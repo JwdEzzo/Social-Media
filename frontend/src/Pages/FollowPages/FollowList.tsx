@@ -6,6 +6,7 @@ import {
 import {
   useGetFollowerCountQuery,
   useGetFollowingCountQuery,
+  useIsFollowedQuery,
 } from "@/api/followers/followApi";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -48,14 +49,28 @@ function FollowList({ profileUsername, listType }: FollowListProps) {
     skip: !profileUsername,
   });
 
+  const isOwnList = isMe(profileUsername);
+
+  // A private account's lists are only for the owner and followers (the API
+  // answers 403 otherwise), so check before asking for the list
+  const isPrivateProfile = profileUser?.accountStatus === "PRIVATE";
+  const {
+    currentData: isFollowed,
+    isLoading: isFollowStatusLoading,
+    isError: isFollowStatusError,
+  } = useIsFollowedQuery(profileUsername, {
+    skip: !profileUsername || isOwnList || !isPrivateProfile,
+  });
+  const canSeeList = isOwnList || !isPrivateProfile || isFollowed === true;
+
   // Both queries are declared (hooks can't be conditional); only the one for this list runs
   const followersQuery = useGetFollowersByUserIdInfiniteQuery(
     profileUser?.id ?? 0,
-    { skip: !profileUser?.id || !isFollowers },
+    { skip: !profileUser?.id || !isFollowers || !canSeeList },
   );
   const followingsQuery = useGetFollowingsByUserIdInfiniteQuery(
     profileUser?.id ?? 0,
-    { skip: !profileUser?.id || isFollowers },
+    { skip: !profileUser?.id || isFollowers || !canSeeList },
   );
   const usersQuery = isFollowers ? followersQuery : followingsQuery;
   const { isLoading: isUsersLoading, isError: isUsersError } = usersQuery;
@@ -77,8 +92,6 @@ function FollowList({ profileUsername, listType }: FollowListProps) {
   });
   const userCount = isFollowers ? followerCount : followingCount;
 
-  const isOwnList = isMe(profileUsername);
-
   const title = isFollowers
     ? isOwnList
       ? "Your Followers"
@@ -95,7 +108,12 @@ function FollowList({ profileUsername, listType }: FollowListProps) {
       ? "You are not following anyone."
       : `${profileUsername} is not following anyone.`;
 
-  if (isUsersLoading || isLoggedInUserLoading || isProfileUserLoading) {
+  if (
+    isUsersLoading ||
+    isLoggedInUserLoading ||
+    isProfileUserLoading ||
+    isFollowStatusLoading
+  ) {
     return <FullPageLoading label="Loading profile..." />;
   }
 
@@ -108,13 +126,27 @@ function FollowList({ profileUsername, listType }: FollowListProps) {
     );
   }
 
-  if (isUsersError || isLoggedInUserError || isProfileUserError) {
+  if (
+    isUsersError ||
+    isLoggedInUserError ||
+    isProfileUserError ||
+    isFollowStatusError
+  ) {
     return (
       <FullPageStatus
         isError
         title="Error"
         message="Could not load profile"
         onRetry={() => window.location.reload()}
+      />
+    );
+  }
+
+  if (!canSeeList) {
+    return (
+      <FullPageStatus
+        title="This account is private"
+        message={`Follow ${profileUsername} to see their ${isFollowers ? "followers" : "following"}.`}
       />
     );
   }
