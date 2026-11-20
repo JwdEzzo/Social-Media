@@ -112,6 +112,7 @@ public class FollowService {
 
 		followRequest.setStatus(FollowRequestStatus.DECLINED);
 		followRequestRepository.save(followRequest);
+		deleteRequestSentNotification(followRequest);
 		log.info("{} declined follow request from {}", targetUsername, followRequest.getRequester().getUsername());
 		// No notification on decline, don't tell someone they were rejected
 	}
@@ -127,11 +128,7 @@ public class FollowService {
 		if (!followRequest.getRequester().getUsername().equals(requesterUsername)) {
 			throw new ForbiddenException("You cannot cancel this follow request.");
 		}
-		// Delete the follow request notification from the target's inbox
-		notificationService.deleteFollowNotification(followRequest.getTarget().getId(), // recipient — the private
-				// account owner
-				followRequest.getRequester().getId(), // sender — the person who requested
-				NotificationType.FOLLOW_REQUEST_SENT);
+		deleteRequestSentNotification(followRequest);
 
 		followRequestRepository.deleteById(requestId);
 		log.info("{} cancelled follow request to {}", requesterUsername, followRequest.getTarget().getUsername());
@@ -295,6 +292,7 @@ public class FollowService {
 		// would fail the whole accept
 		followRepository.insertIfAbsent(followRequest.getRequester().getId(), followRequest.getTarget().getId());
 		followRequestRepository.save(followRequest);
+		deleteRequestSentNotification(followRequest);
 		log.info("{} accepted follow request from {}", followRequest.getTarget().getUsername(),
 				followRequest.getRequester().getUsername());
 
@@ -303,5 +301,16 @@ public class FollowService {
 				// request
 				followRequest.getTarget(), // sender — the person who accepted
 				NotificationType.FOLLOW_REQUEST_ACCEPTED, null);
+	}
+
+	/**
+	 * Remove "X requested to follow you" from the target's inbox once the request
+	 * is no longer pending: accepted, declined or cancelled.
+	 */
+	private void deleteRequestSentNotification(FollowRequest followRequest) {
+		notificationService.deleteFollowNotification(followRequest.getTarget().getId(), // recipient — the private
+				// account owner
+				followRequest.getRequester().getId(), // sender — the person who requested
+				NotificationType.FOLLOW_REQUEST_SENT);
 	}
 }

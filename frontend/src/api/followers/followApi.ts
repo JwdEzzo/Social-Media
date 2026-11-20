@@ -82,6 +82,8 @@ export const followApi = api.injectEndpoints({
         { type: "Follow", id: "COUNT" },
         { type: "Follow", id: `PENDING-${requesterUsername}` },
         { type: "User", id: "LIST" },
+        // The server removes the "requested to follow you" notification
+        { type: "Notification", id: "LIST" },
       ],
     }),
 
@@ -96,6 +98,8 @@ export const followApi = api.injectEndpoints({
       invalidatesTags: (_result, _error, { requesterUsername }) => [
         { type: "Follow", id: "REQUESTS" },
         { type: "Follow", id: `PENDING-${requesterUsername}` },
+        // The server removes the "requested to follow you" notification
+        { type: "Notification", id: "LIST" },
       ],
     }),
 
