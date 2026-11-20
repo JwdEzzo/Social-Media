@@ -65,7 +65,7 @@ function HomePage() {
     [dispatch],
   );
 
-  // Restore HomePage scroll when returning from profile
+  // Restore HomePage scroll when Back from a profile re-opens the modal
   useEffect(() => {
     if (selectedPostId && isViewModalOpen && homePageScrollPosition > 0) {
       // Small delay to ensure modal has rendered
@@ -76,15 +76,9 @@ function HomePage() {
     }
   }, [selectedPostId, isViewModalOpen, homePageScrollPosition]);
 
-  // Re-open modal if returning from profile page
-  useEffect(() => {
-    if (selectedPostId && !isViewModalOpen) {
-      const timer = setTimeout(() => {
-        dispatch(openPostModal(selectedPostId));
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [selectedPostId, isViewModalOpen, dispatch]);
+  // Going Back from a profile opened out of the modal re-opens the post: the
+  // profile's popstate listener does that (useProfilePageHook). Reaching Home any
+  // other way, e.g. the sidebar, must not, so nothing here re-opens it.
 
   // Loading state
   if (isPostsLoading || isFollowingPostsLoading) {
