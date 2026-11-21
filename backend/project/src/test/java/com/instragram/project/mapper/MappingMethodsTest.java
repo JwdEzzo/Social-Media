@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
 import com.instragram.project.dto.follow.response.FollowRequestResponse;
+import com.instragram.project.dto.post.response.GetPostResponse;
 import com.instragram.project.dto.security.request.SignUpRequest;
 import com.instragram.project.dto.user.request.SearchUserResponse;
 import com.instragram.project.dto.user.response.GetCurrentUserResponse;
@@ -15,6 +16,7 @@ import com.instragram.project.enums.AccountStatus;
 import com.instragram.project.enums.FollowRequestStatus;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.FollowRequest;
+import com.instragram.project.model.Post;
 import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.PostRepository;
 import java.time.LocalDateTime;
@@ -241,6 +243,33 @@ class MappingMethodsTest {
 		      response.getTargetProfilePictureUrl());
 		assertEquals("PENDING", response.getStatus());
 		assertEquals(CREATED, response.getCreatedAt());
+	}
+
+	// The image URL is built from the POST id (10) and the author's picture from
+	// the USER id (1). Distinct ids catch building either from the wrong one.
+	@Test
+	void convertPostEntityToGetPostResponse_copiesFieldsAndBuildsImageUrl() {
+		// Arrange
+		bindRequest();
+		AppUser john = john();
+		Post post = new Post();
+		post.setId(10L);
+		post.setAppUser(john);
+		post.setDescription("at the beach");
+		post.setCreatedAt(CREATED);
+		post.setUpdatedAt(UPDATED);
+
+		// Act
+		GetPostResponse response = mappingMethods.convertPostEntityToGetPostResponse(post);
+
+		// Assert
+		assertEquals(10L, response.getId());
+		assertEquals("john", response.getUsername());
+		assertEquals("http://localhost/api/instagram/posts/image/10", response.getImageUrl());
+		assertNull(response.getProfilePictureUrl());
+		assertEquals("at the beach", response.getDescription());
+		assertEquals(CREATED, response.getCreatedAt());
+		assertEquals(UPDATED, response.getUpdatedAt());
 	}
 
 	// The tests above only cover the no-picture case for the converters. This
