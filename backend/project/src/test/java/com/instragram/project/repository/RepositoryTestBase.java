@@ -1,7 +1,9 @@
 package com.instragram.project.repository;
 
+import com.instragram.project.enums.FollowRequestStatus;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Follow;
+import com.instragram.project.model.FollowRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -87,6 +89,28 @@ public abstract class RepositoryTestBase {
 		f.setFollower(follower);
 		f.setFollowing(following);
 		return em.persist(f);
+	}
+
+	/** Persists a PENDING follow request from {@code requester} to {@code target}. */
+	protected FollowRequest pendingRequest(AppUser requester, AppUser target) {
+		FollowRequest r = new FollowRequest();
+		r.setRequester(requester);
+		r.setTarget(target);
+		return em.persist(r);
+	}
+
+	/**
+	 * Persists a follow request with {@code status}. Set after persist because @PrePersist forces
+	 * PENDING.
+	 */
+	protected FollowRequest request(AppUser requester, AppUser target, FollowRequestStatus status) {
+		FollowRequest r = pendingRequest(requester, target);
+		r.setStatus(status);
+		// IDENTITY ids make persist() INSERT at once, so the row is briefly PENDING. Flush the
+		// status UPDATE now: a later pendingRequest() for the same pair would otherwise hit
+		// uq_pending_follow_request before this row stops being PENDING.
+		em.flush();
+		return r;
 	}
 
 	/** Clears the persistence context after writing pending changes, so the next read hits SQL. */
