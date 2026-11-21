@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.instragram.project.model.AppUser;
 import com.instragram.project.security.users.AppUserPrincipal;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -33,6 +34,8 @@ class JwtServiceTest {
 		return u;
 	}
 
+	// A fresh token for an account validates against that same account. Catches a
+	// signing/parsing key mismatch or a claim written under the wrong name.
 	@Test
 	void tokenRoundTripsWithConfiguredSecret() {
 		JwtService service = new JwtService(VALID_SECRET);
@@ -75,6 +78,8 @@ class JwtServiceTest {
 		assertFalse(service.validateToken(legacy, new AppUserPrincipal(user(7, "alice", 0))));
 	}
 
+	// A token signed with the key that is public in git history must not parse.
+	// Catches a regression back to the hardcoded literal as the signing key.
 	@Test
 	void tokenForgedWithLeakedKeyIsRejected() {
 		JwtService service = new JwtService(VALID_SECRET);
@@ -87,20 +92,143 @@ class JwtServiceTest {
 		assertThrows(JwtException.class, () -> service.extractUsername(forged));
 	}
 
+	// No JWT_SECRET must stop startup, not fall back to some default key that
+	// anyone reading the code could sign with.
 	@Test
 	void missingSecretFailsStartup() {
 		assertThrows(IllegalStateException.class, () -> new JwtService(""));
 		assertThrows(IllegalStateException.class, () -> new JwtService(null));
 	}
 
+	// A key under 256 bits is too weak for HS256. Catches the length check being
+	// dropped, which would let a short secret run in production.
 	@Test
 	void secretShorterThan32BytesFailsStartup() {
 		String short16 = Base64.getEncoder().encodeToString("0123456789abcdef".getBytes());
 		assertThrows(IllegalStateException.class, () -> new JwtService(short16));
 	}
 
+	// A secret that is not base64 (e.g. pasted raw) gets a clear startup error
+	// instead of a decoder exception from deep inside the first login.
 	@Test
 	void nonBase64SecretFailsStartup() {
 		assertThrows(IllegalStateException.class, () -> new JwtService("not base64 !!!"));
+	}
+
+	// ======================= gap tests below =======================
+
+	// The role claim must be the same string AppUserPrincipal grants. Catches the
+	// claim being renamed or dropped on one side only.
+	@Test
+	void extractRole_returnsRoleUser_forGeneratedToken() {
+		// Arrange
+		JwtService service = new JwtService(VALID_SECRET);
+		String token = service.generateToken(user(7, "alice", 0));
+
+		// Act
+		String role = service.extractRole(token);
+
+		// Assert
+		assertEquals("ROLE_USER", role);
+	}
+
+	// Same id and version but the account now has a different username: a rename
+	// that did not bump the version. Catches the subject check being dropped on
+	// the assumption that uid alone is enough.
+	@Test
+	void validateToken_returnsFalse_whenUsernameChangedWithoutVersionBump() {
+		// Arrange
+		JwtService service = new JwtService(VALID_SECRET);
+		String token = service.generateToken(user(7, "alice", 0));
+		AppUserPrincipal renamed = new AppUserPrincipal(user(7, "alice_renamed", 0));
+
+		// Act
+		boolean valid = service.validateToken(token, renamed);
+
+		// Assert
+		assertFalse(valid);
+	}
+
+	/*
+	 * An expired token never reaches validateToken's own expiry comparison: jjwt
+	 * checks "exp" inside parseSignedClaims and throws ExpiredJwtException first.
+	 * So the "!claims.getExpiration().before(new Date())" clause in validateToken
+	 * cannot be the thing that rejects it. The test pins the real behaviour, the
+	 * exception, because JwtFilter catches exactly that type to send "session
+	 * expired". If a parser change ever stopped throwing, the clause would take
+	 * over and this test would fail on the missing exception.
+	 *
+	 * The token is built by hand with the test's own key and every claim a real
+	 * token has, so expiry is the only reason it can be rejected.
+	 */
+	@Test
+	void validateToken_throwsExpiredJwt_whenTokenExpired() {
+		// Arrange
+		JwtService service = new JwtService(VALID_SECRET);
+		long now = System.currentTimeMillis();
+		String expired = Jwts.builder()
+		                     .subject("alice")
+		                     .claim("role", "ROLE_USER")
+		                     .claim("uid", 7L)
+		                     .claim("ver", 0)
+		                     .issuedAt(new Date(now - 120_000))
+		                     // one minute in the past; jjwt allows no clock skew by default
+		                     .expiration(new Date(now - 60_000))
+		                     .signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(VALID_SECRET)))
+		                     .compact();
+		AppUserPrincipal alice = new AppUserPrincipal(user(7, "alice", 0));
+
+		// Act + Assert
+		assertThrows(ExpiredJwtException.class, () -> service.validateToken(expired, alice));
+	}
+
+	/*
+	 * One character of the payload is changed, so the signature no longer
+	 * matches. The parse must throw a JwtException (what JwtFilter catches as
+	 * "invalid token"), not quietly return false or a username.
+	 */
+	@Test
+	void validateToken_throwsJwtException_whenPayloadTampered() {
+		// Arrange
+		JwtService service = new JwtService(VALID_SECRET);
+		String[] parts = service.generateToken(user(7, "alice", 0)).split("\\.");
+		char[] payload = parts[1].toCharArray();
+		// a middle character: the last one can carry unused base64 bits, so
+		// changing it might decode to the same bytes
+		int i = payload.length / 2;
+		payload[i] = payload[i] == 'A' ? 'B' : 'A';
+		String tampered = parts[0] + "." + new String(payload) + "." + parts[2];
+		AppUserPrincipal alice = new AppUserPrincipal(user(7, "alice", 0));
+
+		// Act + Assert
+		assertThrows(JwtException.class, () -> service.validateToken(tampered, alice));
+	}
+
+	// A header value that is not a JWT at all must be a JwtException, so the
+	// filter answers 401 instead of letting a parser error become a 500.
+	@Test
+	void extractUsername_throwsJwtException_whenInputIsGarbage() {
+		// Arrange
+		JwtService service = new JwtService(VALID_SECRET);
+
+		// Act + Assert
+		assertThrows(JwtException.class, () -> service.extractUsername("not-a-jwt"));
+	}
+
+	// A secret copied with a trailing newline or spaces (common in .env files)
+	// must decode to the same key. Catches the trim() being dropped, which would
+	// fail startup on base64 decoding.
+	@Test
+	void constructor_trimsSecret_whenSurroundedByWhitespace() {
+		// Arrange
+		JwtService padded = new JwtService("  " + VALID_SECRET + "\n");
+		JwtService plain = new JwtService(VALID_SECRET);
+		AppUser alice = user(7, "alice", 0);
+
+		// Act: sign with one, validate with the other, which proves the keys are equal
+		String token = padded.generateToken(alice);
+
+		// Assert
+		assertTrue(plain.validateToken(token, new AppUserPrincipal(alice)));
 	}
 }
