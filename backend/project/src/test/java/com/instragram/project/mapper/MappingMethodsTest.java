@@ -3,8 +3,12 @@ package com.instragram.project.mapper;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
+import com.instragram.project.dto.comment.request.WriteCommentRequest;
+import com.instragram.project.dto.comment.response.GetCommentResponse;
 import com.instragram.project.dto.follow.response.FollowRequestResponse;
 import com.instragram.project.dto.post.response.GetPostResponse;
 import com.instragram.project.dto.security.request.SignUpRequest;
@@ -14,12 +18,15 @@ import com.instragram.project.dto.user.response.GetUserResponse;
 import com.instragram.project.dto.user.response.SignUpResponse;
 import com.instragram.project.enums.AccountStatus;
 import com.instragram.project.enums.FollowRequestStatus;
+import com.instragram.project.exception.NotFoundException;
 import com.instragram.project.model.AppUser;
+import com.instragram.project.model.Comment;
 import com.instragram.project.model.FollowRequest;
 import com.instragram.project.model.Post;
 import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.PostRepository;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -287,5 +294,65 @@ class MappingMethodsTest {
 		// Assert
 		assertEquals("http://localhost/api/instagram/users/id/1/profile-image/preview",
 		      response.getProfilePictureUrl());
+	}
+
+	// The post comes from the repository by the request's postId, and the author
+	// is the caller passed in, never anything from the request body. Catches
+	// attaching the comment to the wrong post or to a client-chosen user.
+	@Test
+	void convertWriteCommentRequestToCommentEntity_setsContentAuthorAndPost() {
+		// Arrange
+		AppUser john = john();
+		Post post = new Post();
+		post.setId(10L);
+		when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+
+		// Act
+		Comment comment = mappingMethods.convertWriteCommentRequestToCommentEntity(john,
+		      new WriteCommentRequest("nice", 10L));
+
+		// Assert
+		assertEquals("nice", comment.getContent());
+		assertSame(john, comment.getAppUser());
+		assertSame(post, comment.getPost());
+	}
+
+	// A comment on a deleted post must be a 404, not a comment with a null post
+	// that only fails later at the database's NOT NULL.
+	@Test
+	void convertWriteCommentRequestToCommentEntity_throwsNotFound_whenPostMissing() {
+		// Arrange
+		when(postRepository.findById(99L)).thenReturn(Optional.empty());
+		WriteCommentRequest request = new WriteCommentRequest("nice", 99L);
+		AppUser john = john();
+
+		// Act
+		NotFoundException e = assertThrows(NotFoundException.class,
+		      () -> mappingMethods.convertWriteCommentRequestToCommentEntity(john, request));
+
+		// Assert
+		assertEquals("Post with id 99 was not found.", e.getMessage());
+	}
+
+	// The comment list shows each author's name and links to their profile, so
+	// the nested user needs both id and username, not just the comment fields.
+	@Test
+	void convertCommentEntityToGetCommentResponse_copiesFieldsAndPublicAuthor() {
+		// Arrange
+		Comment comment = new Comment();
+		comment.setId(50L);
+		comment.setContent("nice");
+		comment.setCreatedAt(CREATED);
+		comment.setAppUser(john());
+
+		// Act
+		GetCommentResponse response = mappingMethods.convertCommentEntityToGetCommentResponse(comment);
+
+		// Assert
+		assertEquals(50L, response.getId());
+		assertEquals("nice", response.getContent());
+		assertEquals(CREATED, response.getCreatedAt());
+		assertEquals(1L, response.getAppUser().getId());
+		assertEquals("john", response.getAppUser().getUsername());
 	}
 }
