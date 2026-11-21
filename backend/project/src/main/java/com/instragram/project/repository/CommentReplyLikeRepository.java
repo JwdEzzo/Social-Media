@@ -18,59 +18,59 @@ public interface CommentReplyLikeRepository extends JpaRepository<CommentReplyLi
 	 * Check if a user has liked a specific comment reply
 	 */
 	@Query("""
-			SELECT crl
-			FROM CommentReplyLike crl
-			WHERE crl.appUser = :appUser
-			AND crl.commentReply = :commentReply
-			""")
+	      SELECT crl
+	      FROM CommentReplyLike crl
+	      WHERE crl.appUser = :appUser
+	      AND crl.commentReply = :commentReply
+	      """)
 	Optional<CommentReplyLike> findByAppUserAndCommentReply(@Param("appUser") AppUser appUser,
-			@Param("commentReply") CommentReply commentReply);
+	      @Param("commentReply") CommentReply commentReply);
 
 	/**
 	 * Get all likes for a specific comment reply
 	 */
 	@Query("""
-			SELECT crl
-			FROM CommentReplyLike crl
-			WHERE crl.commentReply = :commentReply
-			""")
+	      SELECT crl
+	      FROM CommentReplyLike crl
+	      WHERE crl.commentReply = :commentReply
+	      """)
 	List<CommentReplyLike> findByCommentReply(@Param("commentReply") CommentReply commentReply);
 
 	/**
 	 * Get all likes by a specific user, one page at a time
 	 */
 	@Query(value = """
-			SELECT crl
-			FROM CommentReplyLike crl
-			WHERE crl.appUser = :appUser
-			""", countQuery = """
-			SELECT COUNT(crl)
-			FROM CommentReplyLike crl
-			WHERE crl.appUser = :appUser
-			""")
+	      SELECT crl
+	      FROM CommentReplyLike crl
+	      WHERE crl.appUser = :appUser
+	      """, countQuery = """
+	      SELECT COUNT(crl)
+	      FROM CommentReplyLike crl
+	      WHERE crl.appUser = :appUser
+	      """)
 	Page<CommentReplyLike> findByAppUser(@Param("appUser") AppUser appUser, Pageable pageable);
 
 	/**
 	 * Count likes for a specific comment reply
 	 */
 	@Query("""
-			SELECT COUNT(crl)
-			FROM CommentReplyLike crl
-			WHERE crl.commentReply = :commentReply
-			""")
+	      SELECT COUNT(crl)
+	      FROM CommentReplyLike crl
+	      WHERE crl.commentReply = :commentReply
+	      """)
 	long countByCommentReply(@Param("commentReply") CommentReply commentReply);
 
 	/**
 	 * Check if a specific user has liked a specific comment reply
 	 */
 	@Query("""
-			SELECT CASE WHEN COUNT(crl) > 0 THEN true ELSE false END
-			FROM CommentReplyLike crl
-			WHERE crl.appUser = :appUser
-			AND crl.commentReply = :commentReply
-			""")
+	      SELECT CASE WHEN COUNT(crl) > 0 THEN true ELSE false END
+	      FROM CommentReplyLike crl
+	      WHERE crl.appUser = :appUser
+	      AND crl.commentReply = :commentReply
+	      """)
 	boolean existsByAppUserAndCommentReply(@Param("appUser") AppUser appUser,
-			@Param("commentReply") CommentReply commentReply);
+	      @Param("commentReply") CommentReply commentReply);
 
 	/**
 	 * Delete a like by user and comment reply; returns the rows deleted (0 when a
@@ -78,12 +78,12 @@ public interface CommentReplyLikeRepository extends JpaRepository<CommentReplyLi
 	 */
 	@Modifying
 	@Query("""
-			DELETE FROM CommentReplyLike crl
-			WHERE crl.appUser = :appUser
-			AND crl.commentReply = :commentReply
-			""")
+	      DELETE FROM CommentReplyLike crl
+	      WHERE crl.appUser = :appUser
+	      AND crl.commentReply = :commentReply
+	      """)
 	int deleteByAppUserAndCommentReply(@Param("appUser") AppUser appUser,
-			@Param("commentReply") CommentReply commentReply);
+	      @Param("commentReply") CommentReply commentReply);
 
 	/**
 	 * Insert a like unless one exists; returns the rows inserted (0 when a
@@ -93,9 +93,9 @@ public interface CommentReplyLikeRepository extends JpaRepository<CommentReplyLi
 	 */
 	@Modifying
 	@Query(value = """
-			INSERT INTO comment_reply_likes (app_user_id, comment_reply_id, created_at)
-			VALUES (:userId, :commentReplyId, now())
-			ON CONFLICT (app_user_id, comment_reply_id) DO NOTHING
-			""", nativeQuery = true)
+	      INSERT INTO comment_reply_likes (app_user_id, comment_reply_id, created_at)
+	      VALUES (:userId, :commentReplyId, now())
+	      ON CONFLICT (app_user_id, comment_reply_id) DO NOTHING
+	      """, nativeQuery = true)
 	int insertIfAbsent(@Param("userId") Long userId, @Param("commentReplyId") Long commentReplyId);
 }

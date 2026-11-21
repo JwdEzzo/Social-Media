@@ -18,8 +18,8 @@ import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Table(name = "follows", //
-		uniqueConstraints = @UniqueConstraint( //
-				columnNames = {"follower_id", "following_id"})) //
+      uniqueConstraints = @UniqueConstraint( //
+            columnNames = {"follower_id", "following_id"})) //
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

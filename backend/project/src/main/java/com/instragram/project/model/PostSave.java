@@ -23,7 +23,7 @@ import org.hibernate.annotations.OnDeleteAction;
 @AllArgsConstructor
 @ToString(exclude = {"appUser", "post"})
 @Table(name = "post_saves", uniqueConstraints = @UniqueConstraint(name = "uq_post_save", columnNames = {"app_user_id",
-		"post_id"}))
+      "post_id"}))
 public class PostSave {
 
 	@Id

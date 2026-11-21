@@ -15,10 +15,10 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 	 * Count the number of comments on a post
 	 */
 	@Query("""
-			SELECT COUNT(c)
-			FROM Comment c
-			WHERE c.post.id = :postId
-			""")
+	      SELECT COUNT(c)
+	      FROM Comment c
+	      WHERE c.post.id = :postId
+	      """)
 	long countByPostId(@Param("postId") Long postId);
 
 }

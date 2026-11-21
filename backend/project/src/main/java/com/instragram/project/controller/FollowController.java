@@ -56,7 +56,7 @@ public class FollowController {
 	@GetMapping("/pending-request/{targetUsername}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Long> getPendingRequestId(@PathVariable String targetUsername,
-			Authentication authentication) {
+	      Authentication authentication) {
 
 		Long requestId = followService.getPendingRequestId(authentication.getName(), targetUsername);
 

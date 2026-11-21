@@ -18,8 +18,9 @@ import org.junit.jupiter.api.Test;
 class JwtServiceTest {
 
 	// 32 random-looking bytes, base64-encoded. Test-only; never used at runtime.
-	private static final String VALID_SECRET = Base64.getEncoder().encodeToString(
-			"0123456789abcdef0123456789abcdef".getBytes());
+	private static final String VALID_SECRET = Base64.getEncoder()
+	                                                 .encodeToString(
+	                                                       "0123456789abcdef0123456789abcdef".getBytes());
 
 	// The key that used to be hardcoded in JwtService (and is in git history).
 	private static final String LEAKED_LITERAL = "oOH5jWkeT6vxI1BOz3CH6pM4xyWNjfs6hsCFSveApo8=";
@@ -65,9 +66,12 @@ class JwtServiceTest {
 	@Test
 	void tokenWithoutIdAndVersionClaimsIsRejected() {
 		JwtService service = new JwtService(VALID_SECRET);
-		String legacy = Jwts.builder().subject("alice").claim("role", "ROLE_USER")
-				.expiration(new Date(System.currentTimeMillis() + 60_000))
-				.signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(VALID_SECRET))).compact();
+		String legacy = Jwts.builder()
+		                    .subject("alice")
+		                    .claim("role", "ROLE_USER")
+		                    .expiration(new Date(System.currentTimeMillis() + 60_000))
+		                    .signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(VALID_SECRET)))
+		                    .compact();
 		assertFalse(service.validateToken(legacy, new AppUserPrincipal(user(7, "alice", 0))));
 	}
 
@@ -75,9 +79,11 @@ class JwtServiceTest {
 	void tokenForgedWithLeakedKeyIsRejected() {
 		JwtService service = new JwtService(VALID_SECRET);
 		// Exactly how the old code signed: the literal's ASCII bytes as an HMAC key.
-		String forged = Jwts.builder().subject("victim")
-				.expiration(new Date(System.currentTimeMillis() + 60_000))
-				.signWith(Keys.hmacShaKeyFor(LEAKED_LITERAL.getBytes())).compact();
+		String forged = Jwts.builder()
+		                    .subject("victim")
+		                    .expiration(new Date(System.currentTimeMillis() + 60_000))
+		                    .signWith(Keys.hmacShaKeyFor(LEAKED_LITERAL.getBytes()))
+		                    .compact();
 		assertThrows(JwtException.class, () -> service.extractUsername(forged));
 	}
 

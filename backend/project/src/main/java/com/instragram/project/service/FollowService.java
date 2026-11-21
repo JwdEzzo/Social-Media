@@ -17,7 +17,6 @@ import com.instragram.project.repository.FollowRequestRepository;
 import jakarta.transaction.Transactional;
 import java.util.List;
 import java.util.Optional;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -53,8 +52,8 @@ public class FollowService {
 
 			// Delete the notification that was created when the follow was added
 			notificationService.deleteFollowNotification(following.getId(), // recipient — the user who was followed
-					follower.getId(), // sender — the user who unfollowed
-					NotificationType.FOLLOW);
+			      follower.getId(), // sender — the user who unfollowed
+			      NotificationType.FOLLOW);
 
 			return;
 		}
@@ -71,8 +70,8 @@ public class FollowService {
 
 			// Notify the followed user
 			notificationService.createNotification(following, // recipient — the person being followed
-					follower, // sender — the person following
-					NotificationType.FOLLOW, null // no entityId — not tied to a post/comment
+			      follower, // sender — the person following
+			      NotificationType.FOLLOW, null // no entityId — not tied to a post/comment
 			);
 
 		} else {
@@ -81,14 +80,14 @@ public class FollowService {
 			// PENDING request per pair, so 0 rows inserted means one is already pending.
 			if (followRequestRepository.insertPendingIfAbsent(follower.getId(), following.getId()) == 0) {
 				throw new AlreadyExistsException(
-						"You have already sent a follow request to '" + followingUsername + "'.");
+				      "You have already sent a follow request to '" + followingUsername + "'.");
 			}
 			log.info("{} sent a follow request to {}", followerUsername, followingUsername);
 
 			// Notify the private account owner of the incoming request
 			notificationService.createNotification(following, // recipient — the private account owner
-					follower, // sender — the person requesting
-					NotificationType.FOLLOW_REQUEST_SENT, null);
+			      follower, // sender — the person requesting
+			      NotificationType.FOLLOW_REQUEST_SENT, null);
 		}
 	}
 
@@ -152,8 +151,9 @@ public class FollowService {
 
 		// Get the requests
 		return followRequestRepository
-				.findAllByTargetIdAndStatus(targetUser.getId(), FollowRequestStatus.PENDING, pageable)
-				.map(mappingMethods::convertFollowRequestToResponse);
+		                              .findAllByTargetIdAndStatus(targetUser.getId(), FollowRequestStatus.PENDING,
+		                                    pageable)
+		                              .map(mappingMethods::convertFollowRequestToResponse);
 
 	}
 
@@ -170,7 +170,7 @@ public class FollowService {
 	@Transactional
 	public void acceptAllPendingRequests(AppUser target) {
 		List<FollowRequest> pendingRequests = followRequestRepository.findAllByTargetIdAndStatus(target.getId(),
-				FollowRequestStatus.PENDING);
+		      FollowRequestStatus.PENDING);
 
 		for (FollowRequest request : pendingRequests) {
 			acceptRequest(request);
@@ -240,8 +240,10 @@ public class FollowService {
 		AppUser target = getUserOrThrow(targetUsername);
 
 		return followRequestRepository
-				.findByRequesterIdAndTargetIdAndStatus(requester.getId(), target.getId(), FollowRequestStatus.PENDING)
-				.map(FollowRequest::getId).orElse(null);
+		                              .findByRequesterIdAndTargetIdAndStatus(requester.getId(), target.getId(),
+		                                    FollowRequestStatus.PENDING)
+		                              .map(FollowRequest::getId)
+		                              .orElse(null);
 	}
 
 	/**
@@ -263,8 +265,8 @@ public class FollowService {
 
 		AppUser user = getUserOrThrow(requesterUsername);
 		return followRequestRepository
-				.findAllByRequesterIdAndStatus(user.getId(), FollowRequestStatus.PENDING, pageable)
-				.map(mappingMethods::convertFollowRequestToResponse);
+		                              .findAllByRequesterIdAndStatus(user.getId(), FollowRequestStatus.PENDING, pageable)
+		                              .map(mappingMethods::convertFollowRequestToResponse);
 	}
 
 	/**
@@ -278,12 +280,13 @@ public class FollowService {
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-				.orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	private FollowRequest getFollowRequestOrThrow(Long id) {
 		return followRequestRepository.findById(id)
-				.orElseThrow(() -> new NotFoundException("Follow request " + id + " was not found."));
+		                              .orElseThrow(
+		                                    () -> new NotFoundException("Follow request " + id + " was not found."));
 	}
 
 	/**
@@ -299,13 +302,13 @@ public class FollowService {
 		followRequestRepository.save(followRequest);
 		deleteRequestSentNotification(followRequest);
 		log.info("{} accepted follow request from {}", followRequest.getTarget().getUsername(),
-				followRequest.getRequester().getUsername());
+		      followRequest.getRequester().getUsername());
 
 		// Notify the requester that their request was accepted
 		notificationService.createNotification(followRequest.getRequester(), // recipient — the person who sent the
-				// request
-				followRequest.getTarget(), // sender — the person who accepted
-				NotificationType.FOLLOW_REQUEST_ACCEPTED, null);
+		      // request
+		      followRequest.getTarget(), // sender — the person who accepted
+		      NotificationType.FOLLOW_REQUEST_ACCEPTED, null);
 	}
 
 	/**
@@ -314,8 +317,8 @@ public class FollowService {
 	 */
 	private void deleteRequestSentNotification(FollowRequest followRequest) {
 		notificationService.deleteFollowNotification(followRequest.getTarget().getId(), // recipient — the private
-				// account owner
-				followRequest.getRequester().getId(), // sender — the person who requested
-				NotificationType.FOLLOW_REQUEST_SENT);
+		      // account owner
+		      followRequest.getRequester().getId(), // sender — the person who requested
+		      NotificationType.FOLLOW_REQUEST_SENT);
 	}
 }

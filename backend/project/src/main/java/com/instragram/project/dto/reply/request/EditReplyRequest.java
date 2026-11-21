@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class EditReplyRequest {
 
-   @NotBlank(message = "Reply content is required")
-   @Size(max = TextLimits.MAX_TEXT, message = "Reply must be at most 255 characters")
-   private String content;
+	@NotBlank(message = "Reply content is required")
+	@Size(max = TextLimits.MAX_TEXT, message = "Reply must be at most 255 characters")
+	private String content;
 }

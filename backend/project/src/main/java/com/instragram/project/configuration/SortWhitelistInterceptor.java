@@ -75,8 +75,9 @@ public class SortWhitelistInterceptor implements HandlerInterceptor {
 					continue;
 				}
 				if (!allowed.contains(property)) {
-					throw new BadRequestException(allowed.isEmpty() ? "This list cannot be sorted."
-							: "This list can only be sorted by: " + String.join(", ", new TreeSet<>(allowed)) + ".");
+					throw new BadRequestException(allowed.isEmpty()
+					      ? "This list cannot be sorted."
+					      : "This list can only be sorted by: " + String.join(", ", new TreeSet<>(allowed)) + ".");
 				}
 			}
 		}

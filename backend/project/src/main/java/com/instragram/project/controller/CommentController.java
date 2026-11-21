@@ -41,7 +41,7 @@ public class CommentController {
 	@PostMapping("/create-comment")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> createComment(@Valid @RequestBody WriteCommentRequest requestDto,
-			Authentication authentication) {
+	      Authentication authentication) {
 		String username = authentication.getName();
 		commentService.createComment(requestDto, username);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
@@ -61,10 +61,11 @@ public class CommentController {
 	// Get Comments By PostId, paginated — ?page=0&size=20&sort=createdAt,desc
 	@GetMapping("/post/{postId}")
 	public ResponseEntity<PagedModel<GetCommentResponse>> getCommentsByPostId(@PathVariable Long postId,
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
-		Page<GetCommentResponse> commentResponseDtos = commentService.findByPostId(postId, authentication == null ? null : authentication.getName(), pageable)
-				.map(mappingMethods::convertCommentEntityToGetCommentResponse);
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
+		Page<GetCommentResponse> commentResponseDtos = commentService.findByPostId(postId,
+		      authentication == null ? null : authentication.getName(), pageable)
+		                                                             .map(mappingMethods::convertCommentEntityToGetCommentResponse);
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(commentResponseDtos));
 	}
 
@@ -72,8 +73,8 @@ public class CommentController {
 	@PutMapping("/edit-comment/{commentId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> editComment(@PathVariable Long commentId,
-			@Valid @RequestBody EditCommentRequest request,
-			Authentication authentication) {
+	      @Valid @RequestBody EditCommentRequest request,
+	      Authentication authentication) {
 		String username = authentication.getName();
 		commentService.editComment(commentId, request, username);
 		return ResponseEntity.status(HttpStatus.OK).build();

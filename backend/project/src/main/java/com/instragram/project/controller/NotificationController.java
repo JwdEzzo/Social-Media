@@ -36,12 +36,12 @@ public class NotificationController {
 	// ?page=0&size=20&sort=createdAt,desc
 	@GetMapping
 	public ResponseEntity<PagedModel<NotificationResponse>> getNotifications(
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 
 		Long userId = getAuthenticatedUserId(authentication);
 		Page<NotificationResponse> notifications = notificationService.getNotificationsForUser(userId, userId,
-				pageable);
+		      pageable);
 		return ResponseEntity.ok(new PagedModel<>(notifications));
 	}
 

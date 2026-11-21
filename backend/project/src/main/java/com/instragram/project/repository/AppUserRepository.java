@@ -32,13 +32,13 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 	 * "%" doesn't match everyone.
 	 */
 	@Query(value = """
-			SELECT au
-			FROM AppUser au
-			WHERE LOWER(au.username) LIKE LOWER(CONCAT('%', :#{escape(#username)}, '%')) ESCAPE :#{escapeCharacter()}
-			""", countQuery = """
-			SELECT COUNT(au)
-			FROM AppUser au
-			WHERE LOWER(au.username) LIKE LOWER(CONCAT('%', :#{escape(#username)}, '%')) ESCAPE :#{escapeCharacter()}
-			""")
+	      SELECT au
+	      FROM AppUser au
+	      WHERE LOWER(au.username) LIKE LOWER(CONCAT('%', :#{escape(#username)}, '%')) ESCAPE :#{escapeCharacter()}
+	      """, countQuery = """
+	      SELECT COUNT(au)
+	      FROM AppUser au
+	      WHERE LOWER(au.username) LIKE LOWER(CONCAT('%', :#{escape(#username)}, '%')) ESCAPE :#{escapeCharacter()}
+	      """)
 	Page<AppUser> findByUsernameContaining(@Param("username") String username, Pageable pageable);
 }

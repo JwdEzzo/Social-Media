@@ -40,8 +40,8 @@ public class SearchController {
 	// #, ?, / or %, and Spring's firewall rejects an encoded / or %.
 	@GetMapping("/search-posts/containing")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsByDescription(@RequestParam("q") String description,
-			@PageableDefault(size = 10, sort = "createdAt", direction = Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 		String viewerUsername = authentication == null ? null : authentication.getName();
 		Page<GetPostResponse> posts = searchService.getPostsByDescription(description, viewerUsername, pageable);
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(posts));
@@ -51,7 +51,7 @@ public class SearchController {
 	@GetMapping("/search")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<SearchUserResponse>> searchUsers(@RequestParam("q") String username,
-			@PageableDefault(size = 10, sort = "id") Pageable pageable) {
+	      @PageableDefault(size = 10, sort = "id") Pageable pageable) {
 		Page<SearchUserResponse> page = searchService.searchUsers(username, pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
@@ -60,7 +60,7 @@ public class SearchController {
 	@PostMapping("/recent")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<GetSearchResponse> createSearch(@Valid @RequestBody CreateSearchRequest request,
-			Authentication authentication) {
+	      Authentication authentication) {
 		GetSearchResponse response = searchService.createSearch(request, authentication.getName());
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
@@ -69,7 +69,7 @@ public class SearchController {
 	@GetMapping("/recent")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetSearchResponse>> getSearches(Authentication authentication,
-			@PageableDefault(size = 10, sort = "createdAt", direction = Direction.DESC) Pageable pageable) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Direction.DESC) Pageable pageable) {
 		Page<GetSearchResponse> page = searchService.getSearchesForUser(authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}

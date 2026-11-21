@@ -68,9 +68,9 @@ public class PostService {
 	 * pagination controls.
 	 */
 	public Page<GetPostResponse> getPostsByPrivateAccountTheUserFollows(String followerUsername,
-			String privateAccountUsername, Pageable pageable) {
+	      String privateAccountUsername, Pageable pageable) {
 		return postRepository.findPrivateAccountPostsIfFollowing(followerUsername, privateAccountUsername, pageable)
-				.map(mappingMethods::convertPostEntityToGetPostResponse);
+		                     .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
 	/**
@@ -96,40 +96,40 @@ public class PostService {
 	 */
 	public Page<GetPostResponse> getPostsByUsername(String ownerUsername, String viewerUsername, Pageable pageable) {
 		return postRepository.findVisibleByOwnerUsername(ownerUsername, viewerUsername, pageable)
-				.map(mappingMethods::convertPostEntityToGetPostResponse);
+		                     .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
 	// Get a page of all posts
 	public Page<GetPostResponse> getAllPosts(String viewerUsername, Pageable pageable) {
 		return postRepository.findAllVisibleTo(viewerUsername, pageable)
-				.map(mappingMethods::convertPostEntityToGetPostResponse);
+		                     .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
 	// Get a page of all posts excluding the given user's own
 	public Page<GetPostResponse> getAllPostsExcludingUser(String username, Pageable pageable) {
 		return postRepository.findAllPostsExceptByCurrentUser(username, pageable)
-				.map(mappingMethods::convertPostEntityToGetPostResponse);
+		                     .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
 	// Get a page of the posts liked by a specified user
 	public Page<GetPostResponse> getPostslikedByUser(String username, Pageable pageable) {
 		getUserOrThrow(username);
 		return postRepository.findPostsLikedByUser(username, pageable)
-				.map(mappingMethods::convertPostEntityToGetPostResponse);
+		                     .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
 	// Get a page of the posts saved by a specified user
 	public Page<GetPostResponse> getPostsSavedByUser(String username, Pageable pageable) {
 		getUserOrThrow(username);
 		return postRepository.findPostsSavedByUser(username, pageable)
-				.map(mappingMethods::convertPostEntityToGetPostResponse);
+		                     .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
 	// Get a page of the posts by the users that a user follows
 	public Page<GetPostResponse> getPostsByFollowings(Long id, Pageable pageable) {
 		getUserOrThrow(id);
 		return postRepository.findPostsByFollowing(id, pageable)
-				.map(mappingMethods::convertPostEntityToGetPostResponse);
+		                     .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
 	// Get posts count
@@ -144,7 +144,7 @@ public class PostService {
 	// provided
 	@Transactional
 	public void updatePostWithUpload(Long postId, EditPostWithUploadRequest requestDto, String username)
-			throws IOException {
+	      throws IOException {
 		AppUser appUser = getUserOrThrow(username);
 		Post oldPost = getPostOrThrow(postId);
 		LocalDateTime now = LocalDateTime.now();
@@ -206,14 +206,15 @@ public class PostService {
 	// Get a post's image (bytes and content type) in one query
 	public PostImage getPostImage(Long postId) {
 		return postImageRepository.findByPostId(postId)
-				.orElseThrow(() -> new NotFoundException("No image is stored for post " + postId + "."));
+		                          .orElseThrow(
+		                                () -> new NotFoundException("No image is stored for post " + postId + "."));
 	}
 
 	// Stores the type detected from the bytes, never the client's Content-Type
 	private void applyImage(PostImage postImage, MultipartFile image) throws IOException {
 		byte[] data = image.getBytes();
 		String type = imageUploadValidator.requireAllowedType(data,
-				"The uploaded file must be a JPEG, PNG, GIF or WebP image.");
+		      "The uploaded file must be a JPEG, PNG, GIF or WebP image.");
 		postImage.setImageData(data);
 		postImage.setImageName(image.getOriginalFilename());
 		postImage.setImageType(type);
@@ -222,17 +223,17 @@ public class PostService {
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-				.orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	private AppUser getUserOrThrow(Long id) {
 		return appUserRepository.findById(id)
-				.orElseThrow(() -> new NotFoundException("User with id " + id + " was not found."));
+		                        .orElseThrow(() -> new NotFoundException("User with id " + id + " was not found."));
 	}
 
 	private Post getPostOrThrow(Long id) {
 		return postRepository.findById(id)
-				.orElseThrow(() -> new NotFoundException("Post with id " + id + " was not found."));
+		                     .orElseThrow(() -> new NotFoundException("Post with id " + id + " was not found."));
 	}
 
 }

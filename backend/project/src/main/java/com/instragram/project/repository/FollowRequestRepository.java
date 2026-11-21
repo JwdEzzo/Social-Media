@@ -29,11 +29,11 @@ public interface FollowRequestRepository extends JpaRepository<FollowRequest, Lo
 	 */
 	@Modifying
 	@Query(value = """
-			INSERT INTO follow_requests (requester_user_id, receiver_user_id, status, created_at)
-			VALUES (:requesterId, :targetId, 'PENDING', now())
-			ON CONFLICT (requester_user_id, receiver_user_id)
-			WHERE status = 'PENDING' DO NOTHING
-			""", nativeQuery = true)
+	      INSERT INTO follow_requests (requester_user_id, receiver_user_id, status, created_at)
+	      VALUES (:requesterId, :targetId, 'PENDING', now())
+	      ON CONFLICT (requester_user_id, receiver_user_id)
+	      WHERE status = 'PENDING' DO NOTHING
+	      """, nativeQuery = true)
 	int insertPendingIfAbsent(@Param("requesterId") Long requesterId, @Param("targetId") Long targetId);
 
 	/**
@@ -74,7 +74,7 @@ public interface FollowRequestRepository extends JpaRepository<FollowRequest, Lo
 	 * the old one that was declined
 	 */
 	Optional<FollowRequest> findByRequesterIdAndTargetIdAndStatus(Long requesterId, Long targetId,
-			FollowRequestStatus status);
+	      FollowRequestStatus status);
 
 	/**
 	 * Count all incoming requests for a private account owner

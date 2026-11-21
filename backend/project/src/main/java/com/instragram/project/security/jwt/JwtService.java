@@ -26,14 +26,15 @@ public class JwtService {
 	private final SecretKey signingKey;
 
 	/**
-	 * @param base64Secret the JWT_SECRET env var (via jwt.secret): base64 of at
-	 *                     least 32 random bytes. Startup fails if it is missing,
-	 *                     not base64, or too short.
+	 * @param base64Secret
+	 *           the JWT_SECRET env var (via jwt.secret): base64 of at least 32
+	 *           random bytes. Startup fails if it is missing, not base64, or too
+	 *           short.
 	 */
 	public JwtService(@Value("${jwt.secret:}") String base64Secret) {
 		if (base64Secret == null || base64Secret.isBlank()) {
 			throw new IllegalStateException(
-					"JWT_SECRET is not set. Set it to base64 of 32+ random bytes before starting the backend.");
+			      "JWT_SECRET is not set. Set it to base64 of 32+ random bytes before starting the backend.");
 		}
 		byte[] keyBytes;
 		try {
@@ -43,7 +44,7 @@ public class JwtService {
 		}
 		if (keyBytes.length < MIN_KEY_BYTES) {
 			throw new IllegalStateException("JWT_SECRET decodes to " + keyBytes.length + " bytes; at least "
-					+ MIN_KEY_BYTES + " are required.");
+			      + MIN_KEY_BYTES + " are required.");
 		}
 		this.signingKey = Keys.hmacShaKeyFor(keyBytes);
 	}
@@ -58,9 +59,15 @@ public class JwtService {
 		claims.put("role", "ROLE_USER");
 		claims.put(USER_ID_CLAIM, user.getId());
 		claims.put(VERSION_CLAIM, user.getTokenVersion());
-		return Jwts.builder().claims().add(claims).subject(user.getUsername()).issuedAt(new Date(System.currentTimeMillis()))
-				.expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 hours
-				.and().signWith(getKey()).compact();
+		return Jwts.builder()
+		           .claims()
+		           .add(claims)
+		           .subject(user.getUsername())
+		           .issuedAt(new Date(System.currentTimeMillis()))
+		           .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 hours
+		           .and()
+		           .signWith(getKey())
+		           .compact();
 	}
 
 	private SecretKey getKey() {
@@ -81,7 +88,11 @@ public class JwtService {
 	}
 
 	private Claims extractAllClaims(String token) {
-		return Jwts.parser().verifyWith(getKey()).build().parseSignedClaims(token).getPayload();
+		return Jwts.parser()
+		           .verifyWith(getKey())
+		           .build()
+		           .parseSignedClaims(token)
+		           .getPayload();
 	}
 
 	/**
@@ -92,9 +103,16 @@ public class JwtService {
 	public boolean validateToken(String token, AppUserPrincipal principal) {
 		Claims claims = extractAllClaims(token);
 		AppUser user = principal.getAppUser();
-		return claims.getSubject().equals(user.getUsername())
-				&& user.getId().equals(claims.get(USER_ID_CLAIM, Long.class))
-				&& Integer.valueOf(user.getTokenVersion()).equals(claims.get(VERSION_CLAIM, Integer.class))
-				&& !claims.getExpiration().before(new Date());
+		return claims.getSubject()
+		             .equals(user.getUsername())
+
+		      && user.getId()
+		             .equals(claims.get(USER_ID_CLAIM, Long.class))
+
+		      && Integer.valueOf(user.getTokenVersion())
+		                .equals(claims.get(VERSION_CLAIM, Integer.class))
+
+		      && !claims.getExpiration()
+		                .before(new Date());
 	}
 }

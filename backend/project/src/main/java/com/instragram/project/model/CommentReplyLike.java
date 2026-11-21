@@ -18,7 +18,7 @@ import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Table(name = "comment_reply_likes", uniqueConstraints = @UniqueConstraint(name = "uq_comment_reply_like", columnNames = {
-		"app_user_id", "comment_reply_id"}))
+      "app_user_id", "comment_reply_id"}))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

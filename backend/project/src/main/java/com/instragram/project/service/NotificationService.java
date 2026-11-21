@@ -9,7 +9,6 @@ import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Notification;
 import com.instragram.project.repository.NotificationRepository;
 import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -51,11 +50,11 @@ public class NotificationService {
 	 * DB calls.
 	 */
 	public Page<NotificationResponse> getNotificationsForUser(Long recipientId, Long requestingUserId,
-			Pageable pageable) {
+	      Pageable pageable) {
 		verifyOwnership(recipientId, requestingUserId);
 
 		return notificationRepository.findByRecipientId(recipientId, pageable)
-				.map(mappingMethods::convertNotificationToNotificationResponse);
+		                             .map(mappingMethods::convertNotificationToNotificationResponse);
 	}
 
 	public long getUnreadCount(Long recipientId, Long requestingUserId) {
@@ -72,7 +71,8 @@ public class NotificationService {
 	public List<NotificationResponse> getLatest3Notifications(Long recipientId, Long requestingUserId) {
 		verifyOwnership(recipientId, requestingUserId);
 		List<Notification> notifications = notificationRepository
-				.findFirst3ByRecipientIdOrderByCreatedAtDesc(recipientId);
+		                                                         .findFirst3ByRecipientIdOrderByCreatedAtDesc(
+		                                                               recipientId);
 		return mappingMethods.convertListNotificationToListNotificationResponse(notifications);
 	}
 
@@ -116,16 +116,16 @@ public class NotificationService {
 	// unliked
 	public void deleteEntityNotification(Long recipientId, Long senderId, NotificationType type, Long entityId) {
 		notificationRepository.deleteByRecipientIdAndSenderIdAndNotificationTypeAndEntityId(recipientId, senderId, type,
-				entityId);
+		      entityId);
 	}
 
 	// What entityId holds for each content notification type: always the
 	// content the notification is about
 	private static final List<NotificationType> POST_ID_TYPES = List.of(NotificationType.POST_LIKE);
 	private static final List<NotificationType> COMMENT_ID_TYPES = List.of(NotificationType.COMMENT,
-			NotificationType.COMMENT_LIKE);
+	      NotificationType.COMMENT_LIKE);
 	private static final List<NotificationType> REPLY_ID_TYPES = List.of(NotificationType.REPLY,
-			NotificationType.REPLY_LIKE);
+	      NotificationType.REPLY_LIKE);
 
 	// Called before a post is deleted: drops every notification about it, its
 	// comments and their replies
@@ -151,7 +151,8 @@ public class NotificationService {
 
 	private Notification getNotificationOrThrow(Long id) {
 		return notificationRepository.findById(id)
-				.orElseThrow(() -> new NotFoundException("Notification with id " + id + " was not found."));
+		                             .orElseThrow(
+		                                   () -> new NotFoundException("Notification with id " + id + " was not found."));
 	}
 
 }

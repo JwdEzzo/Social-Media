@@ -25,7 +25,7 @@ import org.hibernate.annotations.OnDeleteAction;
 @Setter
 @Getter
 @Table(name = "recent_searches", uniqueConstraints = @UniqueConstraint(name = "uq_recent_search", columnNames = {
-		"app_user_id", "search_term"}))
+      "app_user_id", "search_term"}))
 public class RecentSearch {
 
 	@Id

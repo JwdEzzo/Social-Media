@@ -32,8 +32,8 @@ public class SearchService {
 	 */
 	public Page<SearchUserResponse> searchUsers(String username, Pageable pageable) {
 		return appUserRepository
-				.findByUsernameContaining(username, pageable)
-				.map(mappingMethods::convertAppUserEntityToSearchUserResponse);
+		                        .findByUsernameContaining(username, pageable)
+		                        .map(mappingMethods::convertAppUserEntityToSearchUserResponse);
 	}
 
 	/**
@@ -41,8 +41,8 @@ public class SearchService {
 	 */
 	public Page<GetPostResponse> getPostsByDescription(String description, String viewerUsername, Pageable pageable) {
 		return postRepository
-				.findByDescriptionContaining(description, viewerUsername, pageable)
-				.map(mappingMethods::convertPostEntityToGetPostResponse);
+		                     .findByDescriptionContaining(description, viewerUsername, pageable)
+		                     .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
 	// Save a search to the user's recents; searching the same term again bumps it
@@ -87,11 +87,11 @@ public class SearchService {
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-				.orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	private RecentSearch getRecentSearchOrThrow(String username, String searchTerm) {
 		return searchRepository.findByAppUserAndSearchTerm(getUserOrThrow(username), searchTerm)
-				.orElseThrow(() -> new NotFoundException("Search '" + searchTerm + "' was not found."));
+		                       .orElseThrow(() -> new NotFoundException("Search '" + searchTerm + "' was not found."));
 	}
 }

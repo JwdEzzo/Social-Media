@@ -117,7 +117,7 @@ public class AppUserService {
 
 	public Page<GetUserResponse> getAllUsersExcludingCurrentUser(String username, Pageable pageable) {
 		return appUserRepository.findByUsernameNot(username, pageable)
-				.map(mappingMethods::convertAppUserEntityToGetUserResponse);
+		                        .map(mappingMethods::convertAppUserEntityToGetUserResponse);
 	}
 
 	/**
@@ -154,7 +154,7 @@ public class AppUserService {
 		followService.requireCanView(viewerUsername, getUserByIdOrThrow(userId));
 
 		return followRepository.findFollowersByUserId(userId, pageable)
-				.map(mappingMethods::convertAppUserEntityToGetUserResponse);
+		                       .map(mappingMethods::convertAppUserEntityToGetUserResponse);
 	}
 
 	/**
@@ -167,7 +167,7 @@ public class AppUserService {
 		followService.requireCanView(viewerUsername, getUserByIdOrThrow(userId));
 
 		return followRepository.findFollowingsByUserId(userId, pageable)
-				.map(mappingMethods::convertAppUserEntityToGetUserResponse);
+		                       .map(mappingMethods::convertAppUserEntityToGetUserResponse);
 	}
 
 	/**
@@ -175,10 +175,10 @@ public class AppUserService {
 	 */
 	public Page<SearchUserResponse> getUsersWhoLikedPost(Long postId, String viewerUsername, Pageable pageable) {
 		Post post = postRepository.findById(postId)
-				.orElseThrow(() -> new NotFoundException("Post with id " + postId + " was not found."));
+		                          .orElseThrow(() -> new NotFoundException("Post with id " + postId + " was not found."));
 		followService.requireCanView(viewerUsername, post.getAppUser());
 		return postLikeRepository.findLikersByPostId(postId, pageable)
-				.map(mappingMethods::convertAppUserEntityToSearchUserResponse);
+		                         .map(mappingMethods::convertAppUserEntityToSearchUserResponse);
 	}
 
 	/**
@@ -223,7 +223,7 @@ public class AppUserService {
 		if (StringUtils.hasText(newUser.getNewPassword())) {
 			if (encoder.matches(newUser.getNewPassword(), user.getPassword())) {
 				throw new BadRequestException("newPassword",
-						"The new password must be different from the current password.");
+				      "The new password must be different from the current password.");
 			}
 			user.setPassword(encoder.encode(newUser.getNewPassword()));
 			// Log out every other session: tokens issued before this carry the old version.
@@ -275,7 +275,7 @@ public class AppUserService {
 			// The type comes from the bytes, never from the client's Content-Type (B23)
 			byte[] data = image.getBytes();
 			String type = imageUploadValidator.requireAllowedType(data,
-					"The uploaded profile picture must be a JPEG, PNG, GIF or WebP image.");
+			      "The uploaded profile picture must be a JPEG, PNG, GIF or WebP image.");
 
 			// Step 3: Update the timestamp, flag the profile picture, and save the user
 			user.setUpdatedAt(LocalDateTime.now());
@@ -283,7 +283,7 @@ public class AppUserService {
 			appUserRepository.save(user);
 
 			ProfilePicture picture = profilePictureRepository.findByAppUserId(user.getId())
-					.orElseGet(ProfilePicture::new);
+			                                                 .orElseGet(ProfilePicture::new);
 			picture.setAppUser(user);
 			picture.setImageData(data);
 			picture.setImageName(image.getOriginalFilename());
@@ -305,7 +305,7 @@ public class AppUserService {
 		try {
 			// Step 1: Authenticate the user with the provided credentials
 			Authentication auth = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-					loginRequestDto.getUsername(), loginRequestDto.getPassword()));
+			      loginRequestDto.getUsername(), loginRequestDto.getPassword()));
 
 			// Step 2: Generate a JWT token for the authenticated user and return
 			// LoginResponse. The principal already holds the AppUser loaded during
@@ -345,8 +345,10 @@ public class AppUserService {
 	 */
 	@Transactional
 	public byte[] getProfileImageBytes(Long id) {
-		return profilePictureRepository.findByAppUserId(id).map(ProfilePicture::getImageData)
-				.orElseThrow(() -> new NotFoundException("No profile picture is stored for user with id " + id + "."));
+		return profilePictureRepository.findByAppUserId(id)
+		                               .map(ProfilePicture::getImageData)
+		                               .orElseThrow(() -> new NotFoundException(
+		                                     "No profile picture is stored for user with id " + id + "."));
 	}
 
 	/**
@@ -355,8 +357,9 @@ public class AppUserService {
 	 */
 	@Transactional
 	public String getProfileImageContentType(Long id) {
-		return profilePictureRepository.findByAppUserId(id).map(ProfilePicture::getImageType)
-				.orElse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+		return profilePictureRepository.findByAppUserId(id)
+		                               .map(ProfilePicture::getImageType)
+		                               .orElse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
 	}
 
 	// ===================== PRIVATE HELPERS =====================
@@ -365,7 +368,7 @@ public class AppUserService {
 	 */
 	private AppUser getUserByUsernameOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-				.orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	/**
@@ -373,7 +376,7 @@ public class AppUserService {
 	 */
 	private AppUser getUserByIdOrThrow(Long id) {
 		return appUserRepository.findById(id)
-				.orElseThrow(() -> new NotFoundException("User with id " + id + " was not found."));
+		                        .orElseThrow(() -> new NotFoundException("User with id " + id + " was not found."));
 	}
 
 	/**
@@ -407,11 +410,11 @@ public class AppUserService {
 		List<FieldViolation> conflicts = new ArrayList<>();
 		if (appUserRepository.existsByUsername(request.getUsername())) {
 			conflicts.add(
-					new FieldViolation("username", "The username '" + request.getUsername() + "' is already taken."));
+			      new FieldViolation("username", "The username '" + request.getUsername() + "' is already taken."));
 		}
 		if (appUserRepository.existsByEmail(request.getEmail())) {
 			conflicts.add(new FieldViolation("email",
-					"An account with the email '" + request.getEmail() + "' already exists."));
+			      "An account with the email '" + request.getEmail() + "' already exists."));
 		}
 		if (!conflicts.isEmpty()) {
 			throw new ConflictException("That username or email is already taken.", conflicts);

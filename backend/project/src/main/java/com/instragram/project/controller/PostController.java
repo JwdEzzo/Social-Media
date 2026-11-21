@@ -53,8 +53,8 @@ public class PostController {
 	@PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> uploadPost(
-			@RequestParam("description") @Size(max = TextLimits.MAX_TEXT, message = "Caption must be at most 255 characters") String description,
-			@RequestParam("image") MultipartFile image, Authentication authentication) {
+	      @RequestParam("description") @Size(max = TextLimits.MAX_TEXT, message = "Caption must be at most 255 characters") String description,
+	      @RequestParam("image") MultipartFile image, Authentication authentication) {
 		String username = authentication.getName();
 		postService.createPostWithUpload(description, image, username);
 		return ResponseEntity.noContent().build();
@@ -66,12 +66,12 @@ public class PostController {
 	@GetMapping("/private-account/{privateAccountUsername}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsByPrivateAccountTheUserFollows(
-			@PathVariable String privateAccountUsername,
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PathVariable String privateAccountUsername,
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 		String followerUsername = authentication.getName();
 		Page<GetPostResponse> posts = postService.getPostsByPrivateAccountTheUserFollows(followerUsername,
-				privateAccountUsername, pageable);
+		      privateAccountUsername, pageable);
 		return ResponseEntity.ok(new PagedModel<>(posts));
 	}
 
@@ -87,8 +87,8 @@ public class PostController {
 	// ?page=0&size=20&sort=createdAt,desc
 	@GetMapping
 	public ResponseEntity<PagedModel<GetPostResponse>> getAllPosts(
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 		String viewerUsername = getViewerUsername(authentication);
 		Page<GetPostResponse> posts = postService.getAllPosts(viewerUsername, pageable);
 		return ResponseEntity.ok(new PagedModel<>(posts));
@@ -98,8 +98,8 @@ public class PostController {
 	// ?page=0&size=20&sort=createdAt,desc
 	@GetMapping("/user/{username}")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsByUsername(@PathVariable String username,
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 		String viewerUsername = getViewerUsername(authentication);
 		Page<GetPostResponse> responseDtos = postService.getPostsByUsername(username, viewerUsername, pageable);
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(responseDtos));
@@ -109,8 +109,8 @@ public class PostController {
 	@GetMapping("/excluded")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getAllPostsExcludingTheCurrentUser(
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 		String username = authentication.getName();
 		Page<GetPostResponse> posts = postService.getAllPostsExcludingUser(username, pageable);
 		return ResponseEntity.ok(new PagedModel<>(posts));
@@ -120,8 +120,8 @@ public class PostController {
 	@GetMapping("/liked-by-me")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsLikedByCurrentUser(
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 		String username = authentication.getName();
 		Page<GetPostResponse> likedPosts = postService.getPostslikedByUser(username, pageable);
 		return ResponseEntity.ok(new PagedModel<>(likedPosts));
@@ -131,8 +131,8 @@ public class PostController {
 	@GetMapping("/saved-by-me")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsSavedByCurrentUser(
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 		String username = authentication.getName();
 		Page<GetPostResponse> savedPosts = postService.getPostsSavedByUser(username, pageable);
 		return ResponseEntity.ok(new PagedModel<>(savedPosts));
@@ -143,8 +143,8 @@ public class PostController {
 	@GetMapping("/my-followers")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getFollowingPosts(
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 		String username = authentication.getName();
 		// Deliberately not the fetch-or-throw-NotFound pattern: an authenticated
 		// principal whose
@@ -172,18 +172,22 @@ public class PostController {
 		byte[] bytes = postImage.getImageData();
 		String contentType = postImage.getImageType();
 		ByteArrayResource resource = new ByteArrayResource(bytes);
-		return ResponseEntity.ok().header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
-				.contentType(MediaType
-						.parseMediaType(contentType != null ? contentType : MediaType.APPLICATION_OCTET_STREAM_VALUE))
-				.body(resource);
+		return ResponseEntity.ok()
+		                     .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
+		                     .contentType(MediaType
+		                                           .parseMediaType(contentType != null
+		                                                 ? contentType
+		                                                 : MediaType.APPLICATION_OCTET_STREAM_VALUE))
+		                     .body(resource);
 	}
 
 	// PUT : Update/Edit a post; the image part is optional and replaces the current
 	// image when present
 	@PutMapping(value = "/edit-with-upload/{postId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize("isAuthenticated()")
-	public ResponseEntity<Void> editPostWithUpload(@PathVariable Long postId, @Valid EditPostWithUploadRequest requestDto,
-			Authentication authentication) throws IOException {
+	public ResponseEntity<Void> editPostWithUpload(@PathVariable Long postId,
+	      @Valid EditPostWithUploadRequest requestDto,
+	      Authentication authentication) throws IOException {
 		String username = authentication.getName();
 		postService.updatePostWithUpload(postId, requestDto, username);
 		return ResponseEntity.noContent().build();

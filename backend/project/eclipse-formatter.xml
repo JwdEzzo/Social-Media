@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  Eclipse formatter profile used by the VS Code Java extension (redhat.java).
+  Wired up via java.format.settings.url in backend/.vscode/settings.json.
+  Any setting not listed here keeps the Eclipse default.
+-->
+<profiles version="23">
+  <profile kind="CodeFormatterProfile" name="InstaClone" version="23">
+    <!-- Match the editor (tabs, width 3) so Spotless and VS Code wrap identically.
+         VS Code passes its own indent settings; Spotless only reads this file. -->
+    <setting id="org.eclipse.jdt.core.formatter.tabulation.char" value="tab"/>
+    <setting id="org.eclipse.jdt.core.formatter.tabulation.size" value="3"/>
+    <setting id="org.eclipse.jdt.core.formatter.indentation.size" value="3"/>
+    <!-- Leave comments alone, matching "java.format.comments.enabled": false in VS Code -->
+    <setting id="org.eclipse.jdt.core.formatter.comment.format_javadoc_comments" value="false"/>
+    <setting id="org.eclipse.jdt.core.formatter.comment.format_block_comments" value="false"/>
+    <setting id="org.eclipse.jdt.core.formatter.comment.format_line_comments" value="false"/>
+    <setting id="org.eclipse.jdt.core.formatter.comment.format_header" value="false"/>
+    <!-- Method chains: keep the first call on the line, then one call per line
+         when the chain is too long to fit, with each dot lined up under the
+         first call's dot (80 = wrap all except first, + 2 = indent on column) -->
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_selector_in_method_invocation" value="82"/>
+    <!-- Tabs for block indentation only; column alignment (the chain dots above)
+         is padded with spaces. Without this, tab-only alignment rounds to a tab
+         stop and inserts a tab mid-line ("Jwts	.builder()"). -->
+    <setting id="org.eclipse.jdt.core.formatter.use_tabs_only_for_leading_indentations" value="true"/>
+    <!-- Never re-join lines that were already broken by hand -->
+    <setting id="org.eclipse.jdt.core.formatter.join_wrapped_lines" value="false"/>
+  </profile>
+</profiles>

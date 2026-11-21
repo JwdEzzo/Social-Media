@@ -31,8 +31,8 @@ public class FollowRequestController {
 	// GET: Get all outgoing follow requests (the notification list), paginated
 	@GetMapping("/outgoing")
 	public ResponseEntity<PagedModel<FollowRequestResponse>> getOutgoingRequests(
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 
 		Page<FollowRequestResponse> requests = followService.getAllOutgoingRequests(authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(requests));
@@ -49,11 +49,11 @@ public class FollowRequestController {
 	// paginated
 	@GetMapping("/incoming")
 	public ResponseEntity<PagedModel<FollowRequestResponse>> getIncomingRequests(
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
 
 		Page<FollowRequestResponse> requests = followService.getAllPendingIncomingRequests(authentication.getName(),
-				pageable);
+		      pageable);
 		return ResponseEntity.ok(new PagedModel<>(requests));
 	}
 

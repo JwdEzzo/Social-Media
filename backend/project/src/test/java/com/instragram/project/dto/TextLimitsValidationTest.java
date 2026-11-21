@@ -52,6 +52,6 @@ class TextLimitsValidationTest {
 	@Test
 	void editPostDescription() {
 		assertRejectsOnly(new EditPostWithUploadRequest(TOO_LONG, null), new EditPostWithUploadRequest(OK, null),
-				"description");
+		      "description");
 	}
 }

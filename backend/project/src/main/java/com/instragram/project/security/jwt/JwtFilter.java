@@ -28,7 +28,7 @@ public class JwtFilter extends OncePerRequestFilter {
 	private final HandlerExceptionResolver handlerExceptionResolver;
 
 	public JwtFilter(JwtService jwtService, UserDetailsService userDetailsService,
-			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver handlerExceptionResolver) {
+	      @Qualifier("handlerExceptionResolver") HandlerExceptionResolver handlerExceptionResolver) {
 		this.jwtService = jwtService;
 		this.userDetailsService = userDetailsService;
 		this.handlerExceptionResolver = handlerExceptionResolver;
@@ -36,7 +36,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-			throws ServletException, IOException {
+	      throws ServletException, IOException {
 
 		try {
 			String authHeader = request.getHeader("Authorization"); // "Bearer eyJhbG..."
@@ -54,7 +54,7 @@ public class JwtFilter extends OncePerRequestFilter {
 				if (userDetails instanceof AppUserPrincipal principal && jwtService.validateToken(token, principal)) {
 					// build an "authenticated" stamp and put it in the security context
 					UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails,
-							null, userDetails.getAuthorities());
+					      null, userDetails.getAuthorities());
 					authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 					SecurityContextHolder.getContext().setAuthentication(authToken); // ← "this request is legit"
 				}
@@ -62,21 +62,22 @@ public class JwtFilter extends OncePerRequestFilter {
 		} catch (ExpiredJwtException ex) {
 			logger.warn("Expired JWT on " + request.getRequestURI());
 			handlerExceptionResolver.resolveException(request, response, null,
-					new UnauthorizedException("Your session has expired. Please log in again."));
+			      new UnauthorizedException("Your session has expired. Please log in again."));
 			return; // must not continue the chain because it failed.
 
 		} catch (JwtException | IllegalArgumentException ex) {
 			logger.warn("Rejected JWT on " + request.getRequestURI() + ": " + ex.getMessage());
 			handlerExceptionResolver.resolveException(request, response, null,
-					new UnauthorizedException("The provided token is invalid. Please log in again."));
+			      new UnauthorizedException("The provided token is invalid. Please log in again."));
 			return;
 
 		} catch (UsernameNotFoundException ex) {
-			// A correctly signed token whose user no longer exists (the account was deleted).
+			// A correctly signed token whose user no longer exists (the account was
+			// deleted).
 			// A 401 makes the frontend log out instead of retrying with a dead token.
 			logger.warn("JWT for a missing user on " + request.getRequestURI() + ": " + ex.getMessage());
 			handlerExceptionResolver.resolveException(request, response, null,
-					new UnauthorizedException("Your account no longer exists. Please log in again."));
+			      new UnauthorizedException("Your account no longer exists. Please log in again."));
 			return;
 		}
 

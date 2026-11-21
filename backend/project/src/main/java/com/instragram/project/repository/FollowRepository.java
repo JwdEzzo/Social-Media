@@ -39,10 +39,10 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
 	 */
 	@Modifying
 	@Query("""
-			DELETE FROM Follow f
-			WHERE f.follower = :follower
-			AND f.following = :following
-			""")
+	      DELETE FROM Follow f
+	      WHERE f.follower = :follower
+	      AND f.following = :following
+	      """)
 	int deleteByFollowerAndFollowing(@Param("follower") AppUser follower, @Param("following") AppUser following);
 
 	/**
@@ -53,10 +53,10 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
 	 */
 	@Modifying
 	@Query(value = """
-			INSERT INTO follows (follower_id, following_id, followed_at)
-			VALUES (:followerId, :followingId, now())
-			ON CONFLICT (follower_id, following_id) DO NOTHING
-			""", nativeQuery = true)
+	      INSERT INTO follows (follower_id, following_id, followed_at)
+	      VALUES (:followerId, :followingId, now())
+	      ON CONFLICT (follower_id, following_id) DO NOTHING
+	      """, nativeQuery = true)
 	int insertIfAbsent(@Param("followerId") Long followerId, @Param("followingId") Long followingId);
 
 	/**
@@ -72,25 +72,25 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
 	 * each user appears at most once.
 	 */
 	@Query(value = """
-			SELECT u
-			FROM AppUser u
-			WHERE u.id IN (SELECT f.follower.id FROM Follow f WHERE f.following.id = :userId)
-			""", countQuery = """
-			SELECT COUNT(f)
-			FROM Follow f
-			WHERE f.following.id = :userId
-			""")
+	      SELECT u
+	      FROM AppUser u
+	      WHERE u.id IN (SELECT f.follower.id FROM Follow f WHERE f.following.id = :userId)
+	      """, countQuery = """
+	      SELECT COUNT(f)
+	      FROM Follow f
+	      WHERE f.following.id = :userId
+	      """)
 	Page<AppUser> findFollowersByUserId(@Param("userId") Long userId, Pageable pageable);
 
 	@Query(value = """
-			SELECT u
-			FROM AppUser u
-			WHERE u.id IN (SELECT f.following.id FROM Follow f WHERE f.follower.id = :userId)
-			""", countQuery = """
-			SELECT COUNT(f)
-			FROM Follow f
-			WHERE f.follower.id = :userId
-			""")
+	      SELECT u
+	      FROM AppUser u
+	      WHERE u.id IN (SELECT f.following.id FROM Follow f WHERE f.follower.id = :userId)
+	      """, countQuery = """
+	      SELECT COUNT(f)
+	      FROM Follow f
+	      WHERE f.follower.id = :userId
+	      """)
 	Page<AppUser> findFollowingsByUserId(@Param("userId") Long userId, Pageable pageable);
 
 }

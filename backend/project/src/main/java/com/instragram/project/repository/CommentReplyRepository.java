@@ -15,9 +15,9 @@ public interface CommentReplyRepository extends JpaRepository<CommentReply, Long
 	 * Count the number of replies to a comment
 	 */
 	@Query("""
-			SELECT COUNT(cr)
-			FROM CommentReply cr
-			WHERE cr.comment.id = :commentId
-			""")
+	      SELECT COUNT(cr)
+	      FROM CommentReply cr
+	      WHERE cr.comment.id = :commentId
+	      """)
 	long countByCommentId(@Param("commentId") Long commentId);
 }

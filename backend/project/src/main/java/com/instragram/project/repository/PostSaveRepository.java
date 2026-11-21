@@ -45,10 +45,10 @@ public interface PostSaveRepository extends JpaRepository<PostSave, Long> {
 	 */
 	@Modifying
 	@Query("""
-			DELETE FROM PostSave ps
-			WHERE ps.appUser = :appUser
-			AND ps.post = :post
-			""")
+	      DELETE FROM PostSave ps
+	      WHERE ps.appUser = :appUser
+	      AND ps.post = :post
+	      """)
 	int deleteByAppUserAndPost(@Param("appUser") AppUser appUser, @Param("post") Post post);
 
 	/**
@@ -59,9 +59,9 @@ public interface PostSaveRepository extends JpaRepository<PostSave, Long> {
 	 */
 	@Modifying
 	@Query(value = """
-			INSERT INTO post_saves (app_user_id, post_id, created_at)
-			VALUES (:userId, :postId, now())
-			ON CONFLICT (app_user_id, post_id) DO NOTHING
-			""", nativeQuery = true)
+	      INSERT INTO post_saves (app_user_id, post_id, created_at)
+	      VALUES (:userId, :postId, now())
+	      ON CONFLICT (app_user_id, post_id) DO NOTHING
+	      """, nativeQuery = true)
 	int insertIfAbsent(@Param("userId") Long userId, @Param("postId") Long postId);
 }

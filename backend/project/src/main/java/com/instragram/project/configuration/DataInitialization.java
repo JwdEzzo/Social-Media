@@ -26,7 +26,7 @@ public class DataInitialization implements CommandLineRunner {
 	public void run(String... args) throws Exception {
 
 		if (!appUserRepository.existsByUsername("admin123") && !appUserRepository.existsByUsername("admin456")
-				&& !appUserRepository.existsByUsername("admin789")) {
+		      && !appUserRepository.existsByUsername("admin789")) {
 			AppUser user = new AppUser();
 			user.setUsername("admin123");
 			user.setPassword(encoder.encode("admin123"));

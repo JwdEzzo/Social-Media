@@ -61,7 +61,7 @@ public class AppUserController {
 	// POST: Login (rate-limited per IP and per IP + username, see AuthThrottle)
 	@PostMapping("/login")
 	public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest,
-			HttpServletRequest httpRequest) {
+	      HttpServletRequest httpRequest) {
 		String ip = httpRequest.getRemoteAddr();
 		String username = loginRequest.getUsername();
 		authThrottle.beforeLogin(ip, username);
@@ -79,7 +79,7 @@ public class AppUserController {
 	// POST: Sign Up (rate-limited per IP, see AuthThrottle)
 	@PostMapping("/sign-up")
 	public ResponseEntity<SignUpResponse> signUp(@Valid @RequestBody SignUpRequest request,
-			HttpServletRequest httpRequest) {
+	      HttpServletRequest httpRequest) {
 		authThrottle.beforeSignUp(httpRequest.getRemoteAddr());
 		SignUpResponse response = appUserService.signUp(request);
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -97,7 +97,7 @@ public class AppUserController {
 	@GetMapping
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllUsers(
-			@SortableBy({ "id", "username" }) @PageableDefault(size = 10, sort = "id") Pageable pageable) {
+	      @SortableBy({"id", "username"}) @PageableDefault(size = 10, sort = "id") Pageable pageable) {
 		Page<GetUserResponse> page = appUserService.getAllUsers(pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
@@ -132,8 +132,8 @@ public class AppUserController {
 	@GetMapping("/excluded")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllUsersExcludingCurrentUser(
-			@SortableBy({ "id", "username" }) @PageableDefault(size = 10, sort = "id") Pageable pageable,
-			Authentication authentication) {
+	      @SortableBy({"id", "username"}) @PageableDefault(size = 10, sort = "id") Pageable pageable,
+	      Authentication authentication) {
 		Page<GetUserResponse> page = appUserService.getAllUsersExcludingCurrentUser(authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
@@ -142,8 +142,8 @@ public class AppUserController {
 	@GetMapping("/followers/{userId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllFollowers(@PathVariable Long userId,
-			@SortableBy({ "id", "username" }) @PageableDefault(size = 10, sort = "id") Pageable pageable,
-			Authentication authentication) {
+	      @SortableBy({"id", "username"}) @PageableDefault(size = 10, sort = "id") Pageable pageable,
+	      Authentication authentication) {
 		Page<GetUserResponse> page = appUserService.getAllFollowers(userId, authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
@@ -153,8 +153,8 @@ public class AppUserController {
 	@GetMapping("/followings/{userId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllFollowings(@PathVariable Long userId,
-			@SortableBy({ "id", "username" }) @PageableDefault(size = 10, sort = "id") Pageable pageable,
-			Authentication authentication) {
+	      @SortableBy({"id", "username"}) @PageableDefault(size = 10, sort = "id") Pageable pageable,
+	      Authentication authentication) {
 		Page<GetUserResponse> page = appUserService.getAllFollowings(userId, authentication.getName(), pageable);
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
@@ -163,10 +163,11 @@ public class AppUserController {
 	@GetMapping("/liked-post/{postId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<SearchUserResponse>> getUsersWhoLikedPost(@PathVariable Long postId,
-			// The query fixes the order (newest like first); the frontend still sends
-			// sort=id, which only breaks ties on the like row
-			@SortableBy("id") @PageableDefault(size = 20) Pageable pageable, Authentication authentication) {
-		return ResponseEntity.ok(new PagedModel<>(appUserService.getUsersWhoLikedPost(postId, authentication.getName(), pageable)));
+	      // The query fixes the order (newest like first); the frontend still sends
+	      // sort=id, which only breaks ties on the like row
+	      @SortableBy("id") @PageableDefault(size = 20) Pageable pageable, Authentication authentication) {
+		return ResponseEntity.ok(
+		      new PagedModel<>(appUserService.getUsersWhoLikedPost(postId, authentication.getName(), pageable)));
 	}
 
 	// GET: serve image bytes for a post
@@ -175,17 +176,20 @@ public class AppUserController {
 		byte[] bytes = appUserService.getProfileImageBytes(id);
 		String contentType = appUserService.getProfileImageContentType(id);
 		ByteArrayResource resource = new ByteArrayResource(bytes);
-		return ResponseEntity.ok().header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
-				.contentType(MediaType
-						.parseMediaType(contentType != null ? contentType : MediaType.APPLICATION_OCTET_STREAM_VALUE))
-				.body(resource);
+		return ResponseEntity.ok()
+		                     .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
+		                     .contentType(MediaType
+		                                           .parseMediaType(contentType != null
+		                                                 ? contentType
+		                                                 : MediaType.APPLICATION_OCTET_STREAM_VALUE))
+		                     .body(resource);
 	}
 
 	// PUT: Update credentials (email, username, password); returns a new token
 	@PutMapping("/username/{username}/update-credentials")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<LoginResponse> updateUserCredentials(@PathVariable String username,
-			@Valid @RequestBody UpdateCredentialsRequest request, Authentication authentication) {
+	      @Valid @RequestBody UpdateCredentialsRequest request, Authentication authentication) {
 
 		if (!authentication.getName().equals(username)) {
 			throw new ForbiddenException("You can only change your own credentials.");
@@ -199,9 +203,9 @@ public class AppUserController {
 	@PutMapping(value = "/username/{username}/update-profile-upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> updateUserProfileWithUpload(@PathVariable String username,
-			@RequestParam(value = "bioText", required = false) @Size(max = TextLimits.MAX_TEXT, message = "Bio must be at most 255 characters") String bioText,
-			@RequestParam(value = "profileImage", required = false) MultipartFile image,
-			Authentication authentication) {
+	      @RequestParam(value = "bioText", required = false) @Size(max = TextLimits.MAX_TEXT, message = "Bio must be at most 255 characters") String bioText,
+	      @RequestParam(value = "profileImage", required = false) MultipartFile image,
+	      Authentication authentication) {
 
 		if (!authentication.getName().equals(username)) {
 			throw new ForbiddenException("You can only edit your own profile.");
@@ -219,7 +223,7 @@ public class AppUserController {
 	@DeleteMapping("/username/{username}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> deleteUser(@PathVariable String username,
-			@Valid @RequestBody DeleteAccountRequest request, Authentication authentication) {
+	      @Valid @RequestBody DeleteAccountRequest request, Authentication authentication) {
 
 		if (!authentication.getName().equals(username)) {
 			throw new ForbiddenException("You can only delete your own account.");

@@ -10,7 +10,6 @@ import com.instragram.project.repository.CommentReplyLikeRepository;
 import com.instragram.project.repository.CommentReplyRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -36,8 +35,8 @@ public class CommentReplyLikeService {
 		if (commentReplyLikeRepository.deleteByAppUserAndCommentReply(user, commentReply) > 0) {
 			// Delete the notification when unliking
 			notificationService.deleteEntityNotification(commentReply.getAppUser().getId(), // recipient — reply owner
-					user.getId(), // sender — the person who liked
-					NotificationType.REPLY_LIKE, commentReplyId);
+			      user.getId(), // sender — the person who liked
+			      NotificationType.REPLY_LIKE, commentReplyId);
 			return;
 		}
 
@@ -49,8 +48,8 @@ public class CommentReplyLikeService {
 		if (commentReplyLikeRepository.insertIfAbsent(user.getId(), commentReplyId) > 0) {
 			// Same recipient as the unlike path above, so unliking removes this row
 			notificationService.createNotification(commentReply.getAppUser(), // recipient - the reply owner
-					user, // sender - the person liking
-					NotificationType.REPLY_LIKE, commentReplyId);
+			      user, // sender - the person liking
+			      NotificationType.REPLY_LIKE, commentReplyId);
 		}
 	}
 
@@ -83,12 +82,12 @@ public class CommentReplyLikeService {
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-				.orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	private CommentReply getCommentReplyOrThrow(Long id) {
 		return commentReplyRepository.findById(id)
-				.orElseThrow(() -> new NotFoundException("Reply with id " + id + " was not found."));
+		                             .orElseThrow(() -> new NotFoundException("Reply with id " + id + " was not found."));
 	}
 
 }

@@ -46,7 +46,7 @@ class AuthThrottleTest {
 		failLogins(t, "1.1.1.1", "alice", 5);
 		time.advance(Duration.ofMinutes(1));
 		TooManyRequestsException ex = assertThrows(TooManyRequestsException.class,
-				() -> t.beforeLogin("1.1.1.1", "alice"));
+		      () -> t.beforeLogin("1.1.1.1", "alice"));
 		assertEquals(Duration.ofMinutes(2).toSeconds(), ex.getRetryAfterSeconds());
 	}
 

@@ -23,42 +23,42 @@ class SortWhitelistInterceptorTest {
 	@Test
 	void acceptsAllowedFieldsWithOrWithoutDirection() {
 		assertDoesNotThrow(() -> SortWhitelistInterceptor.requireAllowed(
-				new String[] { "username,asc", "id", "id,DESC", "username,desc,ignorecase" }, USER_FIELDS));
+		      new String[]{"username,asc", "id", "id,DESC", "username,desc,ignorecase"}, USER_FIELDS));
 	}
 
 	@Test
 	void acceptsSeveralFieldsInOneParameter() {
-		assertDoesNotThrow(() -> SortWhitelistInterceptor.requireAllowed(new String[] { "username,id,asc" }, USER_FIELDS));
+		assertDoesNotThrow(() -> SortWhitelistInterceptor.requireAllowed(new String[]{"username,id,asc"}, USER_FIELDS));
 	}
 
 	@Test
 	void rejectsHiddenFields() {
-		for (String sort : new String[] { "password", "email,asc", "id,password,desc" }) {
+		for (String sort : new String[]{"password", "email,asc", "id,password,desc"}) {
 			assertThrows(BadRequestException.class,
-					() -> SortWhitelistInterceptor.requireAllowed(new String[] { sort }, USER_FIELDS), sort);
+			      () -> SortWhitelistInterceptor.requireAllowed(new String[]{sort}, USER_FIELDS), sort);
 		}
 	}
 
 	@Test
 	void rejectsNestedPaths() {
 		assertThrows(BadRequestException.class,
-				() -> SortWhitelistInterceptor.requireAllowed(new String[] { "appUser.email" }, Set.of("createdAt")));
+		      () -> SortWhitelistInterceptor.requireAllowed(new String[]{"appUser.email"}, Set.of("createdAt")));
 	}
 
 	@Test
 	void rejectsAnyFieldWhenNothingIsAllowed() {
 		assertThrows(BadRequestException.class,
-				() -> SortWhitelistInterceptor.requireAllowed(new String[] { "id" }, Set.of()));
+		      () -> SortWhitelistInterceptor.requireAllowed(new String[]{"id"}, Set.of()));
 	}
 
 	@Test
 	void ignoresEmptySortParameters() {
-		assertDoesNotThrow(() -> SortWhitelistInterceptor.requireAllowed(new String[] { "", " , " }, Set.of()));
+		assertDoesNotThrow(() -> SortWhitelistInterceptor.requireAllowed(new String[]{"", " , "}, Set.of()));
 	}
 
 	// Handlers shaped like the real controllers
 	static class Handlers {
-		public void explicit(@SortableBy({ "id", "username" }) @PageableDefault(sort = "id") Pageable pageable) {
+		public void explicit(@SortableBy({"id", "username"}) @PageableDefault(sort = "id") Pageable pageable) {
 		}
 
 		public void fromDefault(@PageableDefault(sort = "createdAt") Pageable pageable) {

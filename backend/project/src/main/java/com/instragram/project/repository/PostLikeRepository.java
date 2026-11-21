@@ -45,10 +45,10 @@ public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
 	 */
 	@Modifying
 	@Query("""
-			DELETE FROM PostLike pl
-			WHERE pl.appUser = :appUser
-			AND pl.post = :post
-			""")
+	      DELETE FROM PostLike pl
+	      WHERE pl.appUser = :appUser
+	      AND pl.post = :post
+	      """)
 	int deleteByAppUserAndPost(@Param("appUser") AppUser appUser, @Param("post") Post post);
 
 	/**
@@ -61,20 +61,20 @@ public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
 	 */
 	@Modifying
 	@Query(value = """
-			INSERT INTO post_likes (id, app_user_id, post_id, created_at)
-			VALUES (nextval('post_likes_seq'), :userId, :postId, now())
-			ON CONFLICT (app_user_id, post_id) DO NOTHING
-			""", nativeQuery = true)
+	      INSERT INTO post_likes (id, app_user_id, post_id, created_at)
+	      VALUES (nextval('post_likes_seq'), :userId, :postId, now())
+	      ON CONFLICT (app_user_id, post_id) DO NOTHING
+	      """, nativeQuery = true)
 	int insertIfAbsent(@Param("userId") Long userId, @Param("postId") Long postId);
 
 	/**
 	 * Users who liked a post, most recent like first
 	 */
 	@Query("""
-			SELECT pl.appUser
-			FROM PostLike pl
-			WHERE pl.post.id = :postId
-			ORDER BY pl.createdAt DESC
-			""")
+	      SELECT pl.appUser
+	      FROM PostLike pl
+	      WHERE pl.post.id = :postId
+	      ORDER BY pl.createdAt DESC
+	      """)
 	Page<AppUser> findLikersByPostId(@Param("postId") Long postId, Pageable pageable);
 }

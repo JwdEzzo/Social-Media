@@ -25,7 +25,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 	 * Delete by all three fields — uniquely identifies the notification
 	 */
 	void deleteByRecipientIdAndSenderIdAndNotificationTypeAndEntityId(Long recipientId, Long senderId,
-			NotificationType type, Long entityId);
+	      NotificationType type, Long entityId);
 
 	/**
 	 * For follow/follow request — no entityId involved
@@ -42,28 +42,28 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 	/** Notifications about a post, its comments and their replies */
 	@Modifying
 	@Query("""
-			delete from Notification n
-			where (n.notificationType in :postIdTypes and n.entityId = :postId)
-			   or (n.notificationType in :commentIdTypes
-			       and n.entityId in (select c.id from Comment c where c.post.id = :postId))
-			   or (n.notificationType in :replyIdTypes
-			       and n.entityId in (select r.id from CommentReply r where r.comment.post.id = :postId))
-			""")
+	      delete from Notification n
+	      where (n.notificationType in :postIdTypes and n.entityId = :postId)
+	         or (n.notificationType in :commentIdTypes
+	             and n.entityId in (select c.id from Comment c where c.post.id = :postId))
+	         or (n.notificationType in :replyIdTypes
+	             and n.entityId in (select r.id from CommentReply r where r.comment.post.id = :postId))
+	      """)
 	void deleteAllForPost(@Param("postId") Long postId, @Param("postIdTypes") List<NotificationType> postIdTypes,
-			@Param("commentIdTypes") List<NotificationType> commentIdTypes,
-			@Param("replyIdTypes") List<NotificationType> replyIdTypes);
+	      @Param("commentIdTypes") List<NotificationType> commentIdTypes,
+	      @Param("replyIdTypes") List<NotificationType> replyIdTypes);
 
 	/** Notifications about a comment and its replies */
 	@Modifying
 	@Query("""
-			delete from Notification n
-			where (n.notificationType in :commentIdTypes and n.entityId = :commentId)
-			   or (n.notificationType in :replyIdTypes
-			       and n.entityId in (select r.id from CommentReply r where r.comment.id = :commentId))
-			""")
+	      delete from Notification n
+	      where (n.notificationType in :commentIdTypes and n.entityId = :commentId)
+	         or (n.notificationType in :replyIdTypes
+	             and n.entityId in (select r.id from CommentReply r where r.comment.id = :commentId))
+	      """)
 	void deleteAllForComment(@Param("commentId") Long commentId,
-			@Param("commentIdTypes") List<NotificationType> commentIdTypes,
-			@Param("replyIdTypes") List<NotificationType> replyIdTypes);
+	      @Param("commentIdTypes") List<NotificationType> commentIdTypes,
+	      @Param("replyIdTypes") List<NotificationType> replyIdTypes);
 
 	/** Notifications about one reply */
 	@Modifying

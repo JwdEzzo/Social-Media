@@ -36,8 +36,8 @@ public class PostLikeService {
 		if (postLikeRepository.deleteByAppUserAndPost(user, post) > 0) {
 			// Delete the notification that was created when the like was added
 			notificationService.deleteEntityNotification(post.getAppUser().getId(), // recipient — the post owner
-					user.getId(), // sender — the person who liked
-					NotificationType.POST_LIKE, postId);
+			      user.getId(), // sender — the person who liked
+			      NotificationType.POST_LIKE, postId);
 			return;
 		}
 
@@ -48,8 +48,8 @@ public class PostLikeService {
 		followService.requireCanView(username, post.getAppUser());
 		if (postLikeRepository.insertIfAbsent(user.getId(), postId) > 0) {
 			notificationService.createNotification(post.getAppUser(), // recipient - the post owner
-					user, // sender - the person liking
-					NotificationType.POST_LIKE, postId // entityId - for the frontend to link to the post
+			      user, // sender - the person liking
+			      NotificationType.POST_LIKE, postId // entityId - for the frontend to link to the post
 			);
 		}
 	}
@@ -81,12 +81,12 @@ public class PostLikeService {
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-				.orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	private Post getPostOrThrow(Long id) {
 		return postRepository.findById(id)
-				.orElseThrow(() -> new NotFoundException("Post with id " + id + " was not found."));
+		                     .orElseThrow(() -> new NotFoundException("Post with id " + id + " was not found."));
 	}
 
 }

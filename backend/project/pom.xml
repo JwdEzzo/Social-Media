@@ -143,7 +143,9 @@
                 <version>2.44.4</version>
                 <configuration>
                     <java>
-                        <eclipse/>
+                        <eclipse>
+                            <file>${project.basedir}/eclipse-formatter.xml</file>
+                        </eclipse>
                         <removeUnusedImports/>
                         <importOrder/>
                     </java>

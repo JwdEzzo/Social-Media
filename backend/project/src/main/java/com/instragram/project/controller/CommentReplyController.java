@@ -39,7 +39,7 @@ public class CommentReplyController {
 	@PostMapping("/create-reply")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> createCommentReply(@Valid @RequestBody WriteReplyRequest requestDto,
-			Authentication authentication) {
+	      Authentication authentication) {
 		String username = authentication.getName();
 		commentReplyService.createCommentReply(requestDto, username);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
@@ -48,16 +48,18 @@ public class CommentReplyController {
 	// GET: Reply Count on a Comment
 	@GetMapping("/comment/{commentId}/reply-count")
 	public ResponseEntity<Long> getReplyCount(@PathVariable Long commentId, Authentication authentication) {
-		Long count = commentReplyService.getReplyCount(commentId, authentication == null ? null : authentication.getName());
+		Long count = commentReplyService.getReplyCount(commentId,
+		      authentication == null ? null : authentication.getName());
 		return ResponseEntity.ok(count);
 	}
 
 	// Get Replies By CommentId, paginated — ?page=0&size=20&sort=createdAt,desc
 	@GetMapping("/comment/{commentId}")
 	public ResponseEntity<PagedModel<GetReplyResponse>> getRepliesByCommentId(@PathVariable Long commentId,
-			@PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-			Authentication authentication) {
-		Page<GetReplyResponse> commentReplies = commentReplyService.findByCommentId(commentId, authentication == null ? null : authentication.getName(), pageable);
+	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+	      Authentication authentication) {
+		Page<GetReplyResponse> commentReplies = commentReplyService.findByCommentId(commentId,
+		      authentication == null ? null : authentication.getName(), pageable);
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(commentReplies));
 	}
 
@@ -65,8 +67,8 @@ public class CommentReplyController {
 	@PutMapping("/edit-reply/{commentReplyId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> editCommentReply(@PathVariable Long commentReplyId,
-			@Valid @RequestBody EditReplyRequest request,
-			Authentication authentication) {
+	      @Valid @RequestBody EditReplyRequest request,
+	      Authentication authentication) {
 		String username = authentication.getName();
 		commentReplyService.editCommentReply(commentReplyId, request, username);
 		return ResponseEntity.status(HttpStatus.OK).build();

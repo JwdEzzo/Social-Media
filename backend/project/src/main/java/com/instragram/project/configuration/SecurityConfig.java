@@ -24,10 +24,10 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableWebSecurity
@@ -45,8 +45,8 @@ public class SecurityConfig {
 	 *                       browser.
 	 */
 	public SecurityConfig(AppUserDetailsService appUserDetailsService, JwtFilter jwtFilter,
-			@Value("${app.cors.allowed-origins}") List<String> allowedOrigins,
-			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver handlerExceptionResolver) {
+	      @Value("${app.cors.allowed-origins}") List<String> allowedOrigins,
+	      @Qualifier("handlerExceptionResolver") HandlerExceptionResolver handlerExceptionResolver) {
 		this.appUserDetailsService = appUserDetailsService;
 		this.jwtFilter = jwtFilter;
 		this.allowedOrigins = allowedOrigins;
@@ -61,40 +61,45 @@ public class SecurityConfig {
 	 * still applies on top: a listed path with {@code @PreAuthorize} keeps it.
 	 */
 	private static final String[] PUBLIC_GETS = {
-			"/api/instagram/users/id/*/profile-image/preview",
-			"/api/instagram/posts",
-			"/api/instagram/posts/get-by-id/*",
-			"/api/instagram/posts/image/*",
-			"/api/instagram/posts/user/*",
-			"/api/instagram/posts/user/*/count",
-			"/api/instagram/post-likes/post/*/like-count",
-			"/api/instagram/post-saves/post/*/save-count",
-			"/api/instagram/comments/post/*",
-			"/api/instagram/comments/post/*/comment-count",
-			"/api/instagram/comment-likes/comment/*/like-count",
-			"/api/instagram/comment-replies/comment/*",
-			"/api/instagram/comment-replies/comment/*/reply-count",
-			"/api/instagram/comment-reply-likes/comment-reply/*/like-count",
-			"/api/instagram/follows/user/*/follower-count",
-			"/api/instagram/follows/user/*/following-count",
-			"/api/instagram/searches/search-posts/containing" };
+	      "/api/instagram/users/id/*/profile-image/preview",
+	      "/api/instagram/posts",
+	      "/api/instagram/posts/get-by-id/*",
+	      "/api/instagram/posts/image/*",
+	      "/api/instagram/posts/user/*",
+	      "/api/instagram/posts/user/*/count",
+	      "/api/instagram/post-likes/post/*/like-count",
+	      "/api/instagram/post-saves/post/*/save-count",
+	      "/api/instagram/comments/post/*",
+	      "/api/instagram/comments/post/*/comment-count",
+	      "/api/instagram/comment-likes/comment/*/like-count",
+	      "/api/instagram/comment-replies/comment/*",
+	      "/api/instagram/comment-replies/comment/*/reply-count",
+	      "/api/instagram/comment-reply-likes/comment-reply/*/like-count",
+	      "/api/instagram/follows/user/*/follower-count",
+	      "/api/instagram/follows/user/*/following-count",
+	      "/api/instagram/searches/search-posts/containing" };
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		return http.csrf(customizer -> customizer.disable())
-				.cors(cors -> cors.configurationSource(corsConfigurationSource()))
-				.authorizeHttpRequests(request -> request
-						.requestMatchers(HttpMethod.POST, "/api/instagram/users/login", "/api/instagram/users/sign-up")
-						.permitAll()
-						.requestMatchers(HttpMethod.GET, PUBLIC_GETS).permitAll()
-						// Spring Boot's error page, so a failure on a public route is not turned into a 401
-						.requestMatchers("/error").permitAll()
-						.anyRequest().authenticated())
-				// No httpBasic: it accepted "Authorization: Basic user:pass" on every
-				// endpoint, a way to guess passwords that skips the login rate limit
-				.exceptionHandling(ex -> ex.authenticationEntryPoint(this::rejectUnauthenticated))
-				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-				.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class).build();
+		           .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+		           .authorizeHttpRequests(request -> request
+		                                                    .requestMatchers(HttpMethod.POST,
+		                                                          "/api/instagram/users/login",
+		                                                          "/api/instagram/users/sign-up")
+		                                                    .permitAll()
+		                                                    .requestMatchers(HttpMethod.GET, PUBLIC_GETS)
+		                                                    .permitAll()
+		                                                    .requestMatchers("/error")
+		                                                    .permitAll()
+		                                                    .anyRequest()
+		                                                    .authenticated())
+		           // No httpBasic: it accepted "Authorization: Basic user:pass" on every
+		           // endpoint, a way to guess passwords that skips the login rate limit
+		           .exceptionHandling(ex -> ex.authenticationEntryPoint(this::rejectUnauthenticated))
+		           .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+		           .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+		           .build();
 	}
 
 	/**
@@ -104,9 +109,9 @@ public class SecurityConfig {
 	 * Without this, Spring's default would be a bare 403.
 	 */
 	private void rejectUnauthenticated(HttpServletRequest request, HttpServletResponse response,
-			AuthenticationException ex) {
+	      AuthenticationException ex) {
 		handlerExceptionResolver.resolveException(request, response, null,
-				new UnauthorizedException("Authentication is required to access this resource."));
+		      new UnauthorizedException("Authentication is required to access this resource."));
 	}
 
 	@Bean

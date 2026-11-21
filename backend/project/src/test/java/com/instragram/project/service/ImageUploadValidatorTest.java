@@ -51,7 +51,7 @@ class ImageUploadValidatorTest {
 	void rejectsSvg() {
 		byte[] svg = ascii("<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>");
 		BadRequestException ex = assertThrows(BadRequestException.class,
-				() -> validator.requireAllowedType(svg, "Not allowed."));
+		      () -> validator.requireAllowedType(svg, "Not allowed."));
 		assertEquals("Not allowed.", ex.getMessage());
 	}
 

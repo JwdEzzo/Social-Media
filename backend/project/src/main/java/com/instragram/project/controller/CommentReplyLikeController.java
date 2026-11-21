@@ -32,7 +32,8 @@ public class CommentReplyLikeController {
 	// GET : Get a Comment Reply's like count
 	@GetMapping("/comment-reply/{commentReplyId}/like-count")
 	public ResponseEntity<Long> getLikeCount(@PathVariable Long commentReplyId, Authentication authentication) {
-		long count = commentReplyLikeService.getLikeCount(commentReplyId, authentication == null ? null : authentication.getName());
+		long count = commentReplyLikeService.getLikeCount(commentReplyId,
+		      authentication == null ? null : authentication.getName());
 		return ResponseEntity.ok(count);
 	}
 
@@ -40,7 +41,7 @@ public class CommentReplyLikeController {
 	@GetMapping("/comment-reply/{commentReplyId}/is-liked")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Boolean> isLikedByCurrentUser(@PathVariable Long commentReplyId,
-			Authentication authentication) {
+	      Authentication authentication) {
 		String username = authentication.getName();
 		boolean isLiked = commentReplyLikeService.isLikedByUser(username, commentReplyId);
 		return ResponseEntity.ok(isLiked);

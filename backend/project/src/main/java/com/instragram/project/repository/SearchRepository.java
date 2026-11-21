@@ -27,24 +27,24 @@ public interface SearchRepository extends JpaRepository<RecentSearch, Long> {
 	 */
 	@Modifying
 	@Query(value = """
-			INSERT INTO recent_searches (app_user_id, search_term, created_at)
-			VALUES (:userId, :searchTerm, now())
-			ON CONFLICT (app_user_id, search_term) DO UPDATE SET created_at = EXCLUDED.created_at
-			""", nativeQuery = true)
+	      INSERT INTO recent_searches (app_user_id, search_term, created_at)
+	      VALUES (:userId, :searchTerm, now())
+	      ON CONFLICT (app_user_id, search_term) DO UPDATE SET created_at = EXCLUDED.created_at
+	      """, nativeQuery = true)
 	int upsert(@Param("userId") Long userId, @Param("searchTerm") String searchTerm);
 
 	@Modifying
 	@Query(value = """
-			DELETE FROM recent_searches
-			WHERE app_user_id = :appUserId
-			AND id NOT IN (
-			                  SELECT id
-			                  FROM recent_searches
-			                  WHERE app_user_id = :appUserId
-			                  ORDER BY created_at DESC
-			                  LIMIT :keep
-			               )
-			""", nativeQuery = true)
+	      DELETE FROM recent_searches
+	      WHERE app_user_id = :appUserId
+	      AND id NOT IN (
+	                        SELECT id
+	                        FROM recent_searches
+	                        WHERE app_user_id = :appUserId
+	                        ORDER BY created_at DESC
+	                        LIMIT :keep
+	                     )
+	      """, nativeQuery = true)
 	void trimToMostRecent(@Param("appUserId") Long appUserId, @Param("keep") int keep);
 
 	Page<RecentSearch> findByAppUser(AppUser appUser, Pageable pageable);
@@ -58,17 +58,17 @@ public interface SearchRepository extends JpaRepository<RecentSearch, Long> {
 	 */
 	@Modifying
 	@Query("""
-			DELETE FROM RecentSearch r
-			WHERE r.id = :id
-			AND r.appUser = :appUser
-			""")
+	      DELETE FROM RecentSearch r
+	      WHERE r.id = :id
+	      AND r.appUser = :appUser
+	      """)
 	int deleteByIdAndAppUser(@Param("id") Long id, @Param("appUser") AppUser appUser);
 
 	@Modifying
 	@Query("""
-			DELETE FROM RecentSearch r
-			WHERE r.appUser = :appUser
-			""")
+	      DELETE FROM RecentSearch r
+	      WHERE r.appUser = :appUser
+	      """)
 	void deleteAllByAppUser(@Param("appUser") AppUser appUser);
 
 }

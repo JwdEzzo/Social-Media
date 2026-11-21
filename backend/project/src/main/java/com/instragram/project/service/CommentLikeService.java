@@ -10,7 +10,6 @@ import com.instragram.project.repository.CommentLikeRepository;
 import com.instragram.project.repository.CommentRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -36,8 +35,8 @@ public class CommentLikeService {
 		if (commentLikeRepository.deleteByAppUserAndComment(user, comment) > 0) {
 			// Delete the notification when unliking
 			notificationService.deleteEntityNotification(comment.getAppUser().getId(), // recipient — comment owner
-					user.getId(), // sender — the person who liked
-					NotificationType.COMMENT_LIKE, commentId);
+			      user.getId(), // sender — the person who liked
+			      NotificationType.COMMENT_LIKE, commentId);
 			return;
 		}
 
@@ -48,8 +47,8 @@ public class CommentLikeService {
 		followService.requireCanView(username, comment.getPost().getAppUser());
 		if (commentLikeRepository.insertIfAbsent(user.getId(), commentId) > 0) {
 			notificationService.createNotification(comment.getAppUser(), // recipient - the comment owner
-					user, // sender - the person liking
-					NotificationType.COMMENT_LIKE, commentId // entityId - for the frontend to link to the post
+			      user, // sender - the person liking
+			      NotificationType.COMMENT_LIKE, commentId // entityId - for the frontend to link to the post
 			);
 		}
 	}
@@ -82,12 +81,12 @@ public class CommentLikeService {
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-				.orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	private Comment getCommentOrThrow(Long id) {
 		return commentRepository.findById(id)
-				.orElseThrow(() -> new NotFoundException("Comment with id " + id + " was not found."));
+		                        .orElseThrow(() -> new NotFoundException("Comment with id " + id + " was not found."));
 	}
 
 }
