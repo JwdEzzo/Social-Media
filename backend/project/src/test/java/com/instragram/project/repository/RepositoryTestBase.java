@@ -1,9 +1,13 @@
 package com.instragram.project.repository;
 
+import com.instragram.project.enums.AccountStatus;
 import com.instragram.project.enums.FollowRequestStatus;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Follow;
 import com.instragram.project.model.FollowRequest;
+import com.instragram.project.model.Post;
+import com.instragram.project.model.PostLike;
+import com.instragram.project.model.PostSave;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -81,6 +85,39 @@ public abstract class RepositoryTestBase {
 		u.setEmail(username + "@test.local");
 		u.setPassword("password");
 		return em.persist(u);
+	}
+
+	/**
+	 * Turns a persisted user PRIVATE. A separate step because AppUser's @PrePersist forces PUBLIC;
+	 * the next flush writes it.
+	 */
+	protected AppUser makePrivate(AppUser u) {
+		u.setAccountStatus(AccountStatus.PRIVATE);
+		return u;
+	}
+
+	/** Persists a post by {@code owner}. */
+	protected Post post(AppUser owner, String description) {
+		Post p = new Post();
+		p.setAppUser(owner);
+		p.setDescription(description);
+		return em.persist(p);
+	}
+
+	/** Persists {@code user} liking {@code post}. */
+	protected PostLike like(AppUser user, Post post) {
+		PostLike l = new PostLike();
+		l.setAppUser(user);
+		l.setPost(post);
+		return em.persist(l);
+	}
+
+	/** Persists {@code user} saving {@code post}. */
+	protected PostSave save(AppUser user, Post post) {
+		PostSave s = new PostSave();
+		s.setAppUser(user);
+		s.setPost(post);
+		return em.persist(s);
 	}
 
 	/** Persists {@code follower} following {@code following}. */
