@@ -2,25 +2,46 @@ package com.instragram.project.mapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
 import com.instragram.project.dto.security.request.SignUpRequest;
+import com.instragram.project.dto.user.request.SearchUserResponse;
+import com.instragram.project.dto.user.response.GetCurrentUserResponse;
+import com.instragram.project.dto.user.response.GetUserResponse;
 import com.instragram.project.dto.user.response.SignUpResponse;
+import com.instragram.project.enums.AccountStatus;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.PostRepository;
 import java.time.LocalDateTime;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
-// The service tests mock MappingMethods, so this is the only place its real
-// code runs. Here MappingMethods is real and its dependencies are the fakes.
+/**
+ * The service tests mock MappingMethods, so this is the only place its real
+ * code runs. Here MappingMethods is real and its dependencies are the fakes.
+ * <p>
+ * {@code buildProfilePictureUrl} reads the host from the current HTTP request.
+ * Users without a picture never reach that code, so most tests use them and
+ * need no request. The tests that do need one bind a
+ * {@link MockHttpServletRequest} (http://localhost, empty context path) and
+ * {@link #clearRequest} unbinds it so it can't leak into other tests.
+ */
 @ExtendWith(MockitoExtension.class)
 class MappingMethodsTest {
+
+	private static final LocalDateTime CREATED = LocalDateTime.of(2026, 11, 21, 12, 0);
+	private static final LocalDateTime UPDATED = LocalDateTime.of(2026, 11, 21, 13, 0);
 
 	@Mock
 	PasswordEncoder encoder;
@@ -32,6 +53,32 @@ class MappingMethodsTest {
 	@InjectMocks
 	MappingMethods mappingMethods;
 
+	@AfterEach
+	void clearRequest() {
+		RequestContextHolder.resetRequestAttributes();
+	}
+
+	private static void bindRequest() {
+		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+	}
+
+	// Every field set to a distinct value, so a converter that copies one field
+	// into another (bio into username, createdAt into updatedAt) fails.
+	private static AppUser john() {
+		AppUser john = new AppUser();
+		john.setId(1L);
+		john.setUsername("john");
+		john.setEmail("john@email.com");
+		john.setPassword("hashed");
+		john.setBioText("hello");
+		john.setAccountStatus(AccountStatus.PRIVATE);
+		john.setCreatedAt(CREATED);
+		john.setUpdatedAt(UPDATED);
+		return john;
+	}
+
+	// The stored password must be the encoder's output. Storing the raw text
+	// would put every password in the database in plain sight.
 	@Test
 	void convertSignUpRequestToAppUserEntity_storesHashedPassword() {
 		// Arrange
@@ -49,6 +96,8 @@ class MappingMethodsTest {
 		assertEquals("john@email.com", user.getEmail());
 	}
 
+	// The sign-up response must carry the DB-assigned id and timestamp, which
+	// the frontend uses straight away.
 	@Test
 	void convertAppUserEntityToSignUpResponse_copiesPublicFields() {
 		// Arrange
@@ -68,5 +117,109 @@ class MappingMethodsTest {
 		assertEquals("john", response.getUsername());
 		assertEquals("john@email.com", response.getEmail());
 		assertEquals(createdAt, response.getCreatedAt());
+	}
+
+	// The public view feeds profiles, follower lists and comments. A missing
+	// accountStatus would make every profile look public to the frontend.
+	@Test
+	void convertAppUserEntityToGetUserResponse_copiesPublicFields() {
+		// Act
+		GetUserResponse response = mappingMethods.convertAppUserEntityToGetUserResponse(john());
+
+		// Assert
+		assertEquals(1L, response.getId());
+		assertEquals("john", response.getUsername());
+		assertEquals("hello", response.getBioText());
+		assertEquals(AccountStatus.PRIVATE, response.getAccountStatus());
+		assertEquals(CREATED, response.getCreatedAt());
+		assertEquals(UPDATED, response.getUpdatedAt());
+		assertNull(response.getProfilePictureUrl());
+	}
+
+	// The caller's own view adds the email. Without it the settings page would
+	// show an empty email field.
+	@Test
+	void convertAppUserEntityToGetCurrentUserResponse_includesEmail() {
+		// Act
+		GetCurrentUserResponse response = mappingMethods.convertAppUserEntityToGetCurrentUserResponse(john());
+
+		// Assert
+		assertEquals(1L, response.getId());
+		assertEquals("john", response.getUsername());
+		assertEquals("john@email.com", response.getEmail());
+		assertEquals("hello", response.getBioText());
+		assertEquals(AccountStatus.PRIVATE, response.getAccountStatus());
+		assertEquals(CREATED, response.getCreatedAt());
+		assertEquals(UPDATED, response.getUpdatedAt());
+		assertNull(response.getProfilePictureUrl());
+	}
+
+	// Search results and the likers list link to the profile by id and show the
+	// username, so both must be copied.
+	@Test
+	void convertAppUserEntityToSearchUserResponse_copiesIdAndUsername() {
+		// Act
+		SearchUserResponse response = mappingMethods.convertAppUserEntityToSearchUserResponse(john());
+
+		// Assert
+		assertEquals(1L, response.getId());
+		assertEquals("john", response.getUsername());
+		assertNull(response.getProfilePictureUrl());
+	}
+
+	// UserSearchResults.tsx renders user.bioText under each result, so the
+	// search DTO must carry it.
+	@Disabled("B49: convertAppUserEntityToSearchUserResponse never copies bioText")
+	@Test
+	void convertAppUserEntityToSearchUserResponse_copiesBio() {
+		// Act
+		SearchUserResponse response = mappingMethods.convertAppUserEntityToSearchUserResponse(john());
+
+		// Assert
+		assertEquals("hello", response.getBioText());
+	}
+
+	// No picture must give a null URL, which the frontend turns into the default
+	// avatar. A URL here would point at an endpoint that answers 404.
+	@Test
+	void buildProfilePictureUrl_returnsNull_whenUserHasNoPicture() {
+		// Arrange
+		AppUser john = john(); // hasProfilePicture defaults to false
+
+		// Act + Assert
+		assertNull(mappingMethods.buildProfilePictureUrl(john));
+	}
+
+	// The URL must be absolute and carry the user's id. A relative URL would
+	// resolve against the frontend's origin, not the API's.
+	@Test
+	void buildProfilePictureUrl_pointsAtPreviewEndpoint_whenUserHasPicture() {
+		// Arrange
+		bindRequest();
+		AppUser john = john();
+		john.setHasProfilePicture(true);
+
+		// Act
+		String url = mappingMethods.buildProfilePictureUrl(john);
+
+		// Assert
+		assertEquals("http://localhost/api/instagram/users/id/1/profile-image/preview", url);
+	}
+
+	// The tests above only cover the no-picture case for the converters. This
+	// one catches the public view leaving the URL out when there is a picture.
+	@Test
+	void convertAppUserEntityToGetUserResponse_includesPictureUrl_whenUserHasPicture() {
+		// Arrange
+		bindRequest();
+		AppUser john = john();
+		john.setHasProfilePicture(true);
+
+		// Act
+		GetUserResponse response = mappingMethods.convertAppUserEntityToGetUserResponse(john);
+
+		// Assert
+		assertEquals("http://localhost/api/instagram/users/id/1/profile-image/preview",
+		      response.getProfilePictureUrl());
 	}
 }
