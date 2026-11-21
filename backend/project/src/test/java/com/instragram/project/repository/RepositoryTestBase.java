@@ -63,12 +63,15 @@ public abstract class RepositoryTestBase {
 	@Autowired
 	protected TestEntityManager em;
 
-	/** Persists a PUBLIC user. Email is derived from the username to satisfy its unique column. */
+	/**
+	 * Persists a PUBLIC user. The username must be 8+ characters: Bean Validation runs on persist and
+	 * AppUser has @Size(min = 8). Email is derived from it to satisfy the unique column.
+	 */
 	protected AppUser user(String username) {
 		AppUser u = new AppUser();
 		u.setUsername(username);
 		u.setEmail(username + "@test.local");
-		u.setPassword("x");
+		u.setPassword("password");
 		return em.persist(u);
 	}
 
