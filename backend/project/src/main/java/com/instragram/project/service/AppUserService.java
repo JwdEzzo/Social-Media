@@ -44,7 +44,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -55,7 +55,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class AppUserService {
 
 	private final AppUserRepository appUserRepository;
-	private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
+	private final PasswordEncoder encoder;
 	private final JwtService jwtService;
 	private final AuthenticationManager authenticationManager;
 	private final FollowRepository followRepository;

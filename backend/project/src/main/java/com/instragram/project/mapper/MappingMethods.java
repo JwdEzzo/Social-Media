@@ -25,20 +25,22 @@ import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.PostRepository;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Component
 public class MappingMethods {
 
-	private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
+	private final PasswordEncoder encoder;
 
 	private final PostRepository postRepository;
 
 	private final CommentRepository commentRepository;
 
-	public MappingMethods(PostRepository postRepository, CommentRepository commentRepository) {
+	public MappingMethods(PasswordEncoder encoder, PostRepository postRepository,
+	      CommentRepository commentRepository) {
+		this.encoder = encoder;
 		this.postRepository = postRepository;
 		this.commentRepository = commentRepository;
 	}
