@@ -1,0 +1,80 @@
+package com.instragram.project.repository;
+
+import com.instragram.project.model.AppUser;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.containers.PostgreSQLContainer;
+
+/**
+ * Shared setup for repository tests: a real Postgres 17 in Docker, not H2. The queries worth
+ * testing are Postgres-specific (native {@code INSERT ... ON CONFLICT DO NOTHING}, a partial
+ * unique index), which H2 would fake or reject.
+ *
+ * <p>
+ * <b>Container.</b> Started once in a static block and never stopped by hand (Testcontainers'
+ * Ryuk removes it when the JVM exits). A JUnit {@code @Container} field would stop and restart it
+ * for every test class, and Spring's cached context would then point at a dead port.
+ * {@code @ServiceConnection} points the datasource at it, overriding the dev DB URL from
+ * {@code application.properties} / {@code .env}.
+ *
+ * <p>
+ * <b>Schema.</b> Matches dev/prod: Hibernate builds the tables from the entities
+ * ({@code create-drop}), then {@code schema-extras.sql} adds what Hibernate cannot express (the
+ * partial index from V2). {@code defer-datasource-initialization} makes the script run after
+ * Hibernate, so the table exists. {@link SchemaParityTest} checks the result.
+ *
+ * <p>
+ * <b>Transactions.</b> {@code @DataJpaTest} wraps each test in a transaction that rolls back, so
+ * tests don't see each other's rows. Sequences don't roll back: read ids from persisted entities,
+ * never assume a value.
+ *
+ * <p>
+ * <b>Arrange with {@link #em}, then {@code flush()} + {@code clear()} before acting.</b> Without
+ * the clear, a repository read can be answered from the persistence context, so a broken query
+ * still "finds" the entities the test just persisted. The same applies after a
+ * {@code @Modifying} query: those bypass the persistence context, so stale entities would hide
+ * the change.
+ *
+ * <p>
+ * <b>{@code @PrePersist} overwrites fixture values.</b> {@code AppUser} forces
+ * {@code accountStatus = PUBLIC}, {@code FollowRequest} forces {@code status = PENDING}, and most
+ * entities force {@code createdAt = now()}. To get a PRIVATE user, an ACCEPTED request or a fixed
+ * timestamp, persist first and set the field afterwards; the flush writes it as an UPDATE.
+ */
+@DataJpaTest(properties = { //
+      "spring.jpa.hibernate.ddl-auto=create-drop", //
+      "spring.jpa.defer-datasource-initialization=true", //
+      "spring.sql.init.mode=always", //
+      "spring.sql.init.schema-locations=classpath:schema-extras.sql" //
+})
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+public abstract class RepositoryTestBase {
+
+	@ServiceConnection
+	static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17");
+
+	static {
+		POSTGRES.start();
+	}
+
+	@Autowired
+	protected TestEntityManager em;
+
+	/** Persists a PUBLIC user. Email is derived from the username to satisfy its unique column. */
+	protected AppUser user(String username) {
+		AppUser u = new AppUser();
+		u.setUsername(username);
+		u.setEmail(username + "@test.local");
+		u.setPassword("x");
+		return em.persist(u);
+	}
+
+	/** Clears the persistence context after writing pending changes, so the next read hits SQL. */
+	protected void flushAndClear() {
+		em.flush();
+		em.clear();
+	}
+}
