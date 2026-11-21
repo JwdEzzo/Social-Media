@@ -5,13 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
+import com.instragram.project.dto.follow.response.FollowRequestResponse;
 import com.instragram.project.dto.security.request.SignUpRequest;
 import com.instragram.project.dto.user.request.SearchUserResponse;
 import com.instragram.project.dto.user.response.GetCurrentUserResponse;
 import com.instragram.project.dto.user.response.GetUserResponse;
 import com.instragram.project.dto.user.response.SignUpResponse;
 import com.instragram.project.enums.AccountStatus;
+import com.instragram.project.enums.FollowRequestStatus;
 import com.instragram.project.model.AppUser;
+import com.instragram.project.model.FollowRequest;
 import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.PostRepository;
 import java.time.LocalDateTime;
@@ -204,6 +207,40 @@ class MappingMethodsTest {
 
 		// Assert
 		assertEquals("http://localhost/api/instagram/users/id/1/profile-image/preview", url);
+	}
+
+	// A request card shows both people. Only bob has a picture, so a converter
+	// that built both URLs from the same user would put a URL on the wrong side.
+	@Test
+	void convertFollowRequestToResponse_copiesBothSidesAndStatus() {
+		// Arrange
+		bindRequest();
+		AppUser ali = new AppUser();
+		ali.setId(1L);
+		ali.setUsername("ali");
+		AppUser bob = new AppUser();
+		bob.setId(2L);
+		bob.setUsername("bob");
+		bob.setHasProfilePicture(true);
+		FollowRequest request = new FollowRequest();
+		request.setId(5L);
+		request.setRequester(ali);
+		request.setTarget(bob);
+		request.setStatus(FollowRequestStatus.PENDING);
+		request.setCreatedAt(CREATED);
+
+		// Act
+		FollowRequestResponse response = mappingMethods.convertFollowRequestToResponse(request);
+
+		// Assert
+		assertEquals(5L, response.getRequestId());
+		assertEquals("ali", response.getRequesterUsername());
+		assertNull(response.getRequesterProfilePictureUrl());
+		assertEquals("bob", response.getTargetUsername());
+		assertEquals("http://localhost/api/instagram/users/id/2/profile-image/preview",
+		      response.getTargetProfilePictureUrl());
+		assertEquals("PENDING", response.getStatus());
+		assertEquals(CREATED, response.getCreatedAt());
 	}
 
 	// The tests above only cover the no-picture case for the converters. This
