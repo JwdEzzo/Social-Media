@@ -3,6 +3,8 @@ package com.instragram.project.repository;
 import com.instragram.project.enums.AccountStatus;
 import com.instragram.project.enums.FollowRequestStatus;
 import com.instragram.project.model.AppUser;
+import com.instragram.project.model.Comment;
+import com.instragram.project.model.CommentReply;
 import com.instragram.project.model.Follow;
 import com.instragram.project.model.FollowRequest;
 import com.instragram.project.model.Post;
@@ -102,6 +104,24 @@ public abstract class RepositoryTestBase {
 		p.setAppUser(owner);
 		p.setDescription(description);
 		return em.persist(p);
+	}
+
+	/** Persists a comment by {@code author} on {@code post}. */
+	protected Comment comment(AppUser author, Post post) {
+		Comment c = new Comment();
+		c.setAppUser(author);
+		c.setPost(post);
+		c.setContent("comment"); // @NotBlank
+		return em.persist(c);
+	}
+
+	/** Persists a reply by {@code author} to {@code comment}. */
+	protected CommentReply reply(AppUser author, Comment comment) {
+		CommentReply r = new CommentReply();
+		r.setAppUser(author);
+		r.setComment(comment);
+		r.setContent("reply"); // @NotBlank
+		return em.persist(r);
 	}
 
 	/** Persists {@code user} liking {@code post}. */
