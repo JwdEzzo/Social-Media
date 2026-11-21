@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 import com.instragram.project.dto.comment.request.WriteCommentRequest;
 import com.instragram.project.dto.comment.response.GetCommentResponse;
 import com.instragram.project.dto.follow.response.FollowRequestResponse;
+import com.instragram.project.dto.notification.NotificationResponse;
 import com.instragram.project.dto.post.response.GetPostResponse;
 import com.instragram.project.dto.reply.request.WriteReplyRequest;
 import com.instragram.project.dto.reply.response.GetReplyResponse;
@@ -20,15 +22,18 @@ import com.instragram.project.dto.user.response.GetUserResponse;
 import com.instragram.project.dto.user.response.SignUpResponse;
 import com.instragram.project.enums.AccountStatus;
 import com.instragram.project.enums.FollowRequestStatus;
+import com.instragram.project.enums.NotificationType;
 import com.instragram.project.exception.NotFoundException;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Comment;
 import com.instragram.project.model.CommentReply;
 import com.instragram.project.model.FollowRequest;
+import com.instragram.project.model.Notification;
 import com.instragram.project.model.Post;
 import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.PostRepository;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Disabled;
@@ -417,5 +422,57 @@ class MappingMethodsTest {
 		assertEquals(CREATED, response.getCreatedAt());
 		assertEquals(1L, response.getAppUser().getId());
 		assertEquals("john", response.getAppUser().getUsername());
+	}
+
+	private static Notification notification(Long id, NotificationType type) {
+		Notification notification = new Notification();
+		notification.setId(id);
+		notification.setSender(john());
+		notification.setNotificationType(type);
+		notification.setEntityId(40L);
+		notification.setRead(true);
+		notification.setCreatedAt(CREATED);
+		return notification;
+	}
+
+	// The frontend switches on the type's name and links to entityId, and read
+	// is set to true (not the default) so a converter that drops it fails. The
+	// sender is nested so the bell can show who did it; the recipient is left
+	// out because it is always the caller.
+	@Test
+	void convertNotificationToNotificationResponse_copiesFieldsAndSender() {
+		// Arrange
+		Notification notification = notification(5L, NotificationType.COMMENT_LIKE);
+
+		// Act
+		NotificationResponse response = mappingMethods.convertNotificationToNotificationResponse(notification);
+
+		// Assert
+		assertEquals(5L, response.getId());
+		assertEquals("COMMENT_LIKE", response.getNotificationType());
+		assertEquals(40L, response.getEntityId());
+		assertTrue(response.isRead());
+		assertEquals(CREATED, response.getCreatedAt());
+		assertEquals(1L, response.getSender().getId());
+		assertEquals("john", response.getSender().getUsername());
+	}
+
+	// The repository returns newest first; the list converter must keep that
+	// order, or the bell's top 3 would shuffle.
+	@Test
+	void convertListNotificationToListNotificationResponse_keepsOrder() {
+		// Arrange
+		List<Notification> notifications = List.of(notification(6L, NotificationType.REPLY),
+		      notification(5L, NotificationType.FOLLOW));
+
+		// Act
+		List<NotificationResponse> responses = mappingMethods
+		                                                     .convertListNotificationToListNotificationResponse(
+		                                                           notifications);
+
+		// Assert
+		assertEquals(2, responses.size());
+		assertEquals(6L, responses.get(0).getId());
+		assertEquals(5L, responses.get(1).getId());
 	}
 }
