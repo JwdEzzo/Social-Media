@@ -11,6 +11,8 @@ import com.instragram.project.dto.comment.request.WriteCommentRequest;
 import com.instragram.project.dto.comment.response.GetCommentResponse;
 import com.instragram.project.dto.follow.response.FollowRequestResponse;
 import com.instragram.project.dto.post.response.GetPostResponse;
+import com.instragram.project.dto.reply.request.WriteReplyRequest;
+import com.instragram.project.dto.reply.response.GetReplyResponse;
 import com.instragram.project.dto.security.request.SignUpRequest;
 import com.instragram.project.dto.user.request.SearchUserResponse;
 import com.instragram.project.dto.user.response.GetCurrentUserResponse;
@@ -21,6 +23,7 @@ import com.instragram.project.enums.FollowRequestStatus;
 import com.instragram.project.exception.NotFoundException;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Comment;
+import com.instragram.project.model.CommentReply;
 import com.instragram.project.model.FollowRequest;
 import com.instragram.project.model.Post;
 import com.instragram.project.repository.CommentRepository;
@@ -351,6 +354,66 @@ class MappingMethodsTest {
 		// Assert
 		assertEquals(50L, response.getId());
 		assertEquals("nice", response.getContent());
+		assertEquals(CREATED, response.getCreatedAt());
+		assertEquals(1L, response.getAppUser().getId());
+		assertEquals("john", response.getAppUser().getUsername());
+	}
+
+	// The comment comes from the repository by the request's commentId and the
+	// author is the caller passed in. Catches attaching the reply to the wrong
+	// comment or to a client-chosen user.
+	@Test
+	void convertWriteReplyRequestToCommentReplyEntity_setsContentAuthorAndComment() {
+		// Arrange
+		AppUser john = john();
+		Comment comment = new Comment();
+		comment.setId(50L);
+		when(commentRepository.findById(50L)).thenReturn(Optional.of(comment));
+
+		// Act
+		CommentReply reply = mappingMethods.convertWriteReplyRequestToCommentReplyEntity(john,
+		      new WriteReplyRequest("thanks", 50L));
+
+		// Assert
+		assertEquals("thanks", reply.getContent());
+		assertSame(john, reply.getAppUser());
+		assertSame(comment, reply.getComment());
+	}
+
+	// A reply to a deleted comment must be a 404, not a reply with a null
+	// comment that only fails later at the database's NOT NULL.
+	@Test
+	void convertWriteReplyRequestToCommentReplyEntity_throwsNotFound_whenCommentMissing() {
+		// Arrange
+		when(commentRepository.findById(99L)).thenReturn(Optional.empty());
+		WriteReplyRequest request = new WriteReplyRequest("thanks", 99L);
+		AppUser john = john();
+
+		// Act
+		NotFoundException e = assertThrows(NotFoundException.class,
+		      () -> mappingMethods.convertWriteReplyRequestToCommentReplyEntity(john, request));
+
+		// Assert
+		assertEquals("Comment with id 99 was not found.", e.getMessage());
+	}
+
+	// Replies render with their author's name and profile link, so the nested
+	// user needs both id and username, not just the reply fields.
+	@Test
+	void convertCommentReplyEntityToGetCommentReplyResponse_copiesFieldsAndAuthor() {
+		// Arrange
+		CommentReply reply = new CommentReply();
+		reply.setId(70L);
+		reply.setContent("thanks");
+		reply.setCreatedAt(CREATED);
+		reply.setAppUser(john());
+
+		// Act
+		GetReplyResponse response = mappingMethods.convertCommentReplyEntityToGetCommentReplyResponse(reply);
+
+		// Assert
+		assertEquals(70L, response.getId());
+		assertEquals("thanks", response.getContent());
 		assertEquals(CREATED, response.getCreatedAt());
 		assertEquals(1L, response.getAppUser().getId());
 		assertEquals("john", response.getAppUser().getUsername());
