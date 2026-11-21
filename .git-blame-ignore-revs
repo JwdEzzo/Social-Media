@@ -1,0 +1,6 @@
+# Formatting-only commits that git blame should skip.
+# Local setup (once per clone): git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub reads this file automatically.
+
+# style: apply shared Eclipse formatter profile to the backend
+261aee55a7f86103ab9234462848041415fba23b
