@@ -7,8 +7,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Smoke test for the test schema itself: every unique rule a native {@code ON CONFLICT} relies
@@ -21,9 +19,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * an index on {@code (b, a)} too; the order is irrelevant to the inference.
  */
 class SchemaParityTest extends RepositoryTestBase {
-
-	@Autowired
-	private JdbcTemplate jdbc;
 
 	private record UniqueIndex(String name, String columns, boolean partial, String definition) {
 	}

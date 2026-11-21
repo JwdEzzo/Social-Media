@@ -1,11 +1,13 @@
 package com.instragram.project.repository;
 
 import com.instragram.project.model.AppUser;
+import com.instragram.project.model.Follow;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
@@ -63,6 +65,10 @@ public abstract class RepositoryTestBase {
 	@Autowired
 	protected TestEntityManager em;
 
+	/** For reading columns no entity getter exposes cheaply, and for rows with forced ids. */
+	@Autowired
+	protected JdbcTemplate jdbc;
+
 	/**
 	 * Persists a PUBLIC user. The username must be 8+ characters: Bean Validation runs on persist and
 	 * AppUser has @Size(min = 8). Email is derived from it to satisfy the unique column.
@@ -73,6 +79,14 @@ public abstract class RepositoryTestBase {
 		u.setEmail(username + "@test.local");
 		u.setPassword("password");
 		return em.persist(u);
+	}
+
+	/** Persists {@code follower} following {@code following}. */
+	protected Follow follow(AppUser follower, AppUser following) {
+		Follow f = new Follow();
+		f.setFollower(follower);
+		f.setFollowing(following);
+		return em.persist(f);
 	}
 
 	/** Clears the persistence context after writing pending changes, so the next read hits SQL. */
