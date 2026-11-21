@@ -15,6 +15,7 @@ import com.instragram.project.dto.notification.NotificationResponse;
 import com.instragram.project.dto.post.response.GetPostResponse;
 import com.instragram.project.dto.reply.request.WriteReplyRequest;
 import com.instragram.project.dto.reply.response.GetReplyResponse;
+import com.instragram.project.dto.search.response.GetSearchResponse;
 import com.instragram.project.dto.security.request.SignUpRequest;
 import com.instragram.project.dto.user.request.SearchUserResponse;
 import com.instragram.project.dto.user.response.GetCurrentUserResponse;
@@ -30,6 +31,7 @@ import com.instragram.project.model.CommentReply;
 import com.instragram.project.model.FollowRequest;
 import com.instragram.project.model.Notification;
 import com.instragram.project.model.Post;
+import com.instragram.project.model.RecentSearch;
 import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.PostRepository;
 import java.time.LocalDateTime;
@@ -474,5 +476,25 @@ class MappingMethodsTest {
 		assertEquals(2, responses.size());
 		assertEquals(6L, responses.get(0).getId());
 		assertEquals(5L, responses.get(1).getId());
+	}
+
+	// The id is what the recents list's delete button sends back, and
+	// createdAt orders the list; the owning user is left out.
+	@Test
+	void mapRecentSearchToGetSearchResponse_copiesFields() {
+		// Arrange
+		RecentSearch search = new RecentSearch();
+		search.setId(9L);
+		search.setSearchTerm("cats");
+		search.setCreatedAt(CREATED);
+		search.setAppUser(john());
+
+		// Act
+		GetSearchResponse response = mappingMethods.mapRecentSearchToGetSearchResponse(search);
+
+		// Assert
+		assertEquals(9L, response.getId());
+		assertEquals("cats", response.getSearchTerm());
+		assertEquals(CREATED, response.getCreatedAt());
 	}
 }
