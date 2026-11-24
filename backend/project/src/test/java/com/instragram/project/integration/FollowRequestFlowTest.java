@@ -2,6 +2,7 @@ package com.instragram.project.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -245,6 +246,45 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 		                                                                                                                 "PENDING");
 		assertThat(count("SELECT count(*) FROM follows")).isZero();
 		assertThat(notifications(alice, carol, "FOLLOW_REQUEST_SENT")).isEqualTo(1);
+	}
+
+	/**
+	 * alice has two pending requests (carol, dave) and switches to public: the response says
+	 * PUBLIC, both now follow her and see her post, both requests are ACCEPTED, each requester has a
+	 * {@code FOLLOW_REQUEST_ACCEPTED}, and alice's two "requested to follow you" notifications are
+	 * gone. Catches an auto-accept that stops after the first request, that flips the status
+	 * without inserting the follows, or that leaves stale request notifications in alice's bell.
+	 *
+	 * <p>
+	 * <b>Why the whole stack.</b> {@code FollowServiceTest} checks the loop against mocks.
+	 * Here one {@code toggleAccountStatus} transaction loads the pending list, then for each request
+	 * runs a native {@code insertIfAbsent}, saves the request and swaps notifications, all without
+	 * {@code clearAutomatically}. The stale-context audit found no read after those writes in the
+	 * method (the returned status is the in-memory one it just set); this test pins that every write
+	 * in the loop really commits, read fresh by the following requests.
+	 */
+	@Test
+	void goingPublic_acceptsEveryPendingRequest_inOneTransaction() throws Exception {
+		Post post = givenPost(alice, "followers only");
+		follow(carol, "alice001").andExpect(status().isNoContent());
+		follow(dave, "alice001").andExpect(status().isNoContent());
+
+		// step: alice goes public
+		mvc.perform(patch(API + "/users/toggle-account-status").header(HttpHeaders.AUTHORIZATION, bearer(alice)))
+		   .andExpect(status().isOk())
+		   .andExpect(content().string("\"PUBLIC\""));
+
+		// step: both requesters follow and see the post
+		for (AppUser requester : new AppUser[]{carol, dave}) {
+			mvc.perform(getAs(requester, API + "/follows/already-follows/alice001")).andExpect(content().string("true"));
+			mvc.perform(getAs(requester, API + "/posts/get-by-id/" + post.getId())).andExpect(status().isOk());
+			assertThat(notifications(requester, alice, "FOLLOW_REQUEST_ACCEPTED")).isEqualTo(1);
+		}
+		mvc.perform(getAs(alice, API + "/follows/user/alice001/follower-count")).andExpect(content().string("2"));
+		mvc.perform(getAs(alice, API + "/follow-requests/incoming/count")).andExpect(content().string("0"));
+
+		assertThat(count("SELECT count(*) FROM follow_requests WHERE status = 'ACCEPTED'")).isEqualTo(2);
+		assertThat(count("SELECT count(*) FROM notification WHERE notification_type = 'FOLLOW_REQUEST_SENT'")).isZero();
 	}
 
 	private ResultActions follow(AppUser follower, String target) throws Exception {
