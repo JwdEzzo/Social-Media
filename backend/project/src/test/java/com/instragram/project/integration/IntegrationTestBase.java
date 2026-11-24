@@ -2,7 +2,29 @@ package com.instragram.project.integration;
 
 import com.instragram.project.enums.AccountStatus;
 import com.instragram.project.model.AppUser;
+import com.instragram.project.model.Comment;
+import com.instragram.project.model.CommentLike;
+import com.instragram.project.model.CommentReply;
+import com.instragram.project.model.CommentReplyLike;
+import com.instragram.project.model.Follow;
+import com.instragram.project.model.FollowRequest;
+import com.instragram.project.model.Post;
+import com.instragram.project.model.PostImage;
+import com.instragram.project.model.PostLike;
+import com.instragram.project.model.PostSave;
+import com.instragram.project.model.ProfilePicture;
 import com.instragram.project.repository.AppUserRepository;
+import com.instragram.project.repository.CommentLikeRepository;
+import com.instragram.project.repository.CommentReplyLikeRepository;
+import com.instragram.project.repository.CommentReplyRepository;
+import com.instragram.project.repository.CommentRepository;
+import com.instragram.project.repository.FollowRepository;
+import com.instragram.project.repository.FollowRequestRepository;
+import com.instragram.project.repository.PostImageRepository;
+import com.instragram.project.repository.PostLikeRepository;
+import com.instragram.project.repository.PostRepository;
+import com.instragram.project.repository.PostSaveRepository;
+import com.instragram.project.repository.ProfilePictureRepository;
 import com.instragram.project.security.jwt.JwtService;
 import com.instragram.project.support.SharedPostgres;
 import java.util.List;
@@ -12,11 +34,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -70,6 +95,13 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * <li>tests that are <i>about</i> sign-up or login go over HTTP from their own address,
  * {@code .with(fromIp(nextIp()))}, so no two tests share a throttle bucket.</li>
  * </ul>
+ *
+ * <p>
+ * <b>Content fixtures</b> ({@link #givenPost}, {@link #givenComment}, {@link #givenFollow}, ...)
+ * save rows straight through the repositories, with no visibility or ownership checks and no
+ * notifications. They set up the state a flow starts from; the flow itself then acts over HTTP.
+ * A fixture like on a private post is fine as an arrangement ("liked while the account was
+ * public").
  */
 @SpringBootTest(properties = { //
       // base64 of 32 fixed bytes; test-only, signs nothing outside this JVM
@@ -116,6 +148,39 @@ public abstract class IntegrationTestBase {
 	@Autowired
 	private PasswordEncoder passwordEncoder;
 
+	@Autowired
+	private PostRepository postRepository;
+
+	@Autowired
+	private PostImageRepository postImageRepository;
+
+	@Autowired
+	private ProfilePictureRepository profilePictureRepository;
+
+	@Autowired
+	private CommentRepository commentRepository;
+
+	@Autowired
+	private CommentReplyRepository commentReplyRepository;
+
+	@Autowired
+	private FollowRepository followRepository;
+
+	@Autowired
+	private FollowRequestRepository followRequestRepository;
+
+	@Autowired
+	private PostLikeRepository postLikeRepository;
+
+	@Autowired
+	private PostSaveRepository postSaveRepository;
+
+	@Autowired
+	private CommentLikeRepository commentLikeRepository;
+
+	@Autowired
+	private CommentReplyLikeRepository commentReplyLikeRepository;
+
 	@BeforeEach
 	void truncateAllTables() {
 		List<String> tables = jdbc.queryForList("""
@@ -156,12 +221,114 @@ public abstract class IntegrationTestBase {
 		return appUserRepository.save(user);
 	}
 
+	/** Saves a post by {@code owner}, without an image. */
+	protected Post givenPost(AppUser owner, String description) {
+		Post post = new Post();
+		post.setAppUser(owner);
+		post.setDescription(description);
+		return postRepository.save(post);
+	}
+
+	/** Stores {@code bytes} as {@code post}'s image. */
+	protected PostImage givenPostImage(Post post, byte[] bytes, String contentType) {
+		PostImage image = new PostImage();
+		image.setPost(post);
+		image.setImageData(bytes);
+		image.setImageName("image");
+		image.setImageType(contentType);
+		image.setImageSize((long) bytes.length);
+		return postImageRepository.save(image);
+	}
+
+	/** Stores {@code bytes} as {@code user}'s profile picture. */
+	protected ProfilePicture givenProfilePicture(AppUser user, byte[] bytes, String contentType) {
+		ProfilePicture picture = new ProfilePicture();
+		picture.setAppUser(user);
+		picture.setImageData(bytes);
+		picture.setImageName("avatar");
+		picture.setImageType(contentType);
+		picture.setImageSize((long) bytes.length);
+		return profilePictureRepository.save(picture);
+	}
+
+	/** Saves a comment by {@code author} on {@code post}. */
+	protected Comment givenComment(AppUser author, Post post, String content) {
+		Comment comment = new Comment();
+		comment.setAppUser(author);
+		comment.setPost(post);
+		comment.setContent(content);
+		return commentRepository.save(comment);
+	}
+
+	/** Saves a reply by {@code author} to {@code comment}. */
+	protected CommentReply givenReply(AppUser author, Comment comment, String content) {
+		CommentReply reply = new CommentReply();
+		reply.setAppUser(author);
+		reply.setComment(comment);
+		reply.setContent(content);
+		return commentReplyRepository.save(reply);
+	}
+
+	/** Saves {@code follower} following {@code following}. */
+	protected Follow givenFollow(AppUser follower, AppUser following) {
+		Follow follow = new Follow();
+		follow.setFollower(follower);
+		follow.setFollowing(following);
+		return followRepository.save(follow);
+	}
+
+	/** Saves a PENDING follow request ({@code @PrePersist} forces PENDING). */
+	protected FollowRequest givenPendingRequest(AppUser requester, AppUser target) {
+		FollowRequest request = new FollowRequest();
+		request.setRequester(requester);
+		request.setTarget(target);
+		return followRequestRepository.save(request);
+	}
+
+	/** Saves {@code user} liking {@code post}. */
+	protected PostLike givenPostLike(AppUser user, Post post) {
+		PostLike like = new PostLike();
+		like.setAppUser(user);
+		like.setPost(post);
+		return postLikeRepository.save(like);
+	}
+
+	/** Saves {@code user} saving {@code post}. */
+	protected PostSave givenPostSave(AppUser user, Post post) {
+		PostSave save = new PostSave();
+		save.setAppUser(user);
+		save.setPost(post);
+		return postSaveRepository.save(save);
+	}
+
+	/** Saves {@code user} liking {@code comment}. */
+	protected CommentLike givenCommentLike(AppUser user, Comment comment) {
+		CommentLike like = new CommentLike();
+		like.setAppUser(user);
+		like.setComment(comment);
+		return commentLikeRepository.save(like);
+	}
+
+	/** Saves {@code user} liking {@code reply}. */
+	protected CommentReplyLike givenReplyLike(AppUser user, CommentReply reply) {
+		CommentReplyLike like = new CommentReplyLike();
+		like.setAppUser(user);
+		like.setCommentReply(reply);
+		return commentReplyLikeRepository.save(like);
+	}
+
 	/**
 	 * The {@code Authorization} header value for {@code user}. Signed with the user's current token
 	 * version, so it is valid until the version is bumped (credentials change) or the account goes.
 	 */
 	protected String bearer(AppUser user) {
 		return "Bearer " + jwtService.generateToken(user);
+	}
+
+	/** A GET to {@code url} as {@code user}, or anonymous (no header) when {@code user} is null. */
+	protected MockHttpServletRequestBuilder getAs(AppUser user, String url) {
+		MockHttpServletRequestBuilder request = MockMvcRequestBuilders.get(url);
+		return user == null ? request : request.header(HttpHeaders.AUTHORIZATION, bearer(user));
 	}
 
 	/** A remote address no other request in this JVM has used, for a fresh throttle bucket. */
