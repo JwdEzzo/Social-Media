@@ -10,12 +10,14 @@ import com.instragram.project.model.FollowRequest;
 import com.instragram.project.model.Post;
 import com.instragram.project.model.PostLike;
 import com.instragram.project.model.PostSave;
+import com.instragram.project.support.SharedPostgres;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
@@ -24,17 +26,18 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * unique index), which H2 would fake or reject.
  *
  * <p>
- * <b>Container.</b> Started once in a static block and never stopped by hand (Testcontainers'
- * Ryuk removes it when the JVM exits). A JUnit {@code @Container} field would stop and restart it
- * for every test class, and Spring's cached context would then point at a dead port.
- * {@code @ServiceConnection} points the datasource at it, overriding the dev DB URL from
- * {@code application.properties} / {@code .env}.
+ * <b>Container.</b> {@link SharedPostgres} holds the one container for the whole JVM, shared with
+ * the integration tests; its Javadoc explains why it is a static singleton and not a JUnit
+ * {@code @Container} field, and why each base refers to it from its own
+ * {@code @ServiceConnection} field. That field points the datasource at it, overriding the dev DB
+ * URL from {@code application.properties} / {@code .env}.
  *
  * <p>
  * <b>Schema.</b> Matches dev/prod: Hibernate builds the tables from the entities
  * ({@code create-drop}), then {@code schema-extras.sql} adds what Hibernate cannot express (the
- * partial index from V2). {@code defer-datasource-initialization} makes the script run after
- * Hibernate, so the table exists. {@link SchemaParityTest} checks the result.
+ * partial index from V2). The properties live in {@code schema-test.properties}, shared with
+ * {@code IntegrationTestBase} so both contexts build the same schema. {@link SchemaParityTest}
+ * checks the result.
  *
  * <p>
  * <b>Transactions.</b> {@code @DataJpaTest} wraps each test in a transaction that rolls back, so
@@ -54,21 +57,14 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * entities force {@code createdAt = now()}. To get a PRIVATE user, an ACCEPTED request or a fixed
  * timestamp, persist first and set the field afterwards; the flush writes it as an UPDATE.
  */
-@DataJpaTest(properties = { //
-      "spring.jpa.hibernate.ddl-auto=create-drop", //
-      "spring.jpa.defer-datasource-initialization=true", //
-      "spring.sql.init.mode=always", //
-      "spring.sql.init.schema-locations=classpath:schema-extras.sql" //
-})
+@DataJpaTest
+@TestPropertySource(locations = "classpath:schema-test.properties")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 public abstract class RepositoryTestBase {
 
+	/** The JVM-wide container; see {@link SharedPostgres} for why it is wired this way. */
 	@ServiceConnection
-	static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17");
-
-	static {
-		POSTGRES.start();
-	}
+	static final PostgreSQLContainer<?> POSTGRES = SharedPostgres.POSTGRES;
 
 	@Autowired
 	protected TestEntityManager em;
