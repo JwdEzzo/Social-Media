@@ -325,6 +325,21 @@ public abstract class IntegrationTestBase {
 		return "Bearer " + jwtService.generateToken(user);
 	}
 
+	/** {@code SELECT count(*)} style query through {@link #jdbc}, for row checks after a flow. */
+	protected long count(String sql, Object... args) {
+		return jdbc.queryForObject(sql, Long.class, args);
+	}
+
+	/**
+	 * Notification rows from {@code sender} to {@code recipient} of {@code type} (a
+	 * {@code NotificationType} name; the column holds the enum name).
+	 */
+	protected long notifications(AppUser recipient, AppUser sender, String type) {
+		return count(
+		      "SELECT count(*) FROM notification WHERE recipient_id = ? AND sender_id = ? AND notification_type = ?",
+		      recipient.getId(), sender.getId(), type);
+	}
+
 	/** A GET to {@code url} as {@code user}, or anonymous (no header) when {@code user} is null. */
 	protected MockHttpServletRequestBuilder getAs(AppUser user, String url) {
 		MockHttpServletRequestBuilder request = MockMvcRequestBuilders.get(url);
