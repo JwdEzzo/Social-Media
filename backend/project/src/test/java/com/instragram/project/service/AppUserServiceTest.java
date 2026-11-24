@@ -300,7 +300,7 @@ public class AppUserServiceTest {
 		AppUser owner = user(1L, "owner");
 		when(appUserRepository.findById(1L)).thenReturn(Optional.of(owner));
 		doThrow(new ForbiddenException("This account is private.")).when(followService)
-		                                                           .requireCanView("stranger", owner);
+		      .requireCanView("stranger", owner);
 
 		// Act + Assert
 		assertThrows(ForbiddenException.class, () -> appUserService.getAllFollowers(1L, "stranger", pageable));
@@ -346,7 +346,7 @@ public class AppUserServiceTest {
 		AppUser owner = user(1L, "owner");
 		when(appUserRepository.findById(1L)).thenReturn(Optional.of(owner));
 		doThrow(new ForbiddenException("This account is private.")).when(followService)
-		                                                           .requireCanView("stranger", owner);
+		      .requireCanView("stranger", owner);
 
 		// Act + Assert
 		assertThrows(ForbiddenException.class, () -> appUserService.getAllFollowings(1L, "stranger", pageable));
@@ -399,7 +399,7 @@ public class AppUserServiceTest {
 		post.setAppUser(author);
 		when(postRepository.findById(10L)).thenReturn(Optional.of(post));
 		doThrow(new ForbiddenException("This account is private.")).when(followService)
-		                                                           .requireCanView("stranger", author);
+		      .requireCanView("stranger", author);
 
 		// Act + Assert
 		assertThrows(ForbiddenException.class, () -> appUserService.getUsersWhoLikedPost(10L, "stranger", pageable));
@@ -910,7 +910,7 @@ public class AppUserServiceTest {
 	void toggleAccountStatus_returnsPublicAndAcceptsPendingRequests_whenUserIsPrivate() {
 		// Arrange
 		AppUser ali = new AppUser();
-		ali.setUsername("ali");
+		// ali.setUsername("ali"); // Not needed
 		ali.setAccountStatus(AccountStatus.PRIVATE);
 		when(appUserRepository.findByUsername("ali")).thenReturn(Optional.of(ali));
 

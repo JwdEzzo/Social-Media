@@ -40,7 +40,8 @@ public class CommentService {
 		followService.requireCanView(username, comment.getPost().getAppUser());
 		Comment savedComment = commentRepository.save(comment);
 
-		notificationService.createNotification(comment.getPost().getAppUser(), // recipient - the post owner
+		notificationService.createNotification(
+		      comment.getPost().getAppUser(), // recipient - the post owner
 		      appUser, // sender - the person commenting
 		      NotificationType.COMMENT, savedComment.getId() // entityId - this comment, so deleting it removes only its notification
 		);
@@ -71,19 +72,14 @@ public class CommentService {
 	@Transactional
 	public void deleteCommentByPostOrCommentOwner(Long commentId, String username) {
 		AppUser appUser = getUserOrThrow(username);
-
 		Comment comment = getCommentOrThrow(commentId);
-		boolean isCommentOwner = comment.getAppUser().getId().equals(appUser.getId());
-		boolean isPostOwner = comment.getPost().getAppUser().getId().equals(appUser.getId());
 
-		if (!isCommentOwner && !isPostOwner) {
+		if (!canDeleteComment(appUser, comment)) {
 			throw new ForbiddenException("You do not have permission to delete this comment.");
 		}
-
 		// Its own COMMENT notification, likes on it, replies to it and likes on those
 		// replies
 		notificationService.deleteAllForComment(commentId);
-
 		commentRepository.deleteById(commentId);
 	}
 
@@ -95,17 +91,23 @@ public class CommentService {
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		      .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	private Post getPostOrThrow(Long id) {
 		return postRepository.findById(id)
-		                     .orElseThrow(() -> new NotFoundException("Post with id " + id + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("Post with id " + id + " was not found."));
 	}
 
 	private Comment getCommentOrThrow(Long id) {
 		return commentRepository.findById(id)
-		                        .orElseThrow(() -> new NotFoundException("Comment with id " + id + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("Comment with id " + id + " was not found."));
+	}
+
+	private boolean canDeleteComment(AppUser appUser, Comment comment) {
+		boolean isCommentOwner = comment.getAppUser().getId().equals(appUser.getId());
+		boolean isPostOwner = comment.getPost().getAppUser().getId().equals(appUser.getId());
+		return isCommentOwner || isPostOwner;
 	}
 
 }
