@@ -1,6 +1,7 @@
 package com.instragram.project.integration;
 
 import com.instragram.project.enums.AccountStatus;
+import com.instragram.project.enums.NotificationType;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Comment;
 import com.instragram.project.model.CommentLike;
@@ -8,6 +9,7 @@ import com.instragram.project.model.CommentReply;
 import com.instragram.project.model.CommentReplyLike;
 import com.instragram.project.model.Follow;
 import com.instragram.project.model.FollowRequest;
+import com.instragram.project.model.Notification;
 import com.instragram.project.model.Post;
 import com.instragram.project.model.PostImage;
 import com.instragram.project.model.PostLike;
@@ -20,6 +22,7 @@ import com.instragram.project.repository.CommentReplyRepository;
 import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.FollowRepository;
 import com.instragram.project.repository.FollowRequestRepository;
+import com.instragram.project.repository.NotificationRepository;
 import com.instragram.project.repository.PostImageRepository;
 import com.instragram.project.repository.PostLikeRepository;
 import com.instragram.project.repository.PostRepository;
@@ -181,6 +184,9 @@ public abstract class IntegrationTestBase {
 	@Autowired
 	private CommentReplyLikeRepository commentReplyLikeRepository;
 
+	@Autowired
+	private NotificationRepository notificationRepository;
+
 	@BeforeEach
 	void truncateAllTables() {
 		List<String> tables = jdbc.queryForList("""
@@ -315,6 +321,26 @@ public abstract class IntegrationTestBase {
 		like.setAppUser(user);
 		like.setCommentReply(reply);
 		return commentReplyLikeRepository.save(like);
+	}
+
+	/**
+	 * Saves a notification as the services would create it ({@code entityId} is the post, comment
+	 * or reply id for those types, null for follow types).
+	 */
+	protected Notification givenNotification(AppUser recipient, AppUser sender, NotificationType type, Long entityId) {
+		Notification notification = new Notification();
+		notification.setRecipient(recipient);
+		notification.setSender(sender);
+		notification.setNotificationType(type);
+		notification.setEntityId(entityId);
+		return notificationRepository.save(notification);
+	}
+
+	/** Saves a recent search by {@code user} (in a transaction; see the class Javadoc). */
+	protected void givenRecentSearch(AppUser user, String term) {
+		tx.executeWithoutResult(status -> jdbc.update(
+		      "INSERT INTO recent_searches (app_user_id, search_term, created_at) VALUES (?, ?, now())", user.getId(),
+		      term));
 	}
 
 	/**
