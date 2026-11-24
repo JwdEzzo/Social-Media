@@ -104,8 +104,8 @@ class CommentControllerTest extends WebLayerTestBase {
 		mockMvc.perform(post(BASE + "/create-comment").contentType(MediaType.APPLICATION_JSON).content("""
 		      {"content": "  ", "postId": 5}
 		      """).with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.content[0]").value("Content is required"));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.content[0]").value("Content is required"));
 
 		verifyNoInteractions(commentService);
 	}
@@ -135,8 +135,8 @@ class CommentControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/post/5/comment-count").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(3));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(3));
 		verify(commentService).getCommentCount(5L, "alice001");
 	}
 
@@ -155,8 +155,8 @@ class CommentControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/post/99/comment-count"))
-		       .andExpect(status().isNotFound())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isNotFound())
+		      .andExpect(content().string(""));
 
 		verifyNoInteractions(commentService);
 	}
@@ -183,16 +183,16 @@ class CommentControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/post/5"))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].id").value(7))
-		       .andExpect(jsonPath("$.content[0].content").value("Nice shot"))
-		       .andExpect(jsonPath("$.content[0].createdAt").value("2026-03-04T05:06:00"))
-		       .andExpect(jsonPath("$.content[0].appUser.username").value("bobby123"))
-		       .andExpect(jsonPath("$.content[0].appUser.password").doesNotExist())
-		       .andExpect(jsonPath("$.content[0].appUser.email").doesNotExist())
-		       .andExpect(jsonPath("$.content[0].appUser.tokenVersion").doesNotExist())
-		       .andExpect(jsonPath("$.content[0].post").doesNotExist())
-		       .andExpect(jsonPath("$.page.totalElements").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].id").value(7))
+		      .andExpect(jsonPath("$.content[0].content").value("Nice shot"))
+		      .andExpect(jsonPath("$.content[0].createdAt").value("2026-03-04T05:06:00"))
+		      .andExpect(jsonPath("$.content[0].appUser.username").value("bobby123"))
+		      .andExpect(jsonPath("$.content[0].appUser.password").doesNotExist())
+		      .andExpect(jsonPath("$.content[0].appUser.email").doesNotExist())
+		      .andExpect(jsonPath("$.content[0].appUser.tokenVersion").doesNotExist())
+		      .andExpect(jsonPath("$.content[0].post").doesNotExist())
+		      .andExpect(jsonPath("$.page.totalElements").value(1));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -209,10 +209,10 @@ class CommentControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/post/5").param("page", "2")
-		                                     .param("size", "20")
-		                                     .param("sort", "createdAt,asc")
-		                                     .with(user("alice001")))
-		       .andExpect(status().isOk());
+		      .param("size", "20")
+		      .param("sort", "createdAt,asc")
+		      .with(user("alice001")))
+		      .andExpect(status().isOk());
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -273,10 +273,10 @@ class CommentControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(put(BASE + "/edit-comment/7").contentType(MediaType.APPLICATION_JSON)
-		                                             .content(body)
-		                                             .with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.content[0]").value("Comment must be at most 255 characters"));
+		      .content(body)
+		      .with(user("alice001")))
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.content[0]").value("Comment must be at most 255 characters"));
 
 		verifyNoInteractions(commentService);
 	}
@@ -299,13 +299,12 @@ class CommentControllerTest extends WebLayerTestBase {
 	void deleteComment_returns403_whenServiceThrowsForbidden() throws Exception {
 		// Arrange
 		doThrow(new ForbiddenException("You cannot delete this comment.")).when(commentService)
-		                                                                  .deleteCommentByPostOrCommentOwner(7L,
-		                                                                        "mallory9");
+		      .deleteCommentByPostOrCommentOwner(7L, "mallory9");
 
 		// Act + Assert
 		mockMvc.perform(delete(BASE + "/delete-comment/7").with(user("mallory9")))
-		       .andExpect(status().isForbidden())
-		       .andExpect(jsonPath("$.success").value(false))
-		       .andExpect(jsonPath("$.message").value("You cannot delete this comment."));
+		      .andExpect(status().isForbidden())
+		      .andExpect(jsonPath("$.success").value(false))
+		      .andExpect(jsonPath("$.message").value("You cannot delete this comment."));
 	}
 }

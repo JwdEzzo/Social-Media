@@ -188,8 +188,7 @@ class CommentReplyServiceTest {
 		WriteReplyRequest request = new WriteReplyRequest("thanks", 99L);
 		when(appUserRepository.findByUsername("dan")).thenReturn(Optional.of(dan));
 		when(mappingMethods.convertWriteReplyRequestToCommentReplyEntity(dan, request))
-		                                                                               .thenThrow(new NotFoundException(
-		                                                                                     "Comment with id 99 was not found."));
+		      .thenThrow(new NotFoundException("Comment with id 99 was not found."));
 
 		// Act
 		assertThrows(NotFoundException.class, () -> commentReplyService.createCommentReply(request, "dan"));
@@ -234,9 +233,8 @@ class CommentReplyServiceTest {
 		Pageable firstOfFive = PageRequest.of(0, 1);
 		GetReplyResponse response = new GetReplyResponse();
 		when(commentRepository.findById(50L)).thenReturn(Optional.of(bobsComment));
-		when(commentReplyRepository.findByCommentId(50L, firstOfFive))
-		                                                              .thenReturn(new PageImpl<>(List.of(carasReply),
-		                                                                    firstOfFive, 5));
+		when(commentReplyRepository.findByCommentId(50L, firstOfFive)).thenReturn(
+		      new PageImpl<>(List.of(carasReply), firstOfFive, 5));
 		when(mappingMethods.convertCommentReplyEntityToGetCommentReplyResponse(carasReply)).thenReturn(response);
 
 		// Act

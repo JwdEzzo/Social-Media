@@ -119,8 +119,8 @@ class PrivacyFlowTest extends IntegrationTestBase {
 
 		// step: alice's profile grid
 		mvc.perform(getAs(user, API + "/posts/user/alice001"))
-		   .andExpect(status().isOk())
-		   .andExpect(jsonPath("$.content.length()").value(viewer.seesAlice ? 1 : 0));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content.length()").value(viewer.seesAlice ? 1 : 0));
 
 		// step: the post by id
 		ResultActions byId = mvc.perform(getAs(user, API + "/posts/get-by-id/" + postId));
@@ -133,9 +133,9 @@ class PrivacyFlowTest extends IntegrationTestBase {
 		// step: the main feed and the search both still carry carol's public post
 		for (String url : List.of(API + "/posts", API + "/searches/search-posts/containing?q=lake")) {
 			mvc.perform(getAs(user, url))
-			   .andExpect(status().isOk())
-			   .andExpect(jsonPath("$.content[*].id").value(hasItem(carolsPost.getId().intValue())))
-			   .andExpect(jsonPath("$.content[*].id").value(viewer.seesAlice ? hasItem(postId) : not(hasItem(postId))));
+			      .andExpect(status().isOk())
+			      .andExpect(jsonPath("$.content[*].id").value(hasItem(carolsPost.getId().intValue())))
+			      .andExpect(jsonPath("$.content[*].id").value(viewer.seesAlice ? hasItem(postId) : not(hasItem(postId))));
 		}
 	}
 
@@ -160,8 +160,8 @@ class PrivacyFlowTest extends IntegrationTestBase {
 		for (String url : List.of(API + "/posts/excluded", API + "/posts/my-followers",
 		      API + "/posts/private-account/alice001")) {
 			mvc.perform(getAs(user, url))
-			   .andExpect(status().isOk())
-			   .andExpect(jsonPath("$.content[*].id").value(viewer.seesAlice ? hasItem(postId) : not(hasItem(postId))));
+			      .andExpect(status().isOk())
+			      .andExpect(jsonPath("$.content[*].id").value(viewer.seesAlice ? hasItem(postId) : not(hasItem(postId))));
 		}
 	}
 
@@ -235,9 +235,9 @@ class PrivacyFlowTest extends IntegrationTestBase {
 			ResultActions people = mvc.perform(getAs(user, url));
 			switch (viewer) {
 				case OWNER, FOLLOWER -> people.andExpect(status().isOk())
-				                              .andExpect(jsonPath("$.content[*].username").value(hasItem("bob00001")));
+				      .andExpect(jsonPath("$.content[*].username").value(hasItem("bob00001")));
 				case STRANGER, PENDING -> people.andExpect(status().isForbidden())
-				                                .andExpect(jsonPath("$.message").value(PRIVATE));
+				      .andExpect(jsonPath("$.message").value(PRIVATE));
 				case ANONYMOUS -> people.andExpect(status().isUnauthorized());
 			}
 		}
@@ -254,14 +254,14 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	void profileHeaderCounts_arePublic_evenForPrivateAccount() throws Exception {
 		for (AppUser user : new AppUser[]{carol, null}) {
 			mvc.perform(getAs(user, API + "/posts/user/alice001/count"))
-			   .andExpect(status().isOk())
-			   .andExpect(content().string("1"));
+			      .andExpect(status().isOk())
+			      .andExpect(content().string("1"));
 			mvc.perform(getAs(user, API + "/follows/user/alice001/follower-count"))
-			   .andExpect(status().isOk())
-			   .andExpect(content().string("1"));
+			      .andExpect(status().isOk())
+			      .andExpect(content().string("1"));
 			mvc.perform(getAs(user, API + "/follows/user/alice001/following-count"))
-			   .andExpect(status().isOk())
-			   .andExpect(content().string("1"));
+			      .andExpect(status().isOk())
+			      .andExpect(content().string("1"));
 		}
 	}
 
@@ -291,24 +291,24 @@ class PrivacyFlowTest extends IntegrationTestBase {
 
 		// step: while public, carol sees it in both tabs
 		mvc.perform(getAs(carol, API + "/posts/liked-by-me"))
-		   .andExpect(jsonPath("$.content[*].id").value(hasItem(postId)));
+		      .andExpect(jsonPath("$.content[*].id").value(hasItem(postId)));
 		mvc.perform(getAs(carol, API + "/posts/saved-by-me"))
-		   .andExpect(jsonPath("$.content[*].id").value(hasItem(postId)));
+		      .andExpect(jsonPath("$.content[*].id").value(hasItem(postId)));
 
 		// step: erin goes private
 		mvc.perform(patch(API + "/users/toggle-account-status").header(HttpHeaders.AUTHORIZATION, bearer(erin)))
-		   .andExpect(status().isOk())
-		   .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-		   .andExpect(content().string("\"PRIVATE\""));
+		      .andExpect(status().isOk())
+		      .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+		      .andExpect(content().string("\"PRIVATE\""));
 
 		// step: carol loses it, bob keeps it
 		mvc.perform(getAs(carol, API + "/posts/get-by-id/" + postId)).andExpect(status().isForbidden());
 		mvc.perform(getAs(carol, API + "/posts/liked-by-me"))
-		   .andExpect(status().isOk())
-		   .andExpect(jsonPath("$.content[*].id").value(not(hasItem(postId))));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[*].id").value(not(hasItem(postId))));
 		mvc.perform(getAs(carol, API + "/posts/saved-by-me"))
-		   .andExpect(status().isOk())
-		   .andExpect(jsonPath("$.content[*].id").value(not(hasItem(postId))));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[*].id").value(not(hasItem(postId))));
 		mvc.perform(getAs(bob, API + "/posts/liked-by-me")).andExpect(jsonPath("$.content[*].id").value(hasItem(postId)));
 		mvc.perform(getAs(bob, API + "/posts/saved-by-me")).andExpect(jsonPath("$.content[*].id").value(hasItem(postId)));
 	}
@@ -329,12 +329,12 @@ class PrivacyFlowTest extends IntegrationTestBase {
 		givenProfilePicture(alice, avatarBytes, "image/jpeg");
 
 		mvc.perform(getAs(null, API + "/posts/image/" + post.getId()))
-		   .andExpect(status().isOk())
-		   .andExpect(content().contentType("image/png"))
-		   .andExpect(content().bytes(postBytes));
+		      .andExpect(status().isOk())
+		      .andExpect(content().contentType("image/png"))
+		      .andExpect(content().bytes(postBytes));
 		mvc.perform(getAs(null, API + "/users/id/" + alice.getId() + "/profile-image/preview"))
-		   .andExpect(status().isOk())
-		   .andExpect(content().contentType("image/jpeg"))
-		   .andExpect(content().bytes(avatarBytes));
+		      .andExpect(status().isOk())
+		      .andExpect(content().contentType("image/jpeg"))
+		      .andExpect(content().bytes(avatarBytes));
 	}
 }

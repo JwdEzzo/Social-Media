@@ -84,16 +84,16 @@ class NotificationControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE).with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].id").value(77))
-		       .andExpect(jsonPath("$.content[0].sender.username").value("bobby123"))
-		       .andExpect(jsonPath("$.content[0].notificationType").value("POST_LIKE"))
-		       .andExpect(jsonPath("$.content[0].entityId").value(5))
-		       .andExpect(jsonPath("$.content[0].createdAt").value("2026-06-07T08:09:00"))
-		       .andExpect(jsonPath("$.content[0].sender.email").doesNotExist())
-		       .andExpect(jsonPath("$.content[0].sender.password").doesNotExist())
-		       .andExpect(jsonPath("$.content[0].sender.tokenVersion").doesNotExist())
-		       .andExpect(jsonPath("$.page.totalElements").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].id").value(77))
+		      .andExpect(jsonPath("$.content[0].sender.username").value("bobby123"))
+		      .andExpect(jsonPath("$.content[0].notificationType").value("POST_LIKE"))
+		      .andExpect(jsonPath("$.content[0].entityId").value(5))
+		      .andExpect(jsonPath("$.content[0].createdAt").value("2026-06-07T08:09:00"))
+		      .andExpect(jsonPath("$.content[0].sender.email").doesNotExist())
+		      .andExpect(jsonPath("$.content[0].sender.password").doesNotExist())
+		      .andExpect(jsonPath("$.content[0].sender.tokenVersion").doesNotExist())
+		      .andExpect(jsonPath("$.page.totalElements").value(1));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -125,7 +125,7 @@ class NotificationControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE).param("page", "3").param("size", "20").with(user("alice001")))
-		       .andExpect(status().isOk());
+		      .andExpect(status().isOk());
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -140,7 +140,7 @@ class NotificationControllerTest extends WebLayerTestBase {
 	void getNotifications_returns400AndSkipsServices_whenSortFieldNotAllowed() throws Exception {
 		// Act + Assert
 		mockMvc.perform(get(BASE).param("sort", "sender.email").with(user("alice001")))
-		       .andExpect(status().isBadRequest());
+		      .andExpect(status().isBadRequest());
 
 		verifyNoInteractions(notificationService, appUserService);
 	}
@@ -154,9 +154,9 @@ class NotificationControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/latest-3").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$[0].id").value(77))
-		       .andExpect(jsonPath("$[0].notificationType").value("POST_LIKE"));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$[0].id").value(77))
+		      .andExpect(jsonPath("$[0].notificationType").value("POST_LIKE"));
 	}
 
 	/*
@@ -176,9 +176,9 @@ class NotificationControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/latest-3").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$[0].isRead").value(false))
-		       .andExpect(jsonPath("$[0].read").doesNotExist());
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$[0].isRead").value(false))
+		      .andExpect(jsonPath("$[0].read").doesNotExist());
 	}
 
 	// The badge number for the caller's id is the body.
@@ -189,8 +189,8 @@ class NotificationControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/unread-count").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(4));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(4));
 	}
 
 	// ---------------------------------------------------------------- mark read
@@ -205,8 +205,8 @@ class NotificationControllerTest extends WebLayerTestBase {
 	void markAsRead_returns204AndPassesNotificationIdThenCallerId() throws Exception {
 		// Act + Assert
 		mockMvc.perform(put(BASE + "/mark-as-read/77").with(user("alice001")))
-		       .andExpect(status().isNoContent())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isNoContent())
+		      .andExpect(content().string(""));
 
 		verify(notificationService).markAsRead(77L, 1L);
 	}
@@ -230,8 +230,8 @@ class NotificationControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/unread-count").with(user("ghost99")))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.message").value("User not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("User not found."));
 
 		verifyNoInteractions(notificationService);
 	}

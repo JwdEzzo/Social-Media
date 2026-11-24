@@ -78,8 +78,8 @@ class CommentReplyControllerTest extends WebLayerTestBase {
 		mockMvc.perform(post(BASE + "/create-reply").contentType(MediaType.APPLICATION_JSON).content("""
 		      {"content": "Thanks!"}
 		      """).with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.commentId[0]").value("Comment ID is required"));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.commentId[0]").value("Comment ID is required"));
 
 		verifyNoInteractions(commentReplyService);
 	}
@@ -94,8 +94,8 @@ class CommentReplyControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/comment/7/reply-count"))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(4));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(4));
 		verify(commentReplyService).getReplyCount(7L, null);
 	}
 
@@ -108,8 +108,8 @@ class CommentReplyControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/comment/7/reply-count").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(4));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(4));
 		verify(commentReplyService).getReplyCount(7L, "alice001");
 	}
 
@@ -123,8 +123,8 @@ class CommentReplyControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/comment/99/reply-count"))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.message").value("Comment not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("Comment not found."));
 	}
 
 	// -------------------------------------------------------------- reply list
@@ -141,15 +141,15 @@ class CommentReplyControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/comment/7"))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].id").value(11))
-		       .andExpect(jsonPath("$.content[0].content").value("Thanks!"))
-		       .andExpect(jsonPath("$.content[0].createdAt").value("2026-03-04T05:06:00"))
-		       .andExpect(jsonPath("$.content[0].appUser.username").value("bobby123"))
-		       .andExpect(jsonPath("$.content[0].appUser.password").doesNotExist())
-		       .andExpect(jsonPath("$.content[0].appUser.email").doesNotExist())
-		       .andExpect(jsonPath("$.content[0].appUser.tokenVersion").doesNotExist())
-		       .andExpect(jsonPath("$.page.totalElements").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].id").value(11))
+		      .andExpect(jsonPath("$.content[0].content").value("Thanks!"))
+		      .andExpect(jsonPath("$.content[0].createdAt").value("2026-03-04T05:06:00"))
+		      .andExpect(jsonPath("$.content[0].appUser.username").value("bobby123"))
+		      .andExpect(jsonPath("$.content[0].appUser.password").doesNotExist())
+		      .andExpect(jsonPath("$.content[0].appUser.email").doesNotExist())
+		      .andExpect(jsonPath("$.content[0].appUser.tokenVersion").doesNotExist())
+		      .andExpect(jsonPath("$.page.totalElements").value(1));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -166,10 +166,10 @@ class CommentReplyControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/comment/7").param("page", "1")
-		                                        .param("size", "5")
-		                                        .param("sort", "createdAt,asc")
-		                                        .with(user("alice001")))
-		       .andExpect(status().isOk());
+		      .param("size", "5")
+		      .param("sort", "createdAt,asc")
+		      .with(user("alice001")))
+		      .andExpect(status().isOk());
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -228,8 +228,8 @@ class CommentReplyControllerTest extends WebLayerTestBase {
 		mockMvc.perform(put(BASE + "/edit-reply/11").contentType(MediaType.APPLICATION_JSON).content("""
 		      {"content": ""}
 		      """).with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.content[0]").value("Reply content is required"));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.content[0]").value("Reply content is required"));
 
 		verifyNoInteractions(commentReplyService);
 	}

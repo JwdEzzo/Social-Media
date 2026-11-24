@@ -66,11 +66,11 @@ class SearchControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/search-posts/containing").param("q", "sunset"))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].id").value(5))
-		       .andExpect(jsonPath("$.content[0].description").value("Sunset at the beach"))
-		       .andExpect(jsonPath("$.content[0].imageData").doesNotExist())
-		       .andExpect(jsonPath("$.page.totalElements").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].id").value(5))
+		      .andExpect(jsonPath("$.content[0].description").value("Sunset at the beach"))
+		      .andExpect(jsonPath("$.content[0].imageData").doesNotExist())
+		      .andExpect(jsonPath("$.page.totalElements").value(1));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -88,7 +88,7 @@ class SearchControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/search-posts/containing").param("q", "sunset").with(user("alice001")))
-		       .andExpect(status().isOk());
+		      .andExpect(status().isOk());
 		verify(searchService).getPostsByDescription(eq("sunset"), eq("alice001"), any());
 	}
 
@@ -116,8 +116,8 @@ class SearchControllerTest extends WebLayerTestBase {
 	void searchPosts_returns400AndSkipsService_whenQMissing() throws Exception {
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/search-posts/containing"))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.message").value("The required parameter 'q' is missing."));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.message").value("The required parameter 'q' is missing."));
 
 		verifyNoInteractions(searchService);
 	}
@@ -130,7 +130,7 @@ class SearchControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/search-posts/containing").param("q", "sunset").param("size", "1000"))
-		       .andExpect(status().isOk());
+		      .andExpect(status().isOk());
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -145,7 +145,7 @@ class SearchControllerTest extends WebLayerTestBase {
 	void searchPosts_returns400AndSkipsService_whenSortFieldNotAllowed() throws Exception {
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/search-posts/containing").param("q", "sunset").param("sort", "appUser.email"))
-		       .andExpect(status().isBadRequest());
+		      .andExpect(status().isBadRequest());
 
 		verifyNoInteractions(searchService);
 	}
@@ -165,15 +165,15 @@ class SearchControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/search").param("q", "bob").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].id").value(2))
-		       .andExpect(jsonPath("$.content[0].username").value("bobby123"))
-		       .andExpect(jsonPath("$.content[0].bioText").value("hi"))
-		       .andExpect(
-		             jsonPath("$.content[0].profilePictureUrl").value("/api/instagram/users/id/2/profile-image/preview"))
-		       .andExpect(jsonPath("$.content[0].email").doesNotExist())
-		       .andExpect(jsonPath("$.content[0].password").doesNotExist())
-		       .andExpect(jsonPath("$.page.totalElements").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].id").value(2))
+		      .andExpect(jsonPath("$.content[0].username").value("bobby123"))
+		      .andExpect(jsonPath("$.content[0].bioText").value("hi"))
+		      .andExpect(
+		            jsonPath("$.content[0].profilePictureUrl").value("/api/instagram/users/id/2/profile-image/preview"))
+		      .andExpect(jsonPath("$.content[0].email").doesNotExist())
+		      .andExpect(jsonPath("$.content[0].password").doesNotExist())
+		      .andExpect(jsonPath("$.page.totalElements").value(1));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -200,10 +200,10 @@ class SearchControllerTest extends WebLayerTestBase {
 		mockMvc.perform(post(BASE + "/recent").contentType(MediaType.APPLICATION_JSON).content("""
 		      {"searchTerm": "sunset"}
 		      """).with(user("alice001")))
-		       .andExpect(status().isCreated())
-		       .andExpect(jsonPath("$.id").value(31))
-		       .andExpect(jsonPath("$.searchTerm").value("sunset"))
-		       .andExpect(jsonPath("$.createdAt").value("2026-07-08T09:10:00"));
+		      .andExpect(status().isCreated())
+		      .andExpect(jsonPath("$.id").value(31))
+		      .andExpect(jsonPath("$.searchTerm").value("sunset"))
+		      .andExpect(jsonPath("$.createdAt").value("2026-07-08T09:10:00"));
 
 		// Assert
 		ArgumentCaptor<CreateSearchRequest> sent = ArgumentCaptor.forClass(CreateSearchRequest.class);
@@ -218,8 +218,8 @@ class SearchControllerTest extends WebLayerTestBase {
 		mockMvc.perform(post(BASE + "/recent").contentType(MediaType.APPLICATION_JSON).content("""
 		      {"searchTerm": " "}
 		      """).with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.searchTerm[0]").value("Search term is required."));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.searchTerm[0]").value("Search term is required."));
 
 		verifyNoInteractions(searchService);
 	}
@@ -232,8 +232,8 @@ class SearchControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/recent").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.page.totalElements").value(0));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.page.totalElements").value(0));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -248,8 +248,8 @@ class SearchControllerTest extends WebLayerTestBase {
 	void deleteSearch_returns204AndPassesCallerAndId() throws Exception {
 		// Act + Assert
 		mockMvc.perform(delete(BASE + "/recent/31").with(user("alice001")))
-		       .andExpect(status().isNoContent())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isNoContent())
+		      .andExpect(content().string(""));
 
 		verify(searchService).deleteSearchForUser("alice001", 31L);
 	}
@@ -263,8 +263,8 @@ class SearchControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(delete(BASE + "/recent/99").with(user("alice001")))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.message").value("Search not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("Search not found."));
 	}
 
 	// Clearing all recents: the same path as the list, DELETE verb, for the

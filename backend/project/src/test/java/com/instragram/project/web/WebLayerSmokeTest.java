@@ -36,11 +36,11 @@ class WebLayerSmokeTest extends WebLayerTestBase {
 	void protectedPath_returns401WithBearerChallenge_whenAnonymous() throws Exception {
 		// Act + Assert
 		mockMvc.perform(get("/api/instagram/notifications"))
-		       .andExpect(status().isUnauthorized())
-		       .andExpect(header().string("WWW-Authenticate", "Bearer"))
-		       .andExpect(jsonPath("$.success").value(false))
-		       .andExpect(jsonPath("$.status").value(401))
-		       .andExpect(jsonPath("$.message").value("Authentication is required to access this resource."));
+		      .andExpect(status().isUnauthorized())
+		      .andExpect(header().string("WWW-Authenticate", "Bearer"))
+		      .andExpect(jsonPath("$.success").value(false))
+		      .andExpect(jsonPath("$.status").value(401))
+		      .andExpect(jsonPath("$.message").value("Authentication is required to access this resource."));
 	}
 
 	// A disallowed ?sort= is refused before the handler runs. Catches the slice
@@ -52,8 +52,8 @@ class WebLayerSmokeTest extends WebLayerTestBase {
 	void sortWhitelist_returns400_whenSortFieldIsNotAllowed() throws Exception {
 		// Act + Assert
 		mockMvc.perform(get("/api/instagram/notifications").param("sort", "password").with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.status").value(400));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.status").value(400));
 
 		verifyNoInteractions(appUserService, notificationService);
 	}

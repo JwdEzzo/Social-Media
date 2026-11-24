@@ -17,9 +17,11 @@
     <setting id="org.eclipse.jdt.core.formatter.comment.format_line_comments" value="false"/>
     <setting id="org.eclipse.jdt.core.formatter.comment.format_header" value="false"/>
     <!-- Method chains: keep the first call on the line, then one call per line
-         when the chain is too long to fit, with each dot lined up under the
-         first call's dot (80 = wrap all except first, + 2 = indent on column) -->
-    <setting id="org.eclipse.jdt.core.formatter.alignment_for_selector_in_method_invocation" value="82"/>
+         when the chain is too long to fit, each indented by the fixed continuation
+         indent (80 = wrap all except first, default indentation). Do not add
+         + 2 (indent on column): it lines the dots up under the first call, which
+         drifts far right for chains nested in arguments and text blocks. -->
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_selector_in_method_invocation" value="80"/>
     <!-- Tabs for block indentation only; column alignment (the chain dots above)
          is padded with spaces. Without this, tab-only alignment rounds to a tab
          stop and inserts a tab mid-line ("Jwts	.builder()"). -->

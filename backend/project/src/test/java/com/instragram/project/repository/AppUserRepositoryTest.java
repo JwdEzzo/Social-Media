@@ -30,7 +30,7 @@ class AppUserRepositoryTest extends RepositoryTestBase {
 
 	private static List<String> usernames(Page<AppUser> page) {
 		return page.map(AppUser::getUsername)
-		           .getContent();
+		      .getContent();
 	}
 
 	// ---- findByUsernameContaining (search) ----
@@ -176,7 +176,7 @@ class AppUserRepositoryTest extends RepositoryTestBase {
 		SQLException root = assertInstanceOf(SQLException.class, NestedExceptionUtils.getMostSpecificCause(e));
 		assertEquals("23505", root.getSQLState());
 		assertTrue(root.getMessage()
-		               .contains("email"),
+		      .contains("email"),
 		      root.getMessage());
 	}
 }

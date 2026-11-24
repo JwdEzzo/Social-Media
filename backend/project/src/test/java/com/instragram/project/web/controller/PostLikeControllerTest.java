@@ -45,8 +45,8 @@ class PostLikeControllerTest extends WebLayerTestBase {
 	void toggleLike_returns204AndPassesCallerAndPostId() throws Exception {
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/post/5").with(user("alice001")))
-		       .andExpect(status().isNoContent())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isNoContent())
+		      .andExpect(content().string(""));
 
 		verify(postLikeService).toggleLike("alice001", 5L);
 	}
@@ -59,8 +59,8 @@ class PostLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/post/99").with(user("alice001")))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.message").value("Post not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("Post not found."));
 	}
 
 	// Viewer hand-off, anonymous row: the public count passes a null viewer, which
@@ -84,8 +84,8 @@ class PostLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/post/5/like-count").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(8));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(8));
 		verify(postLikeService).getLikeCount(5L, "alice001");
 	}
 
@@ -99,7 +99,7 @@ class PostLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/post/5/is-liked").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(content().string(String.valueOf(liked)));
+		      .andExpect(status().isOk())
+		      .andExpect(content().string(String.valueOf(liked)));
 	}
 }

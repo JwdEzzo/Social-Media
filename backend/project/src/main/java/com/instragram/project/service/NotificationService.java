@@ -54,7 +54,7 @@ public class NotificationService {
 		verifyOwnership(recipientId, requestingUserId);
 
 		return notificationRepository.findByRecipientId(recipientId, pageable)
-		                             .map(mappingMethods::convertNotificationToNotificationResponse);
+		      .map(mappingMethods::convertNotificationToNotificationResponse);
 	}
 
 	public long getUnreadCount(Long recipientId, Long requestingUserId) {
@@ -71,8 +71,7 @@ public class NotificationService {
 	public List<NotificationResponse> getLatest3Notifications(Long recipientId, Long requestingUserId) {
 		verifyOwnership(recipientId, requestingUserId);
 		List<Notification> notifications = notificationRepository
-		                                                         .findFirst3ByRecipientIdOrderByCreatedAtDesc(
-		                                                               recipientId);
+		      .findFirst3ByRecipientIdOrderByCreatedAtDesc(recipientId);
 		return mappingMethods.convertListNotificationToListNotificationResponse(notifications);
 	}
 
@@ -151,8 +150,7 @@ public class NotificationService {
 
 	private Notification getNotificationOrThrow(Long id) {
 		return notificationRepository.findById(id)
-		                             .orElseThrow(
-		                                   () -> new NotFoundException("Notification with id " + id + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("Notification with id " + id + " was not found."));
 	}
 
 }

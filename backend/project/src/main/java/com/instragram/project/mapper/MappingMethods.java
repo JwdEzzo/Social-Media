@@ -82,9 +82,9 @@ public class MappingMethods {
 	// request's host
 	private String buildPostImageUrl(Long postId) {
 		return ServletUriComponentsBuilder.fromCurrentContextPath()
-		                                  .path("/api/instagram/posts/image/{postId}")
-		                                  .buildAndExpand(postId)
-		                                  .toUriString();
+		      .path("/api/instagram/posts/image/{postId}")
+		      .buildAndExpand(postId)
+		      .toUriString();
 	}
 
 	// Absolute URL of the endpoint that serves a user's profile picture, or null if
@@ -94,9 +94,9 @@ public class MappingMethods {
 			return null;
 		}
 		return ServletUriComponentsBuilder.fromCurrentContextPath()
-		                                  .path("/api/instagram/users/id/{userId}/profile-image/preview")
-		                                  .buildAndExpand(appUser.getId())
-		                                  .toUriString();
+		      .path("/api/instagram/users/id/{userId}/profile-image/preview")
+		      .buildAndExpand(appUser.getId())
+		      .toUriString();
 	}
 
 	// Convert AppUser to GetUserresponse
@@ -220,12 +220,12 @@ public class MappingMethods {
 
 	private Post getPostOrThrow(Long id) {
 		return postRepository.findById(id)
-		                     .orElseThrow(() -> new NotFoundException("Post with id " + id + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("Post with id " + id + " was not found."));
 	}
 
 	private Comment getCommentOrThrow(Long id) {
 		return commentRepository.findById(id)
-		                        .orElseThrow(() -> new NotFoundException("Comment with id " + id + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("Comment with id " + id + " was not found."));
 	}
 
 }

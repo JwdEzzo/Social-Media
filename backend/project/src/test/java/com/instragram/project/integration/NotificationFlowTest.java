@@ -57,10 +57,10 @@ class NotificationFlowTest extends IntegrationTestBase {
 
 		mvc.perform(getAs(alice, API + "/notifications/unread-count")).andExpect(content().string("1"));
 		mvc.perform(getAs(alice, API + "/notifications/latest-3"))
-		   .andExpect(jsonPath("$.length()").value(1))
-		   .andExpect(jsonPath("$[0].sender.username").value("bob00001"))
-		   .andExpect(jsonPath("$[0].notificationType").value("POST_LIKE"))
-		   .andExpect(jsonPath("$[0].entityId").value(post.getId().intValue()));
+		      .andExpect(jsonPath("$.length()").value(1))
+		      .andExpect(jsonPath("$[0].sender.username").value("bob00001"))
+		      .andExpect(jsonPath("$[0].notificationType").value("POST_LIKE"))
+		      .andExpect(jsonPath("$[0].entityId").value(post.getId().intValue()));
 		mvc.perform(getAs(bob, API + "/notifications/unread-count")).andExpect(content().string("0"));
 	}
 
@@ -84,15 +84,15 @@ class NotificationFlowTest extends IntegrationTestBase {
 		// step: bob tries alice's notification
 		mvc.perform(put(API + "/notifications/mark-as-read/" + notificationId).header(HttpHeaders.AUTHORIZATION,
 		      bearer(bob)))
-		   .andExpect(status().isForbidden())
-		   .andExpect(jsonPath("$.message").value("You do not have permission to access these notifications."));
+		      .andExpect(status().isForbidden())
+		      .andExpect(jsonPath("$.message").value("You do not have permission to access these notifications."));
 		assertThat(isRead(notificationId)).isFalse();
 		mvc.perform(getAs(alice, API + "/notifications/unread-count")).andExpect(content().string("1"));
 
 		// step: alice marks it
 		mvc.perform(put(API + "/notifications/mark-as-read/" + notificationId).header(HttpHeaders.AUTHORIZATION,
 		      bearer(alice)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 		mvc.perform(getAs(alice, API + "/notifications/unread-count")).andExpect(content().string("0"));
 		assertThat(isRead(notificationId)).isTrue();
 	}
@@ -119,7 +119,7 @@ class NotificationFlowTest extends IntegrationTestBase {
 		assertThat(count("SELECT count(DISTINCT created_at) FROM notification")).isEqualTo(4);
 
 		mvc.perform(getAs(alice, API + "/notifications/latest-3"))
-		   .andExpect(jsonPath("$[*].sender.username").value(contains("erin0001", "dave0001", "carol001")));
+		      .andExpect(jsonPath("$[*].sender.username").value(contains("erin0001", "dave0001", "carol001")));
 		mvc.perform(getAs(alice, API + "/notifications/unread-count")).andExpect(content().string("4"));
 	}
 
@@ -135,7 +135,7 @@ class NotificationFlowTest extends IntegrationTestBase {
 		long bobsNotificationId = latestNotificationId(bob);
 
 		mvc.perform(put(API + "/notifications/mark-all-as-read").header(HttpHeaders.AUTHORIZATION, bearer(alice)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 
 		mvc.perform(getAs(alice, API + "/notifications/unread-count")).andExpect(content().string("0"));
 		mvc.perform(getAs(bob, API + "/notifications/unread-count")).andExpect(content().string("1"));
@@ -145,16 +145,16 @@ class NotificationFlowTest extends IntegrationTestBase {
 	/** {@code liker} toggles a like on {@code post}, which notifies its owner. */
 	private void like(AppUser liker, Post post) throws Exception {
 		mvc.perform(post(API + "/post-likes/post/" + post.getId()).header(HttpHeaders.AUTHORIZATION, bearer(liker)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 	}
 
 	/** The id of the newest notification in {@code user}'s dropdown. */
 	private long latestNotificationId(AppUser user) throws Exception {
 		String body = mvc.perform(getAs(user, API + "/notifications/latest-3"))
-		                 .andExpect(status().isOk())
-		                 .andReturn()
-		                 .getResponse()
-		                 .getContentAsString();
+		      .andExpect(status().isOk())
+		      .andReturn()
+		      .getResponse()
+		      .getContentAsString();
 		return ((Number) JsonPath.read(body, "$[0].id")).longValue();
 	}
 

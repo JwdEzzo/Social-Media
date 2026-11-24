@@ -64,13 +64,9 @@ class SchemaParityTest extends RepositoryTestBase {
 
 		// Assert
 		boolean found = indexes.stream()
-		                       .anyMatch(ix -> ix.columns()
-		                                         .equals(columns)
-		                             && !ix.partial()
-		                             && (name == null || ix.name()
-		                                                   .equals(name)));
-		assertTrue(found, "no full unique index " + (name == null ? "" : name + " ") + "on " + table + " ("
-		      + columns + "); found " + indexes);
+		      .anyMatch(ix -> ix.columns().equals(columns) && !ix.partial() && (name == null || ix.name().equals(name)));
+		assertTrue(found, "no full unique index " + (name == null ? "" : name + " ") + "on " + table + " (" + columns
+		      + "); found " + indexes);
 	}
 
 	// The follow-request ON CONFLICT repeats "WHERE status = 'PENDING'", so it needs this exact
@@ -81,20 +77,19 @@ class SchemaParityTest extends RepositoryTestBase {
 	void pendingFollowRequestIndex_isPartialOnPending() {
 		// Act
 		UniqueIndex index = uniqueIndexesOn("follow_requests").stream()
-		                                                      .filter(ix -> ix.name()
-		                                                                      .equals("uq_pending_follow_request"))
-		                                                      .findFirst()
-		                                                      .orElseThrow(() -> new AssertionError(
-		                                                            "uq_pending_follow_request missing"));
+		      .filter(ix -> ix.name()
+		            .equals("uq_pending_follow_request"))
+		      .findFirst()
+		      .orElseThrow(() -> new AssertionError("uq_pending_follow_request missing"));
 
 		// Assert
 		assertEquals("receiver_user_id,requester_user_id", index.columns());
 		assertTrue(index.partial());
 		assertTrue(index.definition()
-		                .contains("WHERE"),
+		      .contains("WHERE"),
 		      index.definition());
 		assertTrue(index.definition()
-		                .contains("'PENDING'"),
+		      .contains("'PENDING'"),
 		      index.definition());
 	}
 }

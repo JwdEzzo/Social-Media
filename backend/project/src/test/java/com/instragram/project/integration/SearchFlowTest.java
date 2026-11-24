@@ -61,11 +61,11 @@ class SearchFlowTest extends IntegrationTestBase {
 		}
 
 		mvc.perform(getAs(alice, RECENT + "?size=50"))
-		   .andExpect(status().isOk())
-		   .andExpect(jsonPath("$.page.totalElements").value(20))
-		   .andExpect(jsonPath("$.content[0].searchTerm").value("term25"))
-		   .andExpect(jsonPath("$.content[19].searchTerm").value("term06"))
-		   .andExpect(jsonPath("$.content[*].searchTerm").value(not(hasItems("term01", "term05"))));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.page.totalElements").value(20))
+		      .andExpect(jsonPath("$.content[0].searchTerm").value("term25"))
+		      .andExpect(jsonPath("$.content[19].searchTerm").value("term06"))
+		      .andExpect(jsonPath("$.content[*].searchTerm").value(not(hasItems("term01", "term05"))));
 		assertThat(count("SELECT count(*) FROM recent_searches WHERE app_user_id = ?", alice.getId())).isEqualTo(20);
 	}
 
@@ -98,7 +98,7 @@ class SearchFlowTest extends IntegrationTestBase {
 		      jdbc.queryForObject("SELECT created_at FROM recent_searches WHERE id = ?", LocalDateTime.class, id));
 
 		mvc.perform(getAs(alice, RECENT))
-		   .andExpect(jsonPath("$.content[*].searchTerm").value(contains("lake", "forest")));
+		      .andExpect(jsonPath("$.content[*].searchTerm").value(contains("lake", "forest")));
 	}
 
 	/**
@@ -115,9 +115,9 @@ class SearchFlowTest extends IntegrationTestBase {
 		search(alice, "term01");
 
 		mvc.perform(getAs(alice, RECENT + "?size=50"))
-		   .andExpect(jsonPath("$.page.totalElements").value(20))
-		   .andExpect(jsonPath("$.content[0].searchTerm").value("term01"))
-		   .andExpect(jsonPath("$.content[19].searchTerm").value("term02"));
+		      .andExpect(jsonPath("$.page.totalElements").value(20))
+		      .andExpect(jsonPath("$.content[0].searchTerm").value("term01"))
+		      .andExpect(jsonPath("$.content[19].searchTerm").value("term02"));
 	}
 
 	/**
@@ -137,13 +137,13 @@ class SearchFlowTest extends IntegrationTestBase {
 
 		// step: alice deletes lake
 		mvc.perform(delete(RECENT + "/" + lakeId).header(HttpHeaders.AUTHORIZATION, bearer(alice)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 		mvc.perform(getAs(alice, RECENT)).andExpect(jsonPath("$.content[*].searchTerm").value(contains("forest")));
 
 		// step: bob tries alice's forest
 		mvc.perform(delete(RECENT + "/" + forestId).header(HttpHeaders.AUTHORIZATION, bearer(bob)))
-		   .andExpect(status().isNotFound())
-		   .andExpect(jsonPath("$.message").value("Search " + forestId + " was not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("Search " + forestId + " was not found."));
 		assertThat(count("SELECT count(*) FROM recent_searches WHERE id = ?", forestId)).isEqualTo(1);
 	}
 
@@ -166,15 +166,15 @@ class SearchFlowTest extends IntegrationTestBase {
 	/** Saves {@code term} as {@code user}'s recent search over HTTP and returns the 201 body. */
 	private String search(AppUser user, String term) throws Exception {
 		return mvc.perform(post(RECENT).header(HttpHeaders.AUTHORIZATION, bearer(user))
-		                               .contentType(MediaType.APPLICATION_JSON)
-		                               .content("""
-		                                     {"searchTerm": "%s"}
-		                                     """.formatted(term)))
-		          .andExpect(status().isCreated())
-		          .andExpect(jsonPath("$.searchTerm").value(term))
-		          .andReturn()
-		          .getResponse()
-		          .getContentAsString();
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"searchTerm": "%s"}
+		            """.formatted(term)))
+		      .andExpect(status().isCreated())
+		      .andExpect(jsonPath("$.searchTerm").value(term))
+		      .andReturn()
+		      .getResponse()
+		      .getContentAsString();
 	}
 
 	private static long idOf(String body) {

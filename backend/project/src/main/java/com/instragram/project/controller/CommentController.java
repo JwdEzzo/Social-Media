@@ -65,7 +65,7 @@ public class CommentController {
 	      Authentication authentication) {
 		Page<GetCommentResponse> commentResponseDtos = commentService.findByPostId(postId,
 		      authentication == null ? null : authentication.getName(), pageable)
-		                                                             .map(mappingMethods::convertCommentEntityToGetCommentResponse);
+		      .map(mappingMethods::convertCommentEntityToGetCommentResponse);
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(commentResponseDtos));
 	}
 

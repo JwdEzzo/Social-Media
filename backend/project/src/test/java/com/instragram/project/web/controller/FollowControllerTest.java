@@ -38,8 +38,8 @@ class FollowControllerTest extends WebLayerTestBase {
 	void toggleFollow_returns204AndPassesCallerAsFollowerAndPathAsTarget() throws Exception {
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/following/bobby123").with(user("alice001")))
-		       .andExpect(status().isNoContent())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isNoContent())
+		      .andExpect(content().string(""));
 
 		verify(followService).toggleFollow("alice001", "bobby123");
 	}
@@ -50,12 +50,12 @@ class FollowControllerTest extends WebLayerTestBase {
 	void toggleFollow_returns400_whenServiceThrowsBadRequest() throws Exception {
 		// Arrange
 		doThrow(new BadRequestException("You cannot follow yourself.")).when(followService)
-		                                                               .toggleFollow("alice001", "alice001");
+		      .toggleFollow("alice001", "alice001");
 
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/following/alice001").with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.message").value("You cannot follow yourself."));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.message").value("You cannot follow yourself."));
 	}
 
 	// Public counts: no Authentication parameter, so no viewer hand-off. The path
@@ -68,8 +68,8 @@ class FollowControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/user/bobby123/follower-count"))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(120));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(120));
 	}
 
 	// The two count routes call different service methods. Catches them being
@@ -82,8 +82,8 @@ class FollowControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/user/bobby123/following-count"))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(45));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(45));
 	}
 
 	// Same order as the toggle: (caller, path). The bare boolean is the service's
@@ -96,8 +96,8 @@ class FollowControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/already-follows/bobby123").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(content().string(String.valueOf(follows)));
+		      .andExpect(status().isOk())
+		      .andExpect(content().string(String.valueOf(follows)));
 	}
 
 	// A pending request's id is passed through; (caller, path) is the requester
@@ -109,8 +109,8 @@ class FollowControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/pending-request/bobby123").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(content().string("42"));
+		      .andExpect(status().isOk())
+		      .andExpect(content().string("42"));
 	}
 
 	/*
@@ -126,7 +126,7 @@ class FollowControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/pending-request/bobby123").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(content().string("0"));
+		      .andExpect(status().isOk())
+		      .andExpect(content().string("0"));
 	}
 }

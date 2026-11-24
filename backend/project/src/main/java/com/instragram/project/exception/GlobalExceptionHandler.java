@@ -133,8 +133,8 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiResponse<Void>> handleUnauthorized(UnauthorizedException ex) {
 		String msg = ex.getMessage();
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-		                     .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
-		                     .body(ApiResponse.error(401, msg));
+		      .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+		      .body(ApiResponse.error(401, msg));
 	}
 
 	/**
@@ -144,8 +144,8 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(TooManyRequestsException.class)
 	public ResponseEntity<ApiResponse<Void>> handleTooManyRequests(TooManyRequestsException ex) {
 		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-		                     .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
-		                     .body(ApiResponse.error(429, ex.getMessage()));
+		      .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+		      .body(ApiResponse.error(429, ex.getMessage()));
 	}
 
 	/**
@@ -169,13 +169,13 @@ public class GlobalExceptionHandler {
 		if (anonymous) {
 			log.warn("Unauthenticated request denied: {}", ex.getMessage());
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-			                     .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
-			                     .body(ApiResponse.error(401, "Authentication is required to access this resource."));
+			      .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+			      .body(ApiResponse.error(401, "Authentication is required to access this resource."));
 		}
 
 		log.warn("Access denied for '{}': {}", auth.getName(), ex.getMessage());
 		return ResponseEntity.status(HttpStatus.FORBIDDEN)
-		                     .body(ApiResponse.error(403, "You are not authorized to perform this action."));
+		      .body(ApiResponse.error(403, "You are not authorized to perform this action."));
 	}
 
 	/**
@@ -187,9 +187,7 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiResponse<Void>> handleUnreadableMessage(HttpMessageNotReadableException ex) {
 		log.warn("Malformed request body: {}", ex.getMostSpecificCause().getMessage());
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-		                     .body(
-		                           ApiResponse.error(400,
-		                                 "The request body could not be read. Please check the format and try again."));
+		      .body(ApiResponse.error(400, "The request body could not be read. Please check the format and try again."));
 	}
 
 	/**
@@ -205,24 +203,23 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
 
 		Map<String, List<String>> errors = ex.getBindingResult()
-		                                     .getFieldErrors()
-		                                     .stream()
-		                                     .collect(Collectors.groupingBy(FieldError::getField, LinkedHashMap::new,
-		                                           Collectors.mapping(DefaultMessageSourceResolvable::getDefaultMessage,
-		                                                 Collectors.toList())));
+		      .getFieldErrors()
+		      .stream()
+		      .collect(Collectors.groupingBy(FieldError::getField, LinkedHashMap::new,
+		            Collectors.mapping(DefaultMessageSourceResolvable::getDefaultMessage, Collectors.toList())));
 
 		List<String> global = ex.getBindingResult()
-		                        .getGlobalErrors()
-		                        .stream()
-		                        .map(DefaultMessageSourceResolvable::getDefaultMessage)
-		                        .toList();
+		      .getGlobalErrors()
+		      .stream()
+		      .map(DefaultMessageSourceResolvable::getDefaultMessage)
+		      .toList();
 
 		if (!global.isEmpty())
 			errors.put("_form", global);
 		log.warn("Validation failed: {}", errors);
 
 		return ResponseEntity.badRequest()
-		                     .body(ApiResponse.validationError("Validation failed for one or more fields.", errors));
+		      .body(ApiResponse.validationError("Validation failed for one or more fields.", errors));
 	}
 
 	/**
@@ -240,15 +237,15 @@ public class GlobalExceptionHandler {
 		for (ParameterValidationResult result : ex.getParameterValidationResults()) {
 			String name = result.getMethodParameter().getParameterName();
 			List<String> messages = result.getResolvableErrors()
-			                              .stream()
-			                              .map(MessageSourceResolvable::getDefaultMessage)
-			                              .toList();
+			      .stream()
+			      .map(MessageSourceResolvable::getDefaultMessage)
+			      .toList();
 			errors.computeIfAbsent(name != null ? name : "_form", k -> new ArrayList<>()).addAll(messages);
 		}
 		log.warn("Parameter validation failed: {}", errors);
 
 		return ResponseEntity.badRequest()
-		                     .body(ApiResponse.validationError("Validation failed for one or more fields.", errors));
+		      .body(ApiResponse.validationError("Validation failed for one or more fields.", errors));
 	}
 
 	/**
@@ -369,6 +366,6 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
 		log.error("Unhandled exception", ex);
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-		                     .body(ApiResponse.error(500, "An unexpected error occurred. Please try again later."));
+		      .body(ApiResponse.error(500, "An unexpected error occurred. Please try again later."));
 	}
 }

@@ -45,11 +45,8 @@ class ProfilePictureRepositoryTest extends RepositoryTestBase {
 		flushAndClear();
 
 		// Act + Assert
-		assertEquals(alices.getId(), repository.findByAppUserId(alice.getId())
-		                                       .orElseThrow()
-		                                       .getId());
-		assertTrue(repository.findByAppUserId(bob.getId())
-		                     .isEmpty());
+		assertEquals(alices.getId(), repository.findByAppUserId(alice.getId()).orElseThrow().getId());
+		assertTrue(repository.findByAppUserId(bob.getId()).isEmpty());
 	}
 
 	// A second picture for the same user is rejected (23505). Without the constraint,

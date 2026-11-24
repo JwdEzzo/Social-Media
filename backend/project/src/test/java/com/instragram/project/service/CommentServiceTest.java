@@ -165,8 +165,7 @@ class CommentServiceTest {
 		WriteCommentRequest request = new WriteCommentRequest("nice", 99L);
 		when(appUserRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
 		when(mappingMethods.convertWriteCommentRequestToCommentEntity(bob, request))
-		                                                                            .thenThrow(new NotFoundException(
-		                                                                                  "Post with id 99 was not found."));
+		      .thenThrow(new NotFoundException("Post with id 99 was not found."));
 
 		// Act
 		assertThrows(NotFoundException.class, () -> commentService.createComment(request, "bob"));

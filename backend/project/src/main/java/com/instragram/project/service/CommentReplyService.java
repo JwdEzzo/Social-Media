@@ -46,7 +46,8 @@ public class CommentReplyService {
 		CommentReply savedReply = commentReplyRepository.save(commentReply);
 
 		// Notify the comment owner
-		notificationService.createNotification(commentReply.getComment().getAppUser(), // recipient - the comment owner
+		notificationService.createNotification(
+		      commentReply.getComment().getAppUser(), // recipient - the comment owner
 		      appUser, // sender - the person replying
 		      NotificationType.REPLY, //
 		      savedReply.getId() // entityId - this reply, so deleting it removes only its notification
@@ -61,7 +62,7 @@ public class CommentReplyService {
 	public Page<GetReplyResponse> findByCommentId(Long commentId, String viewerUsername, Pageable pageable) {
 		followService.requireCanView(viewerUsername, getCommentOrThrow(commentId).getPost().getAppUser());
 		return commentReplyRepository.findByCommentId(commentId, pageable)
-		                             .map(mappingMethods::convertCommentReplyEntityToGetCommentReplyResponse);
+		      .map(mappingMethods::convertCommentReplyEntityToGetCommentReplyResponse);
 	}
 
 	@Transactional
@@ -96,17 +97,17 @@ public class CommentReplyService {
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		      .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	private Comment getCommentOrThrow(Long id) {
 		return commentRepository.findById(id)
-		                        .orElseThrow(() -> new NotFoundException("Comment with id " + id + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("Comment with id " + id + " was not found."));
 	}
 
 	private CommentReply getCommentReplyOrThrow(Long id) {
 		return commentReplyRepository.findById(id)
-		                             .orElseThrow(() -> new NotFoundException("Reply with id " + id + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("Reply with id " + id + " was not found."));
 	}
 
 	private boolean canDeleteReply(AppUser appUser, CommentReply commentReply) {

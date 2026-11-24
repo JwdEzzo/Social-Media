@@ -34,8 +34,8 @@ class CommentLikeControllerTest extends WebLayerTestBase {
 	void toggleLike_returns204AndPassesCallerAndCommentId() throws Exception {
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/comment/7").with(user("alice001")))
-		       .andExpect(status().isNoContent())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isNoContent())
+		      .andExpect(content().string(""));
 
 		verify(commentLikeService).toggleLike("alice001", 7L);
 	}
@@ -48,8 +48,8 @@ class CommentLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/comment/99").with(user("alice001")))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.message").value("Comment not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("Comment not found."));
 	}
 
 	// Viewer hand-off, anonymous row: null viewer, the count is the body.
@@ -71,8 +71,8 @@ class CommentLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/comment/7/like-count").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(6));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(6));
 		verify(commentLikeService).getLikeCount(7L, "alice001");
 	}
 
@@ -86,7 +86,7 @@ class CommentLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/comment/7/is-liked").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(content().string(String.valueOf(liked)));
+		      .andExpect(status().isOk())
+		      .andExpect(content().string(String.valueOf(liked)));
 	}
 }

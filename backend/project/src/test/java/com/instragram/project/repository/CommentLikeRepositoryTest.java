@@ -64,8 +64,8 @@ class CommentLikeRepositoryTest extends RepositoryTestBase {
 
 	private static Set<Long> ids(Iterable<CommentLike> likes) {
 		return StreamSupport.stream(likes.spliterator(), false)
-		                    .map(CommentLike::getId)
-		                    .collect(Collectors.toSet());
+		      .map(CommentLike::getId)
+		      .collect(Collectors.toSet());
 	}
 
 	private long likeCount(AppUser user, Comment c) {
@@ -80,11 +80,8 @@ class CommentLikeRepositoryTest extends RepositoryTestBase {
 	@Test
 	void findByAppUserAndComment_findsOnlyThatPair() {
 		// Act + Assert (cast from buildCast)
-		assertEquals(aliceOnComment.getId(), repository.findByAppUserAndComment(alice, comment)
-		                                               .orElseThrow()
-		                                               .getId());
-		assertTrue(repository.findByAppUserAndComment(carol, comment)
-		                     .isEmpty());
+		assertEquals(aliceOnComment.getId(), repository.findByAppUserAndComment(alice, comment).orElseThrow().getId());
+		assertTrue(repository.findByAppUserAndComment(carol, comment).isEmpty());
 	}
 
 	// All likes of one comment, not of its post: alice's like on otherComment must be absent.
@@ -112,7 +109,7 @@ class CommentLikeRepositoryTest extends RepositoryTestBase {
 	void countByComment_countsOnlyThatComment() {
 		// Arrange
 		Comment unliked = comment(carol, em.find(Comment.class, comment.getId())
-		                                   .getPost());
+		      .getPost());
 		flushAndClear();
 
 		// Act + Assert

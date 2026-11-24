@@ -29,8 +29,8 @@ class UpdateCredentialsRequestValidationTest {
 		Set<ConstraintViolation<UpdateCredentialsRequest>> violations = validator.validate(request);
 		assertFalse(violations.isEmpty(), "expected a violation on " + field);
 		Set<String> fields = violations.stream()
-		                               .map(v -> v.getPropertyPath().toString())
-		                               .collect(Collectors.toSet());
+		      .map(v -> v.getPropertyPath().toString())
+		      .collect(Collectors.toSet());
 		assertEquals(Set.of(field), fields, "unexpected violations: " + violations);
 	}
 
@@ -45,7 +45,7 @@ class UpdateCredentialsRequestValidationTest {
 	@Test
 	void everyFieldValid_hasNoViolations() {
 		assertTrue(validator.validate(new UpdateCredentialsRequest("new@email.com", "john_doe2", OLD, "newpass123"))
-		                    .isEmpty());
+		      .isEmpty());
 	}
 
 	// Without the old password the service can't prove who is asking.

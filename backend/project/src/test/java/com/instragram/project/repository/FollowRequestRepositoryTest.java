@@ -44,7 +44,7 @@ class FollowRequestRepositoryTest extends RepositoryTestBase {
 
 	private static List<Long> ids(Page<FollowRequest> page) {
 		return page.map(FollowRequest::getId)
-		           .getContent();
+		      .getContent();
 	}
 
 	// ---- insertPendingIfAbsent ----
@@ -179,7 +179,7 @@ class FollowRequestRepositoryTest extends RepositoryTestBase {
 
 		// Assert
 		assertEquals(current.getId(), found.orElseThrow()
-		                                   .getId());
+		      .getId());
 	}
 
 	// The target's inbox: only PENDING requests addressed to them. Catches a missing status

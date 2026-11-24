@@ -20,8 +20,7 @@ class JwtServiceTest {
 
 	// 32 random-looking bytes, base64-encoded. Test-only; never used at runtime.
 	private static final String VALID_SECRET = Base64.getEncoder()
-	                                                 .encodeToString(
-	                                                       "0123456789abcdef0123456789abcdef".getBytes());
+	      .encodeToString("0123456789abcdef0123456789abcdef".getBytes());
 
 	// The key that used to be hardcoded in JwtService (and is in git history).
 	private static final String LEAKED_LITERAL = "oOH5jWkeT6vxI1BOz3CH6pM4xyWNjfs6hsCFSveApo8=";
@@ -70,11 +69,11 @@ class JwtServiceTest {
 	void tokenWithoutIdAndVersionClaimsIsRejected() {
 		JwtService service = new JwtService(VALID_SECRET);
 		String legacy = Jwts.builder()
-		                    .subject("alice")
-		                    .claim("role", "ROLE_USER")
-		                    .expiration(new Date(System.currentTimeMillis() + 60_000))
-		                    .signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(VALID_SECRET)))
-		                    .compact();
+		      .subject("alice")
+		      .claim("role", "ROLE_USER")
+		      .expiration(new Date(System.currentTimeMillis() + 60_000))
+		      .signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(VALID_SECRET)))
+		      .compact();
 		assertFalse(service.validateToken(legacy, new AppUserPrincipal(user(7, "alice", 0))));
 	}
 
@@ -85,10 +84,10 @@ class JwtServiceTest {
 		JwtService service = new JwtService(VALID_SECRET);
 		// Exactly how the old code signed: the literal's ASCII bytes as an HMAC key.
 		String forged = Jwts.builder()
-		                    .subject("victim")
-		                    .expiration(new Date(System.currentTimeMillis() + 60_000))
-		                    .signWith(Keys.hmacShaKeyFor(LEAKED_LITERAL.getBytes()))
-		                    .compact();
+		      .subject("victim")
+		      .expiration(new Date(System.currentTimeMillis() + 60_000))
+		      .signWith(Keys.hmacShaKeyFor(LEAKED_LITERAL.getBytes()))
+		      .compact();
 		assertThrows(JwtException.class, () -> service.extractUsername(forged));
 	}
 
@@ -167,15 +166,15 @@ class JwtServiceTest {
 		JwtService service = new JwtService(VALID_SECRET);
 		long now = System.currentTimeMillis();
 		String expired = Jwts.builder()
-		                     .subject("alice")
-		                     .claim("role", "ROLE_USER")
-		                     .claim("uid", 7L)
-		                     .claim("ver", 0)
-		                     .issuedAt(new Date(now - 120_000))
-		                     // one minute in the past; jjwt allows no clock skew by default
-		                     .expiration(new Date(now - 60_000))
-		                     .signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(VALID_SECRET)))
-		                     .compact();
+		      .subject("alice")
+		      .claim("role", "ROLE_USER")
+		      .claim("uid", 7L)
+		      .claim("ver", 0)
+		      .issuedAt(new Date(now - 120_000))
+		      // one minute in the past; jjwt allows no clock skew by default
+		      .expiration(new Date(now - 60_000))
+		      .signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(VALID_SECRET)))
+		      .compact();
 		AppUserPrincipal alice = new AppUserPrincipal(user(7, "alice", 0));
 
 		// Act + Assert

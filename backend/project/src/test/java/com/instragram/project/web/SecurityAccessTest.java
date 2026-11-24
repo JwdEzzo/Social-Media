@@ -227,9 +227,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 	void unknownUrl_returns404_whenAuthenticated() throws Exception {
 		// Act + Assert
 		mockMvc.perform(get("/api/instagram/does-not-exist").with(user("alice001")))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.status").value(404))
-		       .andExpect(jsonPath("$.message").value("The URL you are trying to call could not be found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.status").value(404))
+		      .andExpect(jsonPath("$.message").value("The URL you are trying to call could not be found."));
 	}
 
 	/** Non-GET calls on, or next to, a public GET path. */
@@ -285,8 +285,8 @@ class SecurityAccessTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get("/api/instagram/follow-requests/outgoing/count").header("Authorization", "Bearer " + token))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(3));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(3));
 		verify(followService).getOutgoingRequestsCount("alice001");
 	}
 
@@ -300,13 +300,13 @@ class SecurityAccessTest extends WebLayerTestBase {
 	void expiredToken_returns401WithSessionExpiredMessage() throws Exception {
 		// Arrange
 		String expired = Jwts.builder()
-		                     .subject("alice001")
-		                     .claim("uid", 7L)
-		                     .claim("ver", 0)
-		                     .issuedAt(new Date(System.currentTimeMillis() - 120_000))
-		                     .expiration(new Date(System.currentTimeMillis() - 60_000))
-		                     .signWith(testKey())
-		                     .compact();
+		      .subject("alice001")
+		      .claim("uid", 7L)
+		      .claim("ver", 0)
+		      .issuedAt(new Date(System.currentTimeMillis() - 120_000))
+		      .expiration(new Date(System.currentTimeMillis() - 60_000))
+		      .signWith(testKey())
+		      .compact();
 
 		// Act
 		ResultActions result = mockMvc.perform(
@@ -332,25 +332,25 @@ class SecurityAccessTest extends WebLayerTestBase {
 	 */
 	static Stream<String> invalidTokens() {
 		String alices = Jwts.builder()
-		                    .subject("alice001")
-		                    .expiration(new Date(System.currentTimeMillis() + 60_000))
-		                    .signWith(testKey())
-		                    .compact();
+		      .subject("alice001")
+		      .expiration(new Date(System.currentTimeMillis() + 60_000))
+		      .signWith(testKey())
+		      .compact();
 		String bobs = Jwts.builder()
-		                  .subject("bobby123")
-		                  .expiration(new Date(System.currentTimeMillis() + 60_000))
-		                  .signWith(testKey())
-		                  .compact();
+		      .subject("bobby123")
+		      .expiration(new Date(System.currentTimeMillis() + 60_000))
+		      .signWith(testKey())
+		      .compact();
 		String[] a = alices.split("\\.");
 		String[] b = bobs.split("\\.");
 		String spliced = b[0] + "." + b[1] + "." + a[2];
 
 		SecretKey otherKey = Keys.hmacShaKeyFor("a-completely-different-32-byte-key!!".getBytes());
 		String otherKeyToken = Jwts.builder()
-		                           .subject("alice001")
-		                           .expiration(new Date(System.currentTimeMillis() + 60_000))
-		                           .signWith(otherKey)
-		                           .compact();
+		      .subject("alice001")
+		      .expiration(new Date(System.currentTimeMillis() + 60_000))
+		      .signWith(otherKey)
+		      .compact();
 
 		return Stream.of(spliced, otherKeyToken, "not-a-jwt", "");
 	}
@@ -378,7 +378,7 @@ class SecurityAccessTest extends WebLayerTestBase {
 		// Arrange
 		String token = jwtService.generateToken(alice);
 		when(appUserDetailsService.loadUserByUsername("alice001"))
-		                                                          .thenThrow(new UsernameNotFoundException("gone"));
+		      .thenThrow(new UsernameNotFoundException("gone"));
 
 		// Act
 		ResultActions result = mockMvc.perform(
@@ -431,7 +431,7 @@ class SecurityAccessTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get("/api/instagram/posts").header("Authorization", "Bearer " + token))
-		       .andExpect(status().isOk());
+		      .andExpect(status().isOk());
 
 		// Assert
 		verify(postService).getAllPosts(eq(null), any());
@@ -462,11 +462,11 @@ class SecurityAccessTest extends WebLayerTestBase {
 	void login_reachesController_despiteGarbageBearerHeader() throws Exception {
 		// Act
 		mockMvc.perform(post("/api/instagram/users/login").header("Authorization", "Bearer not-a-jwt")
-		                                                  .contentType(MediaType.APPLICATION_JSON)
-		                                                  .content("""
-		                                                        {"username": "alice001", "password": "password123"}
-		                                                        """))
-		       .andExpect(status().isOk());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"username": "alice001", "password": "password123"}
+		            """))
+		      .andExpect(status().isOk());
 
 		// Assert
 		verify(appUserService).login(any());
@@ -478,13 +478,13 @@ class SecurityAccessTest extends WebLayerTestBase {
 	void signUp_reachesController_despiteGarbageBearerHeader() throws Exception {
 		// Act
 		mockMvc.perform(post("/api/instagram/users/sign-up").header("Authorization", "Bearer not-a-jwt")
-		                                                    .contentType(MediaType.APPLICATION_JSON)
-		                                                    .content("""
-		                                                          {"email": "alice@example.com",
-		                                                           "username": "alice001",
-		                                                           "password": "password123"}
-		                                                          """))
-		       .andExpect(status().isCreated());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"email": "alice@example.com",
+		             "username": "alice001",
+		             "password": "password123"}
+		            """))
+		      .andExpect(status().isCreated());
 
 		// Assert
 		verify(appUserService).signUp(any());
@@ -509,10 +509,10 @@ class SecurityAccessTest extends WebLayerTestBase {
 	void preflight_allowsConfiguredOriginWithCredentials() throws Exception {
 		// Act + Assert
 		mockMvc.perform(options("/api/instagram/notifications").header("Origin", "http://localhost:5173")
-		                                                       .header("Access-Control-Request-Method", "PUT"))
-		       .andExpect(status().isOk())
-		       .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
-		       .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+		      .header("Access-Control-Request-Method", "PUT"))
+		      .andExpect(status().isOk())
+		      .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+		      .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
 	}
 
 	// "Exact origins only" (corsConfigurationSource): any other site is refused
@@ -523,8 +523,8 @@ class SecurityAccessTest extends WebLayerTestBase {
 	void preflight_rejectsUnknownOrigin() throws Exception {
 		// Act + Assert
 		mockMvc.perform(options("/api/instagram/notifications").header("Origin", "https://evil.example")
-		                                                       .header("Access-Control-Request-Method", "GET"))
-		       .andExpect(status().isForbidden())
-		       .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+		      .header("Access-Control-Request-Method", "GET"))
+		      .andExpect(status().isForbidden())
+		      .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
 	}
 }

@@ -80,7 +80,7 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 
 		mvc.perform(
 		      delete(API + "/posts/delete/" + doomed.post().getId()).header(HttpHeaders.AUTHORIZATION, bearer(alice)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 
 		assertAll(
 		      () -> assertThat(count("SELECT count(*) FROM posts WHERE id = ?", doomed.post().getId())).isZero(),
@@ -122,7 +122,7 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 
 		mvc.perform(delete(API + "/comments/delete-comment/" + doomed.comment().getId()).header(HttpHeaders.AUTHORIZATION,
 		      bearer(bob)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 
 		assertAll(commentAndBelowGone(doomed),
 		      () -> assertThat(count(
@@ -149,7 +149,7 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 
 		mvc.perform(delete(API + "/comment-replies/delete-reply/" + doomed.reply().getId()).header(
 		      HttpHeaders.AUTHORIZATION, bearer(alice)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 
 		assertAll(
 		      () -> assertThat(count("SELECT count(*) FROM comment_reply WHERE id = ?", doomed.reply().getId())).isZero(),
@@ -157,8 +157,7 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 		            doomed.reply().getId())).isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM comment WHERE id = ?", doomed.comment().getId())).isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM comment_likes WHERE comment_id = ?", doomed.comment().getId()))
-		                                                                                                                  .isEqualTo(
-		                                                                                                                        1),
+		            .isEqualTo(1),
 		      () -> assertThat(notificationsAbout(doomed)).as("POST_LIKE, COMMENT, COMMENT_LIKE left").isEqualTo(3));
 		assertTreeIntact(kept);
 	}
@@ -199,42 +198,44 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 		givenFollow(carol, bob);
 
 		mvc.perform(delete(API + "/users/username/alice001").header(HttpHeaders.AUTHORIZATION, bearer(alice))
-		                                                    .contentType(MediaType.APPLICATION_JSON)
-		                                                    .content("""
-		                                                          {"password": "password123"}
-		                                                          """))
-		   .andExpect(status().isNoContent());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"password": "password123"}
+		            """))
+		      .andExpect(status().isNoContent());
 
 		Long a = alice.getId();
 		assertAll(() -> assertThat(count("SELECT count(*) FROM app_users WHERE id = ?", a)).isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM posts WHERE app_user_id = ?", a)).as("posts").isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM comment WHERE app_user_id = ?", a)).as("comments").isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM comment_reply WHERE app_user_id = ?", a)).as("replies")
-		                                                                                            .isZero(),
+		            .isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM post_likes WHERE app_user_id = ?", a)).as("likes").isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM post_saves WHERE app_user_id = ?", a)).as("saves").isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM follows WHERE follower_id = ? OR following_id = ?", a, a))
-		                                                                                                             .as("follows")
-		                                                                                                             .isZero(),
+		            .as("follows")
+		            .isZero(),
 		      () -> assertThat(
 		            count("SELECT count(*) FROM follow_requests WHERE requester_user_id = ? OR receiver_user_id = ?",
-		                  a, a)).as("requests").isZero(),
+		                  a, a))
+		            .as("requests")
+		            .isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM recent_searches WHERE app_user_id = ?", a)).as("searches")
-		                                                                                              .isZero(),
+		            .isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM profile_pictures WHERE app_user_id = ?", a)).as("picture")
-		                                                                                               .isZero(),
+		            .isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM notification WHERE sender_id = ? OR recipient_id = ?", a, a))
-		                                                                                                                .as("notifications sent or received")
-		                                                                                                                .isZero(),
+		            .as("notifications sent or received")
+		            .isZero(),
 		      // other users' own content
 		      () -> assertThat(count("SELECT count(*) FROM posts WHERE id = ?", bobsPost.getId())).as("bob's post")
-		                                                                                          .isEqualTo(1),
+		            .isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM comment WHERE id = ?", carolsComment.getId())).as(
 		            "carol's comment")
-		                                                                                                 .isEqualTo(1),
+		            .isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM follows WHERE follower_id = ?", carol.getId())).as(
 		            "carol's follow")
-		                                                                                                  .isEqualTo(1),
+		            .isEqualTo(1),
 		      () -> assertThat(notifications(bob, carol, "COMMENT")).as("bob's notification from carol").isEqualTo(1));
 	}
 
@@ -255,11 +256,11 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 		Comment alicesComment = givenComment(alice, bobsPost, "from alice");
 
 		mvc.perform(delete(API + "/users/username/alice001").header(HttpHeaders.AUTHORIZATION, bearer(alice))
-		                                                    .contentType(MediaType.APPLICATION_JSON)
-		                                                    .content("""
-		                                                          {"password": "password123"}
-		                                                          """))
-		   .andExpect(status().isNoContent());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"password": "password123"}
+		            """))
+		      .andExpect(status().isNoContent());
 
 		assertThat(count("SELECT count(*) FROM comment WHERE id = ?", alicesComment.getId())).isZero();
 		assertThat(count("SELECT count(*) FROM posts WHERE id = ?", bobsPost.getId())).isEqualTo(1);
@@ -280,11 +281,11 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 		assertThat(notifications(bob, carol, "COMMENT_LIKE")).isEqualTo(1);
 
 		mvc.perform(delete(API + "/users/username/alice001").header(HttpHeaders.AUTHORIZATION, bearer(alice))
-		                                                    .contentType(MediaType.APPLICATION_JSON)
-		                                                    .content("""
-		                                                          {"password": "password123"}
-		                                                          """))
-		   .andExpect(status().isNoContent());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"password": "password123"}
+		            """))
+		      .andExpect(status().isNoContent());
 
 		assertThat(count("SELECT count(*) FROM comment WHERE id = ?", thread.comment().getId())).isZero();
 		assertThat(notifications(bob, carol, "COMMENT_LIKE")).isZero();
@@ -325,33 +326,32 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	private Executable commentAndBelowGone(PostTree t) {
 		return () -> assertAll(
 		      () -> assertThat(count("SELECT count(*) FROM comment WHERE id = ?", t.comment().getId())).as("comment")
-		                                                                                               .isZero(),
+		            .isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM comment_likes WHERE comment_id = ?", t.comment().getId()))
-		                                                                                                             .as("comment like")
-		                                                                                                             .isZero(),
+		            .as("comment like")
+		            .isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM comment_reply WHERE id = ?", t.reply().getId())).as("reply")
-		                                                                                                   .isZero(),
+		            .isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM comment_reply_likes WHERE comment_reply_id = ?",
 		            t.reply().getId()))
-		                               .as("reply like")
-		                               .isZero());
+		            .as("reply like")
+		            .isZero());
 	}
 
 	private void assertTreeIntact(PostTree t) {
 		assertAll("untouched tree", //
 		      () -> assertThat(count("SELECT count(*) FROM posts WHERE id = ?", t.post().getId())).isEqualTo(1),
-		      () -> assertThat(count("SELECT count(*) FROM post_images WHERE post_id = ?", t.post().getId())).isEqualTo(
-		            1),
+		      () -> assertThat(count("SELECT count(*) FROM post_images WHERE post_id = ?", t.post().getId()))
+		            .isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM post_likes WHERE post_id = ?", t.post().getId())).isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM post_saves WHERE post_id = ?", t.post().getId())).isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM comment WHERE id = ?", t.comment().getId())).isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM comment_likes WHERE comment_id = ?", t.comment().getId()))
-		                                                                                                             .isEqualTo(
-		                                                                                                                   1),
+		            .isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM comment_reply WHERE id = ?", t.reply().getId())).isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM comment_reply_likes WHERE comment_reply_id = ?",
 		            t.reply().getId()))
-		                               .isEqualTo(1),
+		            .isEqualTo(1),
 		      () -> assertThat(notificationsAbout(t)).isEqualTo(5));
 	}
 }

@@ -51,10 +51,10 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	      throws Exception {
 		// Act + Assert
 		getAsAlice(path).andExpect(status().is(expectedStatus))
-		                .andExpect(jsonPath("$.success").value(false))
-		                .andExpect(jsonPath("$.status").value(expectedStatus))
-		                .andExpect(jsonPath("$.message").value(expectedMessage))
-		                .andExpect(jsonPath("$.errors").doesNotExist());
+		      .andExpect(jsonPath("$.success").value(false))
+		      .andExpect(jsonPath("$.status").value(expectedStatus))
+		      .andExpect(jsonPath("$.message").value(expectedMessage))
+		      .andExpect(jsonPath("$.errors").doesNotExist());
 	}
 
 	// The frontend logs out on any 401 carrying the Bearer challenge. Catches the
@@ -63,9 +63,9 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void unauthorized_returns401WithBearerChallenge() throws Exception {
 		// Act + Assert
 		getAsAlice("/test/unauthorized").andExpect(status().isUnauthorized())
-		                                .andExpect(header().string("WWW-Authenticate", "Bearer"))
-		                                .andExpect(jsonPath("$.status").value(401))
-		                                .andExpect(jsonPath("$.message").value("Invalid username or password."));
+		      .andExpect(header().string("WWW-Authenticate", "Bearer"))
+		      .andExpect(jsonPath("$.status").value(401))
+		      .andExpect(jsonPath("$.message").value("Invalid username or password."));
 	}
 
 	// The login/sign-up throttle tells the client when to retry. Catches
@@ -74,9 +74,9 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void tooManyRequests_returns429WithRetryAfter() throws Exception {
 		// Act + Assert
 		getAsAlice("/test/too-many").andExpect(status().isTooManyRequests())
-		                            .andExpect(header().string("Retry-After", "42"))
-		                            .andExpect(jsonPath("$.status").value(429))
-		                            .andExpect(jsonPath("$.message").value("Too many login attempts."));
+		      .andExpect(header().string("Retry-After", "42"))
+		      .andExpect(jsonPath("$.status").value(429))
+		      .andExpect(jsonPath("$.message").value("Too many login attempts."));
 	}
 
 	/*
@@ -90,10 +90,10 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void accessDenied_returns401_whenAnonymous() throws Exception {
 		// Act + Assert
 		mockMvc.perform(get("/api/instagram/posts/get-by-id/1"))
-		       .andExpect(status().isUnauthorized())
-		       .andExpect(header().string("WWW-Authenticate", "Bearer"))
-		       .andExpect(jsonPath("$.status").value(401))
-		       .andExpect(jsonPath("$.message").value("Authentication is required to access this resource."));
+		      .andExpect(status().isUnauthorized())
+		      .andExpect(header().string("WWW-Authenticate", "Bearer"))
+		      .andExpect(jsonPath("$.status").value(401))
+		      .andExpect(jsonPath("$.message").value("Authentication is required to access this resource."));
 	}
 
 	// AccessDeniedException, authenticated row: the same failing @PreAuthorize for
@@ -103,11 +103,9 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void accessDenied_returns403_whenAuthenticated() throws Exception {
 		// Act + Assert
 		getAsAlice("/api/instagram/posts/get-by-id/1").andExpect(status().isForbidden())
-		                                              .andExpect(header().doesNotExist("WWW-Authenticate"))
-		                                              .andExpect(jsonPath("$.status").value(403))
-		                                              .andExpect(jsonPath("$.message")
-		                                                                              .value(
-		                                                                                    "You are not authorized to perform this action."));
+		      .andExpect(header().doesNotExist("WWW-Authenticate"))
+		      .andExpect(jsonPath("$.status").value(403))
+		      .andExpect(jsonPath("$.message").value("You are not authorized to perform this action."));
 	}
 
 	// @Valid on a body: errors keyed by field, each a list holding every message
@@ -118,17 +116,16 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void invalidBody_returns400WithErrorsPerField() throws Exception {
 		// Act + Assert
 		mockMvc.perform(post("/test/valid-body").with(user("alice001"))
-		                                        .contentType(MediaType.APPLICATION_JSON)
-		                                        .content("""
-		                                              {"name": "", "code": ""}
-		                                              """))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.status").value(400))
-		       .andExpect(jsonPath("$.message").value("Validation failed for one or more fields."))
-		       .andExpect(jsonPath("$.errors.name").value(containsInAnyOrder("Name is required.")))
-		       .andExpect(jsonPath("$.errors.code")
-		                                           .value(containsInAnyOrder("Code is required.",
-		                                                 "Code must be at least 3 characters.")));
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"name": "", "code": ""}
+		            """))
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.status").value(400))
+		      .andExpect(jsonPath("$.message").value("Validation failed for one or more fields."))
+		      .andExpect(jsonPath("$.errors.name").value(containsInAnyOrder("Name is required.")))
+		      .andExpect(jsonPath("$.errors.code")
+		            .value(containsInAnyOrder("Code is required.", "Code must be at least 3 characters.")));
 	}
 
 	// A constraint on a plain @RequestParam (like the bioText @Size in
@@ -138,9 +135,9 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void invalidRequestParam_returns400WithErrorsByParameterName() throws Exception {
 		// Act + Assert
 		mockMvc.perform(get("/test/param-size").param("bio", "too long").with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.status").value(400))
-		       .andExpect(jsonPath("$.errors.bio[0]").value("Bio is too long."));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.status").value(400))
+		      .andExpect(jsonPath("$.errors.bio[0]").value("Bio is too long."));
 	}
 
 	// Malformed JSON is a 400 with a fixed message. The body must not echo
@@ -150,15 +147,14 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void malformedJson_returns400WithoutParserDetails() throws Exception {
 		// Act + Assert
 		mockMvc.perform(post("/test/valid-body").with(user("alice001"))
-		                                        .contentType(MediaType.APPLICATION_JSON)
-		                                        .content("{\"name\": \"x\", oops"))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.message")
-		                                       .value(
-		                                             "The request body could not be read. Please check the format and try again."))
-		       .andExpect(content().string(not(containsString("Unexpected"))))
-		       .andExpect(content().string(not(containsString("JSON parse error"))))
-		       .andExpect(content().string(not(containsString("Source"))));
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("{\"name\": \"x\", oops"))
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.message")
+		            .value("The request body could not be read. Please check the format and try again."))
+		      .andExpect(content().string(not(containsString("Unexpected"))))
+		      .andExpect(content().string(not(containsString("JSON parse error"))))
+		      .andExpect(content().string(not(containsString("Source"))));
 	}
 
 	// A missing required query parameter names the parameter, so the client can
@@ -167,8 +163,8 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void missingParam_returns400NamingTheParameter() throws Exception {
 		// Act + Assert
 		getAsAlice("/test/needs-param").andExpect(status().isBadRequest())
-		                               .andExpect(jsonPath("$.message")
-		                                                               .value("The required parameter 'q' is missing."));
+		      .andExpect(jsonPath("$.message")
+		            .value("The required parameter 'q' is missing."));
 	}
 
 	// B48: a multipart request without its required part is a 400, not a 500.
@@ -181,8 +177,8 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(multipart("/test/needs-part").file(other).with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.message").value("The required part 'image' is missing."));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.message").value("The required part 'image' is missing."));
 	}
 
 	// /typed/abc where a Long is expected: 400 naming the parameter, without
@@ -191,7 +187,7 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void typeMismatch_returns400NamingTheParameter() throws Exception {
 		// Act + Assert
 		getAsAlice("/test/typed/abc").andExpect(status().isBadRequest())
-		                             .andExpect(jsonPath("$.message").value("The parameter 'id' has an invalid value."));
+		      .andExpect(jsonPath("$.message").value("The parameter 'id' has an invalid value."));
 	}
 
 	// A known path called with an unsupported verb is a 405, not a 500 or a 404.
@@ -199,9 +195,9 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void methodNotSupported_returns405() throws Exception {
 		// Act + Assert
 		mockMvc.perform(delete("/test/typed/1").with(user("alice001")))
-		       .andExpect(status().isMethodNotAllowed())
-		       .andExpect(jsonPath("$.status").value(405))
-		       .andExpect(jsonPath("$.message").value("The HTTP method 'DELETE' is not supported for this endpoint."));
+		      .andExpect(status().isMethodNotAllowed())
+		      .andExpect(jsonPath("$.status").value(405))
+		      .andExpect(jsonPath("$.message").value("The HTTP method 'DELETE' is not supported for this endpoint."));
 	}
 
 	// An unmapped URL (authenticated, so security does not answer first) is the
@@ -210,10 +206,8 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void noResourceFound_returns404() throws Exception {
 		// Act + Assert
 		getAsAlice("/test/nothing-here").andExpect(status().isNotFound())
-		                                .andExpect(jsonPath("$.status").value(404))
-		                                .andExpect(jsonPath("$.message")
-		                                                                .value(
-		                                                                      "The URL you are trying to call could not be found."));
+		      .andExpect(jsonPath("$.status").value(404))
+		      .andExpect(jsonPath("$.message").value("The URL you are trying to call could not be found."));
 	}
 
 	// Upload over the limit: 413 and a message naming the configured limit
@@ -223,8 +217,8 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void maxUploadSize_returns413NamingConfiguredLimit() throws Exception {
 		// Act + Assert
 		getAsAlice("/test/max-upload").andExpect(status().isPayloadTooLarge())
-		                              .andExpect(jsonPath("$.status").value(413))
-		                              .andExpect(jsonPath("$.message").value("Image must be 5 MB or smaller."));
+		      .andExpect(jsonPath("$.status").value(413))
+		      .andExpect(jsonPath("$.message").value("Image must be 5 MB or smaller."));
 	}
 
 	/*
@@ -247,11 +241,10 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	      throws Exception {
 		// Act + Assert
 		getAsAlice("/test/data-integrity/" + sqlState).andExpect(status().is(expectedStatus))
-		                                              .andExpect(jsonPath("$.status").value(expectedStatus))
-		                                              .andExpect(jsonPath("$.message").value(expectedMessage))
-		                                              .andExpect(
-		                                                    content().string(not(containsString("uk_secret_constraint"))))
-		                                              .andExpect(content().string(not(containsString("duplicate key"))));
+		      .andExpect(jsonPath("$.status").value(expectedStatus))
+		      .andExpect(jsonPath("$.message").value(expectedMessage))
+		      .andExpect(content().string(not(containsString("uk_secret_constraint"))))
+		      .andExpect(content().string(not(containsString("duplicate key"))));
 	}
 
 	// A ConflictException with field violations groups them by field, keeping
@@ -261,12 +254,9 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void conflictWithViolations_returns409WithErrorsByField() throws Exception {
 		// Act + Assert
 		getAsAlice("/test/conflict-fields").andExpect(status().isConflict())
-		                                   .andExpect(jsonPath("$.message").value("Sign-up conflicts."))
-		                                   .andExpect(jsonPath("$.errors.username[0]").value("Username is taken."))
-		                                   .andExpect(jsonPath("$.errors.email")
-		                                                                        .value(containsInAnyOrder(
-		                                                                              "Email is taken.",
-		                                                                              "Email is reserved.")));
+		      .andExpect(jsonPath("$.message").value("Sign-up conflicts."))
+		      .andExpect(jsonPath("$.errors.username[0]").value("Username is taken."))
+		      .andExpect(jsonPath("$.errors.email").value(containsInAnyOrder("Email is taken.", "Email is reserved.")));
 	}
 
 	// A BadRequestException tied to a field reports it in errors, so the form can
@@ -276,12 +266,8 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void badRequestWithField_returns400WithThatFieldInErrors() throws Exception {
 		// Act + Assert
 		getAsAlice("/test/bad-request-field").andExpect(status().isBadRequest())
-		                                     .andExpect(jsonPath("$.message")
-		                                                                     .value(
-		                                                                           "New password must differ from the current one."))
-		                                     .andExpect(jsonPath("$.errors.password[0]")
-		                                                                                .value(
-		                                                                                      "New password must differ from the current one."));
+		      .andExpect(jsonPath("$.message").value("New password must differ from the current one."))
+		      .andExpect(jsonPath("$.errors.password[0]").value("New password must differ from the current one."));
 	}
 
 	// Anything unhandled is a 500 with a fixed message. The body must carry
@@ -292,16 +278,13 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	void unexpectedException_returns500WithGenericMessageOnly() throws Exception {
 		// Act + Assert
 		getAsAlice("/test/unexpected").andExpect(status().isInternalServerError())
-		                              .andExpect(jsonPath("$.success").value(false))
-		                              .andExpect(jsonPath("$.status").value(500))
-		                              .andExpect(jsonPath("$.message")
-		                                                              .value(
-		                                                                    "An unexpected error occurred. Please try again later."))
-		                              .andExpect(jsonPath("$.errors").doesNotExist())
-		                              .andExpect(
-		                                    content().string(not(containsString(ThrowingController.INTERNAL_DETAIL))))
-		                              .andExpect(content().string(not(containsString("IllegalStateException"))))
-		                              .andExpect(content().string(not(containsString("at com.instragram"))))
-		                              .andExpect(content().string(not(containsString("trace"))));
+		      .andExpect(jsonPath("$.success").value(false))
+		      .andExpect(jsonPath("$.status").value(500))
+		      .andExpect(jsonPath("$.message").value("An unexpected error occurred. Please try again later."))
+		      .andExpect(jsonPath("$.errors").doesNotExist())
+		      .andExpect(content().string(not(containsString(ThrowingController.INTERNAL_DETAIL))))
+		      .andExpect(content().string(not(containsString("IllegalStateException"))))
+		      .andExpect(content().string(not(containsString("at com.instragram"))))
+		      .andExpect(content().string(not(containsString("trace"))));
 	}
 }

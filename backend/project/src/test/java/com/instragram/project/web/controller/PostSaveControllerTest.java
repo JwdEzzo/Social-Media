@@ -34,8 +34,8 @@ class PostSaveControllerTest extends WebLayerTestBase {
 	void toggleSave_returns204AndPassesCallerAndPostId() throws Exception {
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/post/5").with(user("alice001")))
-		       .andExpect(status().isNoContent())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isNoContent())
+		      .andExpect(content().string(""));
 
 		verify(postSaveService).toggleSave("alice001", 5L);
 	}
@@ -48,8 +48,8 @@ class PostSaveControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/post/99").with(user("alice001")))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.message").value("Post not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("Post not found."));
 	}
 
 	// Viewer hand-off, anonymous row: null viewer, the count is the body.
@@ -71,8 +71,8 @@ class PostSaveControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/post/5/save-count").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(2));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(2));
 		verify(postSaveService).getSaveCount(5L, "alice001");
 	}
 
@@ -86,7 +86,7 @@ class PostSaveControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/post/5/is-saved").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(content().string(String.valueOf(saved)));
+		      .andExpect(status().isOk())
+		      .andExpect(content().string(String.valueOf(saved)));
 	}
 }

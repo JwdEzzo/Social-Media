@@ -109,15 +109,12 @@ class PostRepositoryTest extends RepositoryTestBase {
 		Set<Long> expected = expectedKeys == null
 		      ? Set.of()
 		      : Arrays.stream(expectedKeys.split(" "))
-		              .map(postIds::get)
-		              .collect(Collectors.toSet());
+		            .map(postIds::get)
+		            .collect(Collectors.toSet());
 		String viewer = viewer(viewerName);
 
-		Set<Long> content = query.run(viewer, PageRequest.of(0, 20))
-		                         .map(Post::getId)
-		                         .toSet();
-		long total = query.run(viewer, PageRequest.of(0, 1))
-		                  .getTotalElements();
+		Set<Long> content = query.run(viewer, PageRequest.of(0, 20)).map(Post::getId).toSet();
+		long total = query.run(viewer, PageRequest.of(0, 1)).getTotalElements();
 
 		assertEquals(expected, content, "content");
 		assertEquals(expected.size(), total, "countQuery total");
@@ -237,7 +234,7 @@ class PostRepositoryTest extends RepositoryTestBase {
 
 		// Assert
 		assertEquals(List.of(olderPost.getId(), newerPost.getId()), result.map(Post::getId)
-		                                                                  .getContent());
+		      .getContent());
 	}
 
 	// Same alias rule for saves: ?sort=createdAt orders by when the post was saved.
@@ -261,7 +258,7 @@ class PostRepositoryTest extends RepositoryTestBase {
 
 		// Assert
 		assertEquals(List.of(olderPost.getId(), newerPost.getId()), result.map(Post::getId)
-		                                                                  .getContent());
+		      .getContent());
 	}
 
 	// ---- findByDescriptionContaining (post search) ----
@@ -310,8 +307,8 @@ class PostRepositoryTest extends RepositoryTestBase {
 	void findPostsByFollowing_returnsOnlyFollowedOwnersPosts(String viewer, String expected) {
 		Long viewerId = Map.of("privowner", privOwner, "follower1", follower, "stranger1", stranger, "pending01",
 		      pending)
-		                   .get(viewer)
-		                   .getId();
+		      .get(viewer)
+		      .getId();
 		assertVisible((v, p) -> repository.findPostsByFollowing(viewerId, p), viewer, expected);
 	}
 

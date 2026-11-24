@@ -177,12 +177,10 @@ public class AppUserController {
 		String contentType = appUserService.getProfileImageContentType(id);
 		ByteArrayResource resource = new ByteArrayResource(bytes);
 		return ResponseEntity.ok()
-		                     .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
-		                     .contentType(MediaType
-		                                           .parseMediaType(contentType != null
-		                                                 ? contentType
-		                                                 : MediaType.APPLICATION_OCTET_STREAM_VALUE))
-		                     .body(resource);
+		      .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
+		      .contentType(MediaType
+		            .parseMediaType(contentType != null ? contentType : MediaType.APPLICATION_OCTET_STREAM_VALUE))
+		      .body(resource);
 	}
 
 	// PUT: Update credentials (email, username, password); returns a new token

@@ -117,7 +117,7 @@ public class AppUserService {
 
 	public Page<GetUserResponse> getAllUsersExcludingCurrentUser(String username, Pageable pageable) {
 		return appUserRepository.findByUsernameNot(username, pageable)
-		                        .map(mappingMethods::convertAppUserEntityToGetUserResponse);
+		      .map(mappingMethods::convertAppUserEntityToGetUserResponse);
 	}
 
 	/**
@@ -154,7 +154,7 @@ public class AppUserService {
 		followService.requireCanView(viewerUsername, getUserByIdOrThrow(userId));
 
 		return followRepository.findFollowersByUserId(userId, pageable)
-		                       .map(mappingMethods::convertAppUserEntityToGetUserResponse);
+		      .map(mappingMethods::convertAppUserEntityToGetUserResponse);
 	}
 
 	/**
@@ -167,7 +167,7 @@ public class AppUserService {
 		followService.requireCanView(viewerUsername, getUserByIdOrThrow(userId));
 
 		return followRepository.findFollowingsByUserId(userId, pageable)
-		                       .map(mappingMethods::convertAppUserEntityToGetUserResponse);
+		      .map(mappingMethods::convertAppUserEntityToGetUserResponse);
 	}
 
 	/**
@@ -175,10 +175,10 @@ public class AppUserService {
 	 */
 	public Page<SearchUserResponse> getUsersWhoLikedPost(Long postId, String viewerUsername, Pageable pageable) {
 		Post post = postRepository.findById(postId)
-		                          .orElseThrow(() -> new NotFoundException("Post with id " + postId + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("Post with id " + postId + " was not found."));
 		followService.requireCanView(viewerUsername, post.getAppUser());
 		return postLikeRepository.findLikersByPostId(postId, pageable)
-		                         .map(mappingMethods::convertAppUserEntityToSearchUserResponse);
+		      .map(mappingMethods::convertAppUserEntityToSearchUserResponse);
 	}
 
 	/**
@@ -283,7 +283,7 @@ public class AppUserService {
 			appUserRepository.save(user);
 
 			ProfilePicture picture = profilePictureRepository.findByAppUserId(user.getId())
-			                                                 .orElseGet(ProfilePicture::new);
+			      .orElseGet(ProfilePicture::new);
 			picture.setAppUser(user);
 			picture.setImageData(data);
 			picture.setImageName(image.getOriginalFilename());
@@ -346,9 +346,8 @@ public class AppUserService {
 	@Transactional
 	public byte[] getProfileImageBytes(Long id) {
 		return profilePictureRepository.findByAppUserId(id)
-		                               .map(ProfilePicture::getImageData)
-		                               .orElseThrow(() -> new NotFoundException(
-		                                     "No profile picture is stored for user with id " + id + "."));
+		      .map(ProfilePicture::getImageData)
+		      .orElseThrow(() -> new NotFoundException("No profile picture is stored for user with id " + id + "."));
 	}
 
 	/**
@@ -358,8 +357,8 @@ public class AppUserService {
 	@Transactional
 	public String getProfileImageContentType(Long id) {
 		return profilePictureRepository.findByAppUserId(id)
-		                               .map(ProfilePicture::getImageType)
-		                               .orElse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+		      .map(ProfilePicture::getImageType)
+		      .orElse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
 	}
 
 	// ===================== PRIVATE HELPERS =====================
@@ -368,7 +367,7 @@ public class AppUserService {
 	 */
 	private AppUser getUserByUsernameOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		      .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	/**
@@ -376,7 +375,7 @@ public class AppUserService {
 	 */
 	private AppUser getUserByIdOrThrow(Long id) {
 		return appUserRepository.findById(id)
-		                        .orElseThrow(() -> new NotFoundException("User with id " + id + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("User with id " + id + " was not found."));
 	}
 
 	/**

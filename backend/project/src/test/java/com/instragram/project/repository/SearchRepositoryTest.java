@@ -108,10 +108,8 @@ class SearchRepositoryTest extends RepositoryTestBase {
 		// Assert
 		assertEquals(1, affected);
 		assertEquals(1, searchCount(alice));
-		RecentSearch after = repository.findById(existing.getId())
-		                               .orElseThrow();
-		assertTrue(after.getCreatedAt()
-		                .isAfter(LocalDateTime.of(2020, 1, 1, 0, 0)));
+		RecentSearch after = repository.findById(existing.getId()).orElseThrow();
+		assertTrue(after.getCreatedAt().isAfter(LocalDateTime.of(2020, 1, 1, 0, 0)));
 	}
 
 	// The conflict target includes the user: bob searching alice's term gets his own row, and
@@ -130,8 +128,8 @@ class SearchRepositoryTest extends RepositoryTestBase {
 		assertEquals(1, searchCount(alice));
 		assertEquals(1, searchCount(bob));
 		assertEquals(LocalDateTime.of(2020, 1, 1, 0, 0), repository.findById(alices.getId())
-		                                                           .orElseThrow()
-		                                                           .getCreatedAt());
+		      .orElseThrow()
+		      .getCreatedAt());
 	}
 
 	// ---- trimToMostRecent ----
@@ -152,8 +150,8 @@ class SearchRepositoryTest extends RepositoryTestBase {
 
 		// Assert
 		Set<String> newest20 = IntStream.rangeClosed(5, 24)
-		                                .mapToObj("t%02d"::formatted)
-		                                .collect(Collectors.toSet());
+		      .mapToObj("t%02d"::formatted)
+		      .collect(Collectors.toSet());
 		assertEquals(newest20, terms(alice));
 		assertEquals(25, searchCount(bob));
 	}

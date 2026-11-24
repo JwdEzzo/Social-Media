@@ -91,9 +91,9 @@ class NotificationRepositoryTest extends RepositoryTestBase {
 
 	private Set<Long> remainingIds() {
 		return repository.findAll()
-		                 .stream()
-		                 .map(Notification::getId)
-		                 .collect(Collectors.toSet());
+		      .stream()
+		      .map(Notification::getId)
+		      .collect(Collectors.toSet());
 	}
 
 	// ---- deleteAllForPost ----
@@ -288,8 +288,8 @@ class NotificationRepositoryTest extends RepositoryTestBase {
 
 		// Assert
 		assertEquals(List.of(apr.getId(), mar.getId(), feb.getId()), result.stream()
-		                                                                   .map(Notification::getId)
-		                                                                   .toList());
+		      .map(Notification::getId)
+		      .toList());
 	}
 
 	// The unread badge and "mark all read": only that recipient's rows with that isRead value.
@@ -306,9 +306,9 @@ class NotificationRepositoryTest extends RepositoryTestBase {
 
 		// Act + Assert
 		assertEquals(Set.of(unread1.getId(), unread2.getId()), repository.findByRecipientIdAndIsRead(alice.getId(), false)
-		                                                                 .stream()
-		                                                                 .map(Notification::getId)
-		                                                                 .collect(Collectors.toSet()));
+		      .stream()
+		      .map(Notification::getId)
+		      .collect(Collectors.toSet()));
 		assertEquals(2, repository.countByRecipientIdAndIsRead(alice.getId(), false));
 		assertEquals(1, repository.countByRecipientIdAndIsRead(alice.getId(), true));
 	}

@@ -30,8 +30,8 @@ class SignUpRequestValidationTest {
 		Set<ConstraintViolation<SignUpRequest>> violations = validator.validate(request);
 		assertFalse(violations.isEmpty(), "expected a violation on " + field);
 		Set<String> fields = violations.stream()
-		                               .map(v -> v.getPropertyPath().toString())
-		                               .collect(Collectors.toSet());
+		      .map(v -> v.getPropertyPath().toString())
+		      .collect(Collectors.toSet());
 		assertEquals(Set.of(field), fields, "unexpected violations: " + violations);
 	}
 

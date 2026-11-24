@@ -45,13 +45,13 @@ class PostImageRepositoryTest extends RepositoryTestBase {
 
 		// Act
 		PostImage found = repository.findByPostId(withImage.getId())
-		                            .orElseThrow();
+		      .orElseThrow();
 
 		// Assert
 		assertEquals(saved.getId(), found.getId());
 		assertArrayEquals(new byte[]{1, 2, 3}, found.getImageData());
 		assertTrue(repository.findByPostId(withoutImage.getId())
-		                     .isEmpty());
+		      .isEmpty());
 	}
 
 	/*

@@ -151,9 +151,8 @@ public class FollowService {
 
 		// Get the requests
 		return followRequestRepository
-		                              .findAllByTargetIdAndStatus(targetUser.getId(), FollowRequestStatus.PENDING,
-		                                    pageable)
-		                              .map(mappingMethods::convertFollowRequestToResponse);
+		      .findAllByTargetIdAndStatus(targetUser.getId(), FollowRequestStatus.PENDING, pageable)
+		      .map(mappingMethods::convertFollowRequestToResponse);
 
 	}
 
@@ -240,10 +239,9 @@ public class FollowService {
 		AppUser target = getUserOrThrow(targetUsername);
 
 		return followRequestRepository
-		                              .findByRequesterIdAndTargetIdAndStatus(requester.getId(), target.getId(),
-		                                    FollowRequestStatus.PENDING)
-		                              .map(FollowRequest::getId)
-		                              .orElse(null);
+		      .findByRequesterIdAndTargetIdAndStatus(requester.getId(), target.getId(), FollowRequestStatus.PENDING)
+		      .map(FollowRequest::getId)
+		      .orElse(null);
 	}
 
 	/**
@@ -265,8 +263,8 @@ public class FollowService {
 
 		AppUser user = getUserOrThrow(requesterUsername);
 		return followRequestRepository
-		                              .findAllByRequesterIdAndStatus(user.getId(), FollowRequestStatus.PENDING, pageable)
-		                              .map(mappingMethods::convertFollowRequestToResponse);
+		      .findAllByRequesterIdAndStatus(user.getId(), FollowRequestStatus.PENDING, pageable)
+		      .map(mappingMethods::convertFollowRequestToResponse);
 	}
 
 	/**
@@ -280,13 +278,12 @@ public class FollowService {
 
 	private AppUser getUserOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
-		                        .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
+		      .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
 	private FollowRequest getFollowRequestOrThrow(Long id) {
 		return followRequestRepository.findById(id)
-		                              .orElseThrow(
-		                                    () -> new NotFoundException("Follow request " + id + " was not found."));
+		      .orElseThrow(() -> new NotFoundException("Follow request " + id + " was not found."));
 	}
 
 	/**

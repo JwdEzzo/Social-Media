@@ -63,8 +63,8 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 		mvc.perform(getAs(alice, API + "/follow-requests/incoming/count")).andExpect(content().string("1"));
 		mvc.perform(getAs(carol, API + "/follow-requests/outgoing/count")).andExpect(content().string("1"));
 		mvc.perform(getAs(alice, API + "/follow-requests/incoming"))
-		   .andExpect(jsonPath("$.content[0].requesterUsername").value("carol001"))
-		   .andExpect(jsonPath("$.content[0].status").value("PENDING"));
+		      .andExpect(jsonPath("$.content[0].requesterUsername").value("carol001"))
+		      .andExpect(jsonPath("$.content[0].status").value("PENDING"));
 		mvc.perform(getAs(carol, API + "/follows/already-follows/alice001")).andExpect(content().string("false"));
 
 		assertThat(count("SELECT count(*) FROM follows")).isZero();
@@ -88,8 +88,7 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 		follow(carol, "alice001").andExpect(status().isNoContent());
 
 		follow(carol, "alice001").andExpect(status().isConflict())
-		                         .andExpect(jsonPath("$.message").value(
-		                               "You have already sent a follow request to 'alice001'."));
+		      .andExpect(jsonPath("$.message").value("You have already sent a follow request to 'alice001'."));
 
 		assertThat(count("SELECT count(*) FROM follow_requests")).isEqualTo(1);
 		assertThat(notifications(alice, carol, "FOLLOW_REQUEST_SENT")).isEqualTo(1);
@@ -117,19 +116,18 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 
 		// step: alice accepts
 		mvc.perform(put(API + "/follow-requests/accept/" + requestId).header(HttpHeaders.AUTHORIZATION, bearer(alice)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 
 		// step: carol follows and sees the post
 		mvc.perform(getAs(carol, API + "/follows/already-follows/alice001")).andExpect(content().string("true"));
 		mvc.perform(getAs(carol, API + "/follows/pending-request/alice001")).andExpect(content().string("0"));
 		mvc.perform(getAs(alice, API + "/follow-requests/incoming/count")).andExpect(content().string("0"));
 		mvc.perform(getAs(carol, API + "/posts/get-by-id/" + post.getId()))
-		   .andExpect(status().isOk())
-		   .andExpect(jsonPath("$.description").value("followers only"));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.description").value("followers only"));
 
 		assertThat(jdbc.queryForObject("SELECT status FROM follow_requests WHERE id = ?", String.class, requestId))
-		                                                                                                           .isEqualTo(
-		                                                                                                                 "ACCEPTED");
+		      .isEqualTo("ACCEPTED");
 		assertThat(notifications(alice, carol, "FOLLOW_REQUEST_SENT")).isZero();
 		assertThat(notifications(carol, alice, "FOLLOW_REQUEST_ACCEPTED")).isEqualTo(1);
 	}
@@ -147,7 +145,7 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 		follow(carol, "alice001").andExpect(status().isNoContent());
 		mvc.perform(put(API + "/follow-requests/accept/" + pendingRequestId(carol, "alice001")).header(
 		      HttpHeaders.AUTHORIZATION, bearer(alice)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 
 		// step: unfollow (the same toggle endpoint)
 		follow(carol, "alice001").andExpect(status().isNoContent());
@@ -175,12 +173,11 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 
 		// step: alice declines
 		mvc.perform(put(API + "/follow-requests/decline/" + firstId).header(HttpHeaders.AUTHORIZATION, bearer(alice)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 
 		assertThat(count("SELECT count(*) FROM follows")).isZero();
 		assertThat(jdbc.queryForObject("SELECT status FROM follow_requests WHERE id = ?", String.class, firstId))
-		                                                                                                         .isEqualTo(
-		                                                                                                               "DECLINED");
+		      .isEqualTo("DECLINED");
 		assertThat(notifications(alice, carol, "FOLLOW_REQUEST_SENT")).isZero();
 		assertThat(count("SELECT count(*) FROM notification WHERE recipient_id = ?", carol.getId())).isZero();
 
@@ -201,7 +198,7 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 		long requestId = pendingRequestId(carol, "alice001");
 
 		mvc.perform(delete(API + "/follow-requests/cancel/" + requestId).header(HttpHeaders.AUTHORIZATION, bearer(carol)))
-		   .andExpect(status().isNoContent());
+		      .andExpect(status().isNoContent());
 
 		mvc.perform(getAs(alice, API + "/follow-requests/incoming/count")).andExpect(content().string("0"));
 		assertThat(count("SELECT count(*) FROM follow_requests")).isZero();
@@ -230,20 +227,19 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 			for (String action : new String[]{"accept", "decline"}) {
 				mvc.perform(put(API + "/follow-requests/" + action + "/" + requestId).header(HttpHeaders.AUTHORIZATION,
 				      bearer(intruder)))
-				   .andExpect(status().isForbidden())
-				   .andExpect(jsonPath("$.message").value("You cannot respond to this follow request."));
+				      .andExpect(status().isForbidden())
+				      .andExpect(jsonPath("$.message").value("You cannot respond to this follow request."));
 			}
 		}
 		for (AppUser intruder : new AppUser[]{dave, alice}) {
 			mvc.perform(delete(API + "/follow-requests/cancel/" + requestId).header(HttpHeaders.AUTHORIZATION,
 			      bearer(intruder)))
-			   .andExpect(status().isForbidden())
-			   .andExpect(jsonPath("$.message").value("You cannot cancel this follow request."));
+			      .andExpect(status().isForbidden())
+			      .andExpect(jsonPath("$.message").value("You cannot cancel this follow request."));
 		}
 
 		assertThat(jdbc.queryForObject("SELECT status FROM follow_requests WHERE id = ?", String.class, requestId))
-		                                                                                                           .isEqualTo(
-		                                                                                                                 "PENDING");
+		      .isEqualTo("PENDING");
 		assertThat(count("SELECT count(*) FROM follows")).isZero();
 		assertThat(notifications(alice, carol, "FOLLOW_REQUEST_SENT")).isEqualTo(1);
 	}
@@ -271,8 +267,8 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 
 		// step: alice goes public
 		mvc.perform(patch(API + "/users/toggle-account-status").header(HttpHeaders.AUTHORIZATION, bearer(alice)))
-		   .andExpect(status().isOk())
-		   .andExpect(content().string("\"PUBLIC\""));
+		      .andExpect(status().isOk())
+		      .andExpect(content().string("\"PUBLIC\""));
 
 		// step: both requesters follow and see the post
 		for (AppUser requester : new AppUser[]{carol, dave}) {
@@ -295,9 +291,9 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 	/** The id of {@code requester}'s PENDING request to {@code target}, 0 if there is none. */
 	private long pendingRequestId(AppUser requester, String target) throws Exception {
 		return Long.parseLong(mvc.perform(getAs(requester, API + "/follows/pending-request/" + target))
-		                         .andExpect(status().isOk())
-		                         .andReturn()
-		                         .getResponse()
-		                         .getContentAsString());
+		      .andExpect(status().isOk())
+		      .andReturn()
+		      .getResponse()
+		      .getContentAsString());
 	}
 }

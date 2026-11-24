@@ -173,12 +173,10 @@ public class PostController {
 		String contentType = postImage.getImageType();
 		ByteArrayResource resource = new ByteArrayResource(bytes);
 		return ResponseEntity.ok()
-		                     .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
-		                     .contentType(MediaType
-		                                           .parseMediaType(contentType != null
-		                                                 ? contentType
-		                                                 : MediaType.APPLICATION_OCTET_STREAM_VALUE))
-		                     .body(resource);
+		      .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
+		      .contentType(MediaType
+		            .parseMediaType(contentType != null ? contentType : MediaType.APPLICATION_OCTET_STREAM_VALUE))
+		      .body(resource);
 	}
 
 	// PUT : Update/Edit a post; the image part is optional and replaces the current

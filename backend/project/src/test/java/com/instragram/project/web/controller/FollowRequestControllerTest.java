@@ -65,13 +65,13 @@ class FollowRequestControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/incoming").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].requestId").value(42))
-		       .andExpect(jsonPath("$.content[0].requesterUsername").value("bobby123"))
-		       .andExpect(jsonPath("$.content[0].targetUsername").value("alice001"))
-		       .andExpect(jsonPath("$.content[0].status").value("PENDING"))
-		       .andExpect(jsonPath("$.content[0].createdAt").value("2026-05-06T07:08:00"))
-		       .andExpect(jsonPath("$.page.totalElements").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].requestId").value(42))
+		      .andExpect(jsonPath("$.content[0].requesterUsername").value("bobby123"))
+		      .andExpect(jsonPath("$.content[0].targetUsername").value("alice001"))
+		      .andExpect(jsonPath("$.content[0].status").value("PENDING"))
+		      .andExpect(jsonPath("$.content[0].createdAt").value("2026-05-06T07:08:00"))
+		      .andExpect(jsonPath("$.page.totalElements").value(1));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -90,11 +90,11 @@ class FollowRequestControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/outgoing").param("page", "1")
-		                                       .param("size", "5")
-		                                       .param("sort", "createdAt,asc")
-		                                       .with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.page.totalElements").value(0));
+		      .param("size", "5")
+		      .param("sort", "createdAt,asc")
+		      .with(user("alice001")))
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.page.totalElements").value(0));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -112,7 +112,7 @@ class FollowRequestControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/incoming").param("size", "1000").with(user("alice001")))
-		       .andExpect(status().isOk());
+		      .andExpect(status().isOk());
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -126,7 +126,7 @@ class FollowRequestControllerTest extends WebLayerTestBase {
 	void getIncoming_returns400AndSkipsService_whenSortFieldNotAllowed() throws Exception {
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/incoming").param("sort", "requester.email").with(user("alice001")))
-		       .andExpect(status().isBadRequest());
+		      .andExpect(status().isBadRequest());
 
 		verifyNoInteractions(followService);
 	}
@@ -142,11 +142,11 @@ class FollowRequestControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/incoming/count").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(3));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(3));
 		mockMvc.perform(get(BASE + "/outgoing/count").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(1));
 	}
 
 	// ----------------------------------------------------------- respond / cancel
@@ -162,8 +162,8 @@ class FollowRequestControllerTest extends WebLayerTestBase {
 	void accept_returns204AndRespondsWithTrue() throws Exception {
 		// Act + Assert
 		mockMvc.perform(put(BASE + "/accept/42").with(user("alice001")))
-		       .andExpect(status().isNoContent())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isNoContent())
+		      .andExpect(content().string(""));
 
 		verify(followService).respondToFollowRequest(42L, "alice001", true);
 	}
@@ -183,13 +183,12 @@ class FollowRequestControllerTest extends WebLayerTestBase {
 	void accept_returns403_whenServiceThrowsForbidden() throws Exception {
 		// Arrange
 		doThrow(new ForbiddenException("This request is not addressed to you.")).when(followService)
-		                                                                        .respondToFollowRequest(42L,
-		                                                                              "mallory9", true);
+		      .respondToFollowRequest(42L, "mallory9", true);
 
 		// Act + Assert
 		mockMvc.perform(put(BASE + "/accept/42").with(user("mallory9")))
-		       .andExpect(status().isForbidden())
-		       .andExpect(jsonPath("$.message").value("This request is not addressed to you."));
+		      .andExpect(status().isForbidden())
+		      .andExpect(jsonPath("$.message").value("This request is not addressed to you."));
 	}
 
 	// The requester withdraws their own request: id and caller to the service; 204.

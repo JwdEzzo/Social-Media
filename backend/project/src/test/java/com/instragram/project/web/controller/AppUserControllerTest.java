@@ -115,12 +115,12 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(post(BASE + "/login").with(fromClientIp())
-		                                     .contentType(MediaType.APPLICATION_JSON)
-		                                     .content(LOGIN_BODY))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.token").value("jwt-token"))
-		       .andExpect(jsonPath("$.username").value("alice001"))
-		       .andExpect(jsonPath("$.password").doesNotExist());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content(LOGIN_BODY))
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.token").value("jwt-token"))
+		      .andExpect(jsonPath("$.username").value("alice001"))
+		      .andExpect(jsonPath("$.password").doesNotExist());
 
 		// Assert
 		ArgumentCaptor<LoginRequest> sent = ArgumentCaptor.forClass(LoginRequest.class);
@@ -143,17 +143,15 @@ class AppUserControllerTest extends WebLayerTestBase {
 	void login_returns429AndSkipsService_whenThrottled() throws Exception {
 		// Arrange
 		doThrow(new TooManyRequestsException("Too many login attempts. Please try again later.", 30))
-		                                                                                             .when(authThrottle)
-		                                                                                             .beforeLogin(
-		                                                                                                   CLIENT_IP,
-		                                                                                                   "alice001");
+		      .when(authThrottle)
+		      .beforeLogin(CLIENT_IP, "alice001");
 
 		// Act
 		mockMvc.perform(post(BASE + "/login").with(fromClientIp())
-		                                     .contentType(MediaType.APPLICATION_JSON)
-		                                     .content(LOGIN_BODY))
-		       .andExpect(status().isTooManyRequests())
-		       .andExpect(header().string("Retry-After", "30"));
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content(LOGIN_BODY))
+		      .andExpect(status().isTooManyRequests())
+		      .andExpect(header().string("Retry-After", "30"));
 
 		// Assert
 		verifyNoInteractions(appUserService);
@@ -175,10 +173,10 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(post(BASE + "/login").with(fromClientIp())
-		                                     .contentType(MediaType.APPLICATION_JSON)
-		                                     .content(LOGIN_BODY))
-		       .andExpect(status().isUnauthorized())
-		       .andExpect(jsonPath("$.message").value("Invalid username or password."));
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content(LOGIN_BODY))
+		      .andExpect(status().isUnauthorized())
+		      .andExpect(jsonPath("$.message").value("Invalid username or password."));
 
 		// Assert
 		InOrder order = inOrder(authThrottle, appUserService);
@@ -217,14 +215,14 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(post(BASE + "/sign-up").with(fromClientIp())
-		                                       .contentType(MediaType.APPLICATION_JSON)
-		                                       .content(SIGN_UP_BODY))
-		       .andExpect(status().isCreated())
-		       .andExpect(jsonPath("$.id").value(1))
-		       .andExpect(jsonPath("$.username").value("alice001"))
-		       .andExpect(jsonPath("$.email").value("alice@example.com"))
-		       .andExpect(jsonPath("$.createdAt").value("2026-11-23 10:00:00"))
-		       .andExpect(jsonPath("$.password").doesNotExist());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content(SIGN_UP_BODY))
+		      .andExpect(status().isCreated())
+		      .andExpect(jsonPath("$.id").value(1))
+		      .andExpect(jsonPath("$.username").value("alice001"))
+		      .andExpect(jsonPath("$.email").value("alice@example.com"))
+		      .andExpect(jsonPath("$.createdAt").value("2026-11-23 10:00:00"))
+		      .andExpect(jsonPath("$.password").doesNotExist());
 
 		// Assert
 		ArgumentCaptor<SignUpRequest> sent = ArgumentCaptor.forClass(SignUpRequest.class);
@@ -242,16 +240,15 @@ class AppUserControllerTest extends WebLayerTestBase {
 	void signUp_returns429AndSkipsService_whenThrottled() throws Exception {
 		// Arrange
 		doThrow(new TooManyRequestsException("Too many sign-up attempts. Please try again later.", 60))
-		                                                                                               .when(authThrottle)
-		                                                                                               .beforeSignUp(
-		                                                                                                     CLIENT_IP);
+		      .when(authThrottle)
+		      .beforeSignUp(CLIENT_IP);
 
 		// Act
 		mockMvc.perform(post(BASE + "/sign-up").with(fromClientIp())
-		                                       .contentType(MediaType.APPLICATION_JSON)
-		                                       .content(SIGN_UP_BODY))
-		       .andExpect(status().isTooManyRequests())
-		       .andExpect(header().string("Retry-After", "60"));
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content(SIGN_UP_BODY))
+		      .andExpect(status().isTooManyRequests())
+		      .andExpect(header().string("Retry-After", "60"));
 
 		// Assert
 		verifyNoInteractions(appUserService);
@@ -280,8 +277,8 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(patch(BASE + "/toggle-account-status").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value("PRIVATE"));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value("PRIVATE"));
 		verify(appUserService).toggleAccountStatus("alice001");
 	}
 
@@ -296,13 +293,13 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/me").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.id").value(1))
-		       .andExpect(jsonPath("$.email").value("alice@example.com"))
-		       .andExpect(jsonPath("$.username").value("alice001"))
-		       .andExpect(jsonPath("$.accountStatus").value("PUBLIC"))
-		       .andExpect(jsonPath("$.password").doesNotExist())
-		       .andExpect(jsonPath("$.tokenVersion").doesNotExist());
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.id").value(1))
+		      .andExpect(jsonPath("$.email").value("alice@example.com"))
+		      .andExpect(jsonPath("$.username").value("alice001"))
+		      .andExpect(jsonPath("$.accountStatus").value("PUBLIC"))
+		      .andExpect(jsonPath("$.password").doesNotExist())
+		      .andExpect(jsonPath("$.tokenVersion").doesNotExist());
 		verify(appUserService).getCurrentUser("alice001");
 	}
 
@@ -317,14 +314,14 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/username/bobby123").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.id").value(2))
-		       .andExpect(jsonPath("$.username").value("bobby123"))
-		       .andExpect(jsonPath("$.bioText").value("hi"))
-		       .andExpect(jsonPath("$.profilePictureUrl").value("/api/instagram/users/id/2/profile-image/preview"))
-		       .andExpect(jsonPath("$.email").doesNotExist())
-		       .andExpect(jsonPath("$.password").doesNotExist())
-		       .andExpect(jsonPath("$.tokenVersion").doesNotExist());
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.id").value(2))
+		      .andExpect(jsonPath("$.username").value("bobby123"))
+		      .andExpect(jsonPath("$.bioText").value("hi"))
+		      .andExpect(jsonPath("$.profilePictureUrl").value("/api/instagram/users/id/2/profile-image/preview"))
+		      .andExpect(jsonPath("$.email").doesNotExist())
+		      .andExpect(jsonPath("$.password").doesNotExist())
+		      .andExpect(jsonPath("$.tokenVersion").doesNotExist());
 	}
 
 	// One service exception for this controller: proves GlobalExceptionHandler
@@ -336,8 +333,8 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/username/ghost999").with(user("alice001")))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.message").value("User not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("User not found."));
 	}
 
 	// The numeric id from the path reaches the service.
@@ -348,8 +345,8 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/id/2").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.username").value("bobby123"));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.username").value("bobby123"));
 		verify(appUserService).getUserById(2L);
 	}
 
@@ -367,11 +364,11 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE).with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].username").value("bobby123"))
-		       .andExpect(jsonPath("$.content[0].email").doesNotExist())
-		       .andExpect(jsonPath("$.page.totalElements").value(1))
-		       .andExpect(jsonPath("$.page.size").value(10));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].username").value("bobby123"))
+		      .andExpect(jsonPath("$.content[0].email").doesNotExist())
+		      .andExpect(jsonPath("$.page.totalElements").value(1))
+		      .andExpect(jsonPath("$.page.size").value(10));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -416,12 +413,12 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/excluded").param("page", "2")
-		                                       .param("size", "5")
-		                                       .param("sort", "username,desc")
-		                                       .with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content").isArray())
-		       .andExpect(jsonPath("$.page.totalElements").value(0));
+		      .param("size", "5")
+		      .param("sort", "username,desc")
+		      .with(user("alice001")))
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content").isArray())
+		      .andExpect(jsonPath("$.page.totalElements").value(0));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -465,10 +462,10 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/liked-post/9").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].id").value(2))
-		       .andExpect(jsonPath("$.content[0].username").value("bobby123"))
-		       .andExpect(jsonPath("$.page.totalElements").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].id").value(2))
+		      .andExpect(jsonPath("$.content[0].username").value("bobby123"))
+		      .andExpect(jsonPath("$.page.totalElements").value(1));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -490,10 +487,10 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/id/2/profile-image/preview"))
-		       .andExpect(status().isOk())
-		       .andExpect(header().string("Content-Type", "image/jpeg"))
-		       .andExpect(header().string("Content-Length", "4"))
-		       .andExpect(content().bytes(bytes));
+		      .andExpect(status().isOk())
+		      .andExpect(header().string("Content-Type", "image/jpeg"))
+		      .andExpect(header().string("Content-Length", "4"))
+		      .andExpect(content().bytes(bytes));
 	}
 
 	// An image stored without a type falls back to application/octet-stream
@@ -506,9 +503,9 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/id/2/profile-image/preview"))
-		       .andExpect(status().isOk())
-		       .andExpect(header().string("Content-Type", "application/octet-stream"))
-		       .andExpect(header().string("Content-Length", "2"));
+		      .andExpect(status().isOk())
+		      .andExpect(header().string("Content-Type", "application/octet-stream"))
+		      .andExpect(header().string("Content-Length", "2"));
 	}
 
 	// ------------------------------------------------------ update credentials
@@ -523,14 +520,14 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(put(BASE + "/username/alice001/update-credentials").with(user("alice001"))
-		                                                                   .contentType(MediaType.APPLICATION_JSON)
-		                                                                   .content("""
-		                                                                         {"username": "alice002",
-		                                                                          "oldPassword": "password123"}
-		                                                                         """))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.token").value("new-token"))
-		       .andExpect(jsonPath("$.username").value("alice002"));
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"username": "alice002",
+		             "oldPassword": "password123"}
+		            """))
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.token").value("new-token"))
+		      .andExpect(jsonPath("$.username").value("alice002"));
 
 		// Assert
 		ArgumentCaptor<UpdateCredentialsRequest> sent = ArgumentCaptor.forClass(UpdateCredentialsRequest.class);
@@ -546,12 +543,12 @@ class AppUserControllerTest extends WebLayerTestBase {
 	void updateCredentials_returns403AndSkipsService_whenCallerIsNotOwner() throws Exception {
 		// Act + Assert
 		mockMvc.perform(put(BASE + "/username/alice001/update-credentials").with(user("bobby123"))
-		                                                                   .contentType(MediaType.APPLICATION_JSON)
-		                                                                   .content("""
-		                                                                         {"oldPassword": "password123"}
-		                                                                         """))
-		       .andExpect(status().isForbidden())
-		       .andExpect(jsonPath("$.message").value("You can only change your own credentials."));
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"oldPassword": "password123"}
+		            """))
+		      .andExpect(status().isForbidden())
+		      .andExpect(jsonPath("$.message").value("You can only change your own credentials."));
 
 		verifyNoInteractions(appUserService);
 	}
@@ -561,12 +558,12 @@ class AppUserControllerTest extends WebLayerTestBase {
 	void updateCredentials_returns400AndSkipsService_whenBodyInvalid() throws Exception {
 		// Act + Assert
 		mockMvc.perform(put(BASE + "/username/alice001/update-credentials").with(user("alice001"))
-		                                                                   .contentType(MediaType.APPLICATION_JSON)
-		                                                                   .content("""
-		                                                                         {"username": "alice002"}
-		                                                                         """))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.oldPassword").exists());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"username": "alice002"}
+		            """))
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.oldPassword").exists());
 
 		verifyNoInteractions(appUserService);
 	}
@@ -585,11 +582,9 @@ class AppUserControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/username/alice001/update-profile-upload").file(image)
-		                                                                                            .param("bioText",
-		                                                                                                  "New bio")
-		                                                                                            .with(user(
-		                                                                                                  "alice001")))
-		       .andExpect(status().isNoContent());
+		      .param("bioText", "New bio")
+		      .with(user("alice001")))
+		      .andExpect(status().isNoContent());
 
 		// Assert
 		ArgumentCaptor<UpdateProfileRequest> update = ArgumentCaptor.forClass(UpdateProfileRequest.class);
@@ -623,8 +618,10 @@ class AppUserControllerTest extends WebLayerTestBase {
 	@Test
 	void updateProfile_passesBlankBioThrough_toClearIt() throws Exception {
 		// Act
-		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/username/alice001/update-profile-upload").param("bioText",
-		      "").with(user("alice001"))).andExpect(status().isNoContent());
+		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/username/alice001/update-profile-upload")
+		      .param("bioText", "")
+		      .with(user("alice001")))
+		      .andExpect(status().isNoContent());
 
 		// Assert
 		ArgumentCaptor<UpdateProfileRequest> update = ArgumentCaptor.forClass(UpdateProfileRequest.class);
@@ -636,10 +633,11 @@ class AppUserControllerTest extends WebLayerTestBase {
 	@Test
 	void updateProfile_returns403AndSkipsService_whenCallerIsNotOwner() throws Exception {
 		// Act + Assert
-		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/username/alice001/update-profile-upload").param("bioText",
-		      "hacked").with(user("bobby123")))
-		       .andExpect(status().isForbidden())
-		       .andExpect(jsonPath("$.message").value("You can only edit your own profile."));
+		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/username/alice001/update-profile-upload")
+		      .param("bioText", "hacked")
+		      .with(user("bobby123")))
+		      .andExpect(status().isForbidden())
+		      .andExpect(jsonPath("$.message").value("You can only edit your own profile."));
 
 		verifyNoInteractions(appUserService);
 	}
@@ -650,10 +648,11 @@ class AppUserControllerTest extends WebLayerTestBase {
 	@Test
 	void updateProfile_returns400AndSkipsService_whenBioTooLong() throws Exception {
 		// Act + Assert
-		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/username/alice001/update-profile-upload").param("bioText",
-		      "x".repeat(256)).with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.bioText[0]").value("Bio must be at most 255 characters"));
+		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/username/alice001/update-profile-upload")
+		      .param("bioText", "x".repeat(256))
+		      .with(user("alice001")))
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.bioText[0]").value("Bio must be at most 255 characters"));
 
 		verifyNoInteractions(appUserService);
 	}
@@ -665,11 +664,11 @@ class AppUserControllerTest extends WebLayerTestBase {
 	void deleteUser_returns204AndPassesPassword_whenCallerIsOwner() throws Exception {
 		// Act
 		mockMvc.perform(delete(BASE + "/username/alice001").with(user("alice001"))
-		                                                   .contentType(MediaType.APPLICATION_JSON)
-		                                                   .content("""
-		                                                         {"password": "password123"}
-		                                                         """))
-		       .andExpect(status().isNoContent());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"password": "password123"}
+		            """))
+		      .andExpect(status().isNoContent());
 
 		// Assert
 		verify(appUserService).deleteUser("alice001", "password123");
@@ -681,12 +680,12 @@ class AppUserControllerTest extends WebLayerTestBase {
 	void deleteUser_returns403AndSkipsService_whenCallerIsNotOwner() throws Exception {
 		// Act + Assert
 		mockMvc.perform(delete(BASE + "/username/alice001").with(user("bobby123"))
-		                                                   .contentType(MediaType.APPLICATION_JSON)
-		                                                   .content("""
-		                                                         {"password": "password123"}
-		                                                         """))
-		       .andExpect(status().isForbidden())
-		       .andExpect(jsonPath("$.message").value("You can only delete your own account."));
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"password": "password123"}
+		            """))
+		      .andExpect(status().isForbidden())
+		      .andExpect(jsonPath("$.message").value("You can only delete your own account."));
 
 		verifyNoInteractions(appUserService);
 	}
@@ -696,12 +695,12 @@ class AppUserControllerTest extends WebLayerTestBase {
 	void deleteUser_returns400AndSkipsService_whenPasswordBlank() throws Exception {
 		// Act + Assert
 		mockMvc.perform(delete(BASE + "/username/alice001").with(user("alice001"))
-		                                                   .contentType(MediaType.APPLICATION_JSON)
-		                                                   .content("""
-		                                                         {"password": ""}
-		                                                         """))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.password").exists());
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"password": ""}
+		            """))
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.password").exists());
 
 		verifyNoInteractions(appUserService);
 	}

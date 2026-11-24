@@ -108,8 +108,7 @@ class MappingMethodsTest {
 
 		// Act
 		AppUser user = mappingMethods
-		                             .convertSignUpRequestToAppUserEntity(
-		                                   new SignUpRequest("john@email.com", "john", "password123"));
+		      .convertSignUpRequestToAppUserEntity(new SignUpRequest("john@email.com", "john", "password123"));
 
 		// Assert
 		assertEquals("hashed", user.getPassword());
@@ -469,8 +468,7 @@ class MappingMethodsTest {
 
 		// Act
 		List<NotificationResponse> responses = mappingMethods
-		                                                     .convertListNotificationToListNotificationResponse(
-		                                                           notifications);
+		      .convertListNotificationToListNotificationResponse(notifications);
 
 		// Assert
 		assertEquals(2, responses.size());

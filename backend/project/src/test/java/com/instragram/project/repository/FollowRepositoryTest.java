@@ -29,7 +29,7 @@ class FollowRepositoryTest extends RepositoryTestBase {
 
 	private static List<String> usernames(Page<AppUser> page) {
 		return page.map(AppUser::getUsername)
-		           .getContent();
+		      .getContent();
 	}
 
 	private boolean followExists(AppUser follower, AppUser following) {

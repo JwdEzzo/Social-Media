@@ -181,7 +181,7 @@ class PostLikeRepositoryTest extends RepositoryTestBase {
 
 		// Assert
 		assertEquals(List.of("bob00001", "alice001", "carol001"), result.map(AppUser::getUsername)
-		                                                                .getContent());
+		      .getContent());
 	}
 
 	// No countQuery is given, so Spring Data derives one from "SELECT pl.appUser ... ORDER BY".
@@ -204,7 +204,7 @@ class PostLikeRepositoryTest extends RepositoryTestBase {
 
 		// Assert
 		assertEquals(1, result.getContent()
-		                      .size());
+		      .size());
 		assertEquals(2, result.getTotalElements());
 	}
 

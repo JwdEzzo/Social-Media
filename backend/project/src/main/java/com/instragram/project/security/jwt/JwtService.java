@@ -60,14 +60,14 @@ public class JwtService {
 		claims.put(USER_ID_CLAIM, user.getId());
 		claims.put(VERSION_CLAIM, user.getTokenVersion());
 		return Jwts.builder()
-		           .claims()
-		           .add(claims)
-		           .subject(user.getUsername())
-		           .issuedAt(new Date(System.currentTimeMillis()))
-		           .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 hours
-		           .and()
-		           .signWith(getKey())
-		           .compact();
+		      .claims()
+		      .add(claims)
+		      .subject(user.getUsername())
+		      .issuedAt(new Date(System.currentTimeMillis()))
+		      .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 hours
+		      .and()
+		      .signWith(getKey())
+		      .compact();
 	}
 
 	private SecretKey getKey() {
@@ -89,10 +89,10 @@ public class JwtService {
 
 	private Claims extractAllClaims(String token) {
 		return Jwts.parser()
-		           .verifyWith(getKey())
-		           .build()
-		           .parseSignedClaims(token)
-		           .getPayload();
+		      .verifyWith(getKey())
+		      .build()
+		      .parseSignedClaims(token)
+		      .getPayload();
 	}
 
 	/**
@@ -104,15 +104,15 @@ public class JwtService {
 		Claims claims = extractAllClaims(token);
 		AppUser user = principal.getAppUser();
 		return claims.getSubject()
-		             .equals(user.getUsername())
+		      .equals(user.getUsername())
 
 		      && user.getId()
-		             .equals(claims.get(USER_ID_CLAIM, Long.class))
+		            .equals(claims.get(USER_ID_CLAIM, Long.class))
 
 		      && Integer.valueOf(user.getTokenVersion())
-		                .equals(claims.get(VERSION_CLAIM, Integer.class))
+		            .equals(claims.get(VERSION_CLAIM, Integer.class))
 
 		      && !claims.getExpiration()
-		                .before(new Date());
+		            .before(new Date());
 	}
 }

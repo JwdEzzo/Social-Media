@@ -66,9 +66,9 @@ class UploadFlowTest extends IntegrationTestBase {
 		long postId = onlyPostId(alice);
 
 		mvc.perform(getAs(null, API + "/posts/image/" + postId))
-		   .andExpect(status().isOk())
-		   .andExpect(content().contentType("image/png"))
-		   .andExpect(content().bytes(png));
+		      .andExpect(status().isOk())
+		      .andExpect(content().contentType("image/png"))
+		      .andExpect(content().bytes(png));
 	}
 
 	/**
@@ -81,9 +81,8 @@ class UploadFlowTest extends IntegrationTestBase {
 		byte[] text = "just some text, not a picture".getBytes(StandardCharsets.UTF_8);
 
 		createPost(alice, "not really", file("image", "lake.png", text))
-		                                                                .andExpect(status().isBadRequest())
-		                                                                .andExpect(
-		                                                                      jsonPath("$.message").value(NOT_AN_IMAGE));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.message").value(NOT_AN_IMAGE));
 
 		assertThat(count("SELECT count(*) FROM posts")).isZero();
 		assertThat(count("SELECT count(*) FROM post_images")).isZero();
@@ -105,10 +104,10 @@ class UploadFlowTest extends IntegrationTestBase {
 		editPost(alice, postId, "a lake at dusk", file("image", "dusk.gif", gif)).andExpect(status().isNoContent());
 
 		mvc.perform(getAs(alice, API + "/posts/get-by-id/" + postId))
-		   .andExpect(jsonPath("$.description").value("a lake at dusk"));
+		      .andExpect(jsonPath("$.description").value("a lake at dusk"));
 		mvc.perform(getAs(null, API + "/posts/image/" + postId))
-		   .andExpect(content().contentType("image/gif"))
-		   .andExpect(content().bytes(gif));
+		      .andExpect(content().contentType("image/gif"))
+		      .andExpect(content().bytes(gif));
 		assertThat(count("SELECT count(*) FROM post_images WHERE post_id = ?", postId)).isEqualTo(1);
 		assertThat(jdbc.queryForObject("SELECT id FROM post_images WHERE post_id = ?", Long.class, postId)).isEqualTo(
 		      imageRowId);
@@ -133,14 +132,11 @@ class UploadFlowTest extends IntegrationTestBase {
 
 		editPost(alice, postId, "a lake at dusk",
 		      file("image", "dusk.png", "<html>not an image</html>".getBytes(StandardCharsets.UTF_8)))
-		                                                                                              .andExpect(
-		                                                                                                    status().isBadRequest())
-		                                                                                              .andExpect(jsonPath(
-		                                                                                                    "$.message").value(
-		                                                                                                          NOT_AN_IMAGE));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.message").value(NOT_AN_IMAGE));
 
 		mvc.perform(getAs(alice, API + "/posts/get-by-id/" + postId))
-		   .andExpect(jsonPath("$.description").value("a lake at dawn"));
+		      .andExpect(jsonPath("$.description").value("a lake at dawn"));
 		mvc.perform(getAs(null, API + "/posts/image/" + postId)).andExpect(content().bytes(png));
 	}
 
@@ -156,16 +152,16 @@ class UploadFlowTest extends IntegrationTestBase {
 		// step: first picture
 		updateProfilePicture(alice, file("profileImage", "me.png", image("png"))).andExpect(status().isNoContent());
 		mvc.perform(getAs(null, API + "/users/id/" + alice.getId() + "/profile-image/preview"))
-		   .andExpect(content().contentType("image/png"));
+		      .andExpect(content().contentType("image/png"));
 
 		// step: replace it
 		byte[] gif = image("gif");
 		updateProfilePicture(alice, file("profileImage", "me.gif", gif)).andExpect(status().isNoContent());
 
 		mvc.perform(getAs(null, API + "/users/id/" + alice.getId() + "/profile-image/preview"))
-		   .andExpect(status().isOk())
-		   .andExpect(content().contentType("image/gif"))
-		   .andExpect(content().bytes(gif));
+		      .andExpect(status().isOk())
+		      .andExpect(content().contentType("image/gif"))
+		      .andExpect(content().bytes(gif));
 		assertThat(count("SELECT count(*) FROM profile_pictures WHERE app_user_id = ?", alice.getId())).isEqualTo(1);
 		assertThat(jdbc.queryForObject("SELECT has_profile_picture FROM app_users WHERE id = ?", Boolean.class,
 		      alice.getId())).isTrue();
@@ -173,37 +169,31 @@ class UploadFlowTest extends IntegrationTestBase {
 
 	private ResultActions createPost(AppUser owner, String description, MockMultipartFile image) throws Exception {
 		return mvc.perform(multipart(API + "/posts/upload").file(image)
-		                                                   .param("description", description)
-		                                                   .header(HttpHeaders.AUTHORIZATION, bearer(owner)));
+		      .param("description", description)
+		      .header(HttpHeaders.AUTHORIZATION, bearer(owner)));
 	}
 
 	private ResultActions editPost(AppUser owner, long postId, String description, MockMultipartFile image)
 	      throws Exception {
 		return mvc.perform(multipart(HttpMethod.PUT, API + "/posts/edit-with-upload/" + postId).file(image)
-		                                                                                       .param("description",
-		                                                                                             description)
-		                                                                                       .header(
-		                                                                                             HttpHeaders.AUTHORIZATION,
-		                                                                                             bearer(owner)));
+		      .param("description", description)
+		      .header(HttpHeaders.AUTHORIZATION, bearer(owner)));
 	}
 
 	private ResultActions updateProfilePicture(AppUser user, MockMultipartFile image) throws Exception {
-		return mvc.perform(
-		      multipart(HttpMethod.PUT, API + "/users/username/" + user.getUsername() + "/update-profile-upload")
-		                                                                                                         .file(image)
-		                                                                                                         .header(
-		                                                                                                               HttpHeaders.AUTHORIZATION,
-		                                                                                                               bearer(
-		                                                                                                                     user)));
+		return mvc
+		      .perform(multipart(HttpMethod.PUT, API + "/users/username/" + user.getUsername() + "/update-profile-upload")
+		            .file(image)
+		            .header(HttpHeaders.AUTHORIZATION, bearer(user)));
 	}
 
 	/** The id of {@code owner}'s only post, read from their grid (the upload returns no body). */
 	private long onlyPostId(AppUser owner) throws Exception {
 		String body = mvc.perform(getAs(owner, API + "/posts/user/" + owner.getUsername()))
-		                 .andExpect(jsonPath("$.content.length()").value(1))
-		                 .andReturn()
-		                 .getResponse()
-		                 .getContentAsString();
+		      .andExpect(jsonPath("$.content.length()").value(1))
+		      .andReturn()
+		      .getResponse()
+		      .getContentAsString();
 		return ((Number) JsonPath.read(body, "$.content[0].id")).longValue();
 	}
 

@@ -34,8 +34,8 @@ class CommentReplyLikeControllerTest extends WebLayerTestBase {
 	void toggleLike_returns204AndPassesCallerAndReplyId() throws Exception {
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/comment-reply/11").with(user("alice001")))
-		       .andExpect(status().isNoContent())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isNoContent())
+		      .andExpect(content().string(""));
 
 		verify(commentReplyLikeService).toggleLike("alice001", 11L);
 	}
@@ -48,8 +48,8 @@ class CommentReplyLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(post(BASE + "/comment-reply/99").with(user("alice001")))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.message").value("Reply not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("Reply not found."));
 	}
 
 	// Viewer hand-off, anonymous row: null viewer, the count is the body.
@@ -60,8 +60,8 @@ class CommentReplyLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/comment-reply/11/like-count"))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(1));
 		verify(commentReplyLikeService).getLikeCount(11L, null);
 	}
 
@@ -73,8 +73,8 @@ class CommentReplyLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/comment-reply/11/like-count").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$").value(1));
 		verify(commentReplyLikeService).getLikeCount(11L, "alice001");
 	}
 
@@ -88,7 +88,7 @@ class CommentReplyLikeControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/comment-reply/11/is-liked").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(content().string(String.valueOf(liked)));
+		      .andExpect(status().isOk())
+		      .andExpect(content().string(String.valueOf(liked)));
 	}
 }

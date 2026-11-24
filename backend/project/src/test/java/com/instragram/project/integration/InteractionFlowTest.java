@@ -109,7 +109,7 @@ class InteractionFlowTest extends IntegrationTestBase {
 		toggle(bob, "/comment-likes/comment/" + comment.getId()).andExpect(status().isNoContent());
 		mvc.perform(getAs(bob, likeCount)).andExpect(content().string("1"));
 		mvc.perform(getAs(bob, API + "/comment-likes/comment/" + comment.getId() + "/is-liked"))
-		   .andExpect(content().string("true"));
+		      .andExpect(content().string("true"));
 		assertThat(notifications(carol, bob, "COMMENT_LIKE")).isEqualTo(1);
 		assertThat(notifications(alice, bob, "COMMENT_LIKE")).isZero();
 
@@ -133,7 +133,7 @@ class InteractionFlowTest extends IntegrationTestBase {
 		toggle(bob, "/comment-reply-likes/comment-reply/" + reply.getId()).andExpect(status().isNoContent());
 		mvc.perform(getAs(bob, likeCount)).andExpect(content().string("1"));
 		mvc.perform(getAs(bob, API + "/comment-reply-likes/comment-reply/" + reply.getId() + "/is-liked"))
-		   .andExpect(content().string("true"));
+		      .andExpect(content().string("true"));
 		assertThat(notifications(dave, bob, "REPLY_LIKE")).isEqualTo(1);
 		assertThat(count("SELECT count(*) FROM notification")).isEqualTo(1);
 
@@ -157,9 +157,9 @@ class InteractionFlowTest extends IntegrationTestBase {
 		toggle(alice, "/comment-likes/comment/" + comment.getId()).andExpect(status().isNoContent());
 
 		mvc.perform(getAs(alice, API + "/post-likes/post/" + post.getId() + "/like-count"))
-		   .andExpect(content().string("1"));
+		      .andExpect(content().string("1"));
 		mvc.perform(getAs(alice, API + "/comment-likes/comment/" + comment.getId() + "/like-count"))
-		   .andExpect(content().string("1"));
+		      .andExpect(content().string("1"));
 		assertThat(count("SELECT count(*) FROM notification")).isZero();
 	}
 

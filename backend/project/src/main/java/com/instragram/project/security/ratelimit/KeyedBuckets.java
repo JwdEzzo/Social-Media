@@ -66,10 +66,10 @@ public class KeyedBuckets {
 			buckets.values().removeIf(b -> b.getAvailableTokens() >= capacity);
 		}
 		return buckets.computeIfAbsent(key, k -> Bucket.builder()
-		                                               .addLimit(limit -> limit.capacity(capacity)
-		                                                                       .refillGreedy(capacity, period))
-		                                               .withCustomTimePrecision(timeMeter)
-		                                               .build());
+		      .addLimit(limit -> limit.capacity(capacity)
+		            .refillGreedy(capacity, period))
+		      .withCustomTimePrecision(timeMeter)
+		      .build());
 	}
 
 	// Rounded up so a client that waits Retry-After seconds is never early.

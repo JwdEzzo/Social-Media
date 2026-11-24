@@ -83,24 +83,22 @@ public class SecurityConfig {
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		return http.csrf(customizer -> customizer.disable())
-		           .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-		           .authorizeHttpRequests(request -> request
-		                                                    .requestMatchers(HttpMethod.POST,
-		                                                          "/api/instagram/users/login",
-		                                                          "/api/instagram/users/sign-up")
-		                                                    .permitAll()
-		                                                    .requestMatchers(HttpMethod.GET, PUBLIC_GETS)
-		                                                    .permitAll()
-		                                                    .requestMatchers("/error")
-		                                                    .permitAll()
-		                                                    .anyRequest()
-		                                                    .authenticated())
-		           // No httpBasic: it accepted "Authorization: Basic user:pass" on every
-		           // endpoint, a way to guess passwords that skips the login rate limit
-		           .exceptionHandling(ex -> ex.authenticationEntryPoint(this::rejectUnauthenticated))
-		           .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-		           .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-		           .build();
+		      .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+		      .authorizeHttpRequests(request -> request
+		            .requestMatchers(HttpMethod.POST, "/api/instagram/users/login", "/api/instagram/users/sign-up")
+		            .permitAll()
+		            .requestMatchers(HttpMethod.GET, PUBLIC_GETS)
+		            .permitAll()
+		            .requestMatchers("/error")
+		            .permitAll()
+		            .anyRequest()
+		            .authenticated())
+		      // No httpBasic: it accepted "Authorization: Basic user:pass" on every
+		      // endpoint, a way to guess passwords that skips the login rate limit
+		      .exceptionHandling(ex -> ex.authenticationEntryPoint(this::rejectUnauthenticated))
+		      .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+		      .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+		      .build();
 	}
 
 	/**

@@ -76,8 +76,10 @@ class PostControllerTest extends WebLayerTestBase {
 		MockMultipartFile image = new MockMultipartFile("image", "beach.jpg", "image/jpeg", new byte[]{4, 5, 6});
 
 		// Act
-		mockMvc.perform(multipart(BASE + "/upload").file(image).param("description", "Sunset").with(user("alice001")))
-		       .andExpect(status().isNoContent());
+		mockMvc.perform(multipart(BASE + "/upload").file(image)
+		      .param("description", "Sunset")
+		      .with(user("alice001")))
+		      .andExpect(status().isNoContent());
 
 		// Assert
 		ArgumentCaptor<MultipartFile> file = ArgumentCaptor.forClass(MultipartFile.class);
@@ -92,8 +94,8 @@ class PostControllerTest extends WebLayerTestBase {
 	void uploadPost_returns400AndSkipsService_whenImagePartMissing() throws Exception {
 		// Act + Assert
 		mockMvc.perform(multipart(BASE + "/upload").param("description", "Sunset").with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.message").value("The required part 'image' is missing."));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.message").value("The required part 'image' is missing."));
 
 		verifyNoInteractions(postService);
 	}
@@ -106,8 +108,8 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(multipart(BASE + "/upload").file(image).with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.message").value("The required parameter 'description' is missing."));
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.message").value("The required parameter 'description' is missing."));
 
 		verifyNoInteractions(postService);
 	}
@@ -121,10 +123,10 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(multipart(BASE + "/upload").file(image)
-		                                           .param("description", "x".repeat(256))
-		                                           .with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.description[0]").value("Caption must be at most 255 characters"));
+		      .param("description", "x".repeat(256))
+		      .with(user("alice001")))
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.description[0]").value("Caption must be at most 255 characters"));
 
 		verifyNoInteractions(postService);
 	}
@@ -146,12 +148,12 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE + "/get-by-id/5"))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.id").value(5))
-		       .andExpect(jsonPath("$.username").value("bobby123"))
-		       .andExpect(jsonPath("$.imageUrl").value("/api/instagram/posts/image/5"))
-		       .andExpect(jsonPath("$.description").value("Sunset"))
-		       .andExpect(jsonPath("$.imageData").doesNotExist());
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.id").value(5))
+		      .andExpect(jsonPath("$.username").value("bobby123"))
+		      .andExpect(jsonPath("$.imageUrl").value("/api/instagram/posts/image/5"))
+		      .andExpect(jsonPath("$.description").value("Sunset"))
+		      .andExpect(jsonPath("$.imageData").doesNotExist());
 
 		// Assert
 		verify(postService).getPostById(5L, null);
@@ -177,8 +179,8 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/get-by-id/99"))
-		       .andExpect(status().isNotFound())
-		       .andExpect(jsonPath("$.message").value("Post not found."));
+		      .andExpect(status().isNotFound())
+		      .andExpect(jsonPath("$.message").value("Post not found."));
 	}
 
 	// Feed, anonymous row: null viewer, and the @PageableDefault (size 10, newest
@@ -190,10 +192,10 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].id").value(5))
-		       .andExpect(jsonPath("$.content[0].imageData").doesNotExist())
-		       .andExpect(jsonPath("$.page.totalElements").value(1));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].id").value(5))
+		      .andExpect(jsonPath("$.content[0].imageData").doesNotExist())
+		      .andExpect(jsonPath("$.page.totalElements").value(1));
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -210,10 +212,10 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(get(BASE).param("page", "1")
-		                         .param("size", "5")
-		                         .param("sort", "createdAt,asc")
-		                         .with(user("alice001")))
-		       .andExpect(status().isOk());
+		      .param("size", "5")
+		      .param("sort", "createdAt,asc")
+		      .with(user("alice001")))
+		      .andExpect(status().isOk());
 
 		// Assert
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
@@ -257,8 +259,8 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/user/bobby123"))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].username").value("bobby123"));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].username").value("bobby123"));
 		verify(postService).getPostsByUsername(eq("bobby123"), isNull(), any());
 	}
 
@@ -298,10 +300,10 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/image/5"))
-		       .andExpect(status().isOk())
-		       .andExpect(header().string("Content-Type", "image/png"))
-		       .andExpect(header().string("Content-Length", "3"))
-		       .andExpect(content().bytes(new byte[]{(byte) 0x89, 0x50, 0x4E}));
+		      .andExpect(status().isOk())
+		      .andExpect(header().string("Content-Type", "image/png"))
+		      .andExpect(header().string("Content-Length", "3"))
+		      .andExpect(content().bytes(new byte[]{(byte) 0x89, 0x50, 0x4E}));
 	}
 
 	// No stored type: application/octet-stream, not a 500 from parsing null.
@@ -314,9 +316,9 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/image/5"))
-		       .andExpect(status().isOk())
-		       .andExpect(header().string("Content-Type", "application/octet-stream"))
-		       .andExpect(header().string("Content-Length", "1"));
+		      .andExpect(status().isOk())
+		      .andExpect(header().string("Content-Type", "application/octet-stream"))
+		      .andExpect(header().string("Content-Length", "1"));
 	}
 
 	// -------------------------------------------------- caller's own lists
@@ -380,8 +382,8 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/my-followers").with(user("alice001")))
-		       .andExpect(status().isOk())
-		       .andExpect(jsonPath("$.content[0].id").value(5));
+		      .andExpect(status().isOk())
+		      .andExpect(jsonPath("$.content[0].id").value(5));
 		verify(postService).getPostsByFollowings(eq(7L), any());
 	}
 
@@ -397,8 +399,8 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/my-followers").with(user("alice001")))
-		       .andExpect(status().isUnauthorized())
-		       .andExpect(content().string(""));
+		      .andExpect(status().isUnauthorized())
+		      .andExpect(content().string(""));
 
 		verifyNoInteractions(postService);
 	}
@@ -418,9 +420,9 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act
 		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/edit-with-upload/5").file(image)
-		                                                                       .param("description", "New caption")
-		                                                                       .with(user("alice001")))
-		       .andExpect(status().isNoContent());
+		      .param("description", "New caption")
+		      .with(user("alice001")))
+		      .andExpect(status().isNoContent());
 
 		// Assert
 		ArgumentCaptor<EditPostWithUploadRequest> sent = ArgumentCaptor.forClass(EditPostWithUploadRequest.class);
@@ -435,8 +437,8 @@ class PostControllerTest extends WebLayerTestBase {
 	void editPost_passesNullImage_whenNoImageSent() throws Exception {
 		// Act
 		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/edit-with-upload/5").param("description", "Only text")
-		                                                                       .with(user("alice001")))
-		       .andExpect(status().isNoContent());
+		      .with(user("alice001")))
+		      .andExpect(status().isNoContent());
 
 		// Assert
 		ArgumentCaptor<EditPostWithUploadRequest> sent = ArgumentCaptor.forClass(EditPostWithUploadRequest.class);
@@ -450,9 +452,9 @@ class PostControllerTest extends WebLayerTestBase {
 	void editPost_returns400AndSkipsService_whenCaptionTooLong() throws Exception {
 		// Act + Assert
 		mockMvc.perform(multipart(HttpMethod.PUT, BASE + "/edit-with-upload/5").param("description", "x".repeat(256))
-		                                                                       .with(user("alice001")))
-		       .andExpect(status().isBadRequest())
-		       .andExpect(jsonPath("$.errors.description[0]").value("Caption must be at most 255 characters"));
+		      .with(user("alice001")))
+		      .andExpect(status().isBadRequest())
+		      .andExpect(jsonPath("$.errors.description[0]").value("Caption must be at most 255 characters"));
 
 		verifyNoInteractions(postService);
 	}
