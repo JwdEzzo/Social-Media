@@ -131,12 +131,17 @@ public abstract class IntegrationTestBase {
 	 * ({@code @Size(min = 8)} on AppUser); the email is derived from it.
 	 */
 	protected AppUser givenUser(String username) {
+		return givenUser(username, username + "@test.local");
+	}
+
+	/** {@link #givenUser(String)} with an explicit email, for a second account reusing a name. */
+	protected AppUser givenUser(String username, String email) {
 		if (encodedPassword == null) {
 			encodedPassword = passwordEncoder.encode(PASSWORD);
 		}
 		AppUser user = new AppUser();
 		user.setUsername(username);
-		user.setEmail(username + "@test.local");
+		user.setEmail(email);
 		user.setPassword(encodedPassword);
 		return appUserRepository.save(user);
 	}
