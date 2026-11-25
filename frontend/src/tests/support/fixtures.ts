@@ -1,8 +1,10 @@
 import type { PagedModel } from "@/types/api-response";
 import { AccountStatus, NotificationType } from "@/types/enums";
 import type {
+  GetCommentResponse,
   GetCurrentUserResponse,
   GetPostResponse,
+  GetReplyResponse,
   GetUserResponse,
   NotificationResponse,
 } from "@/types/response-types";
@@ -55,6 +57,31 @@ export function aPost(overrides: Partial<GetPostResponse> = {}) {
     comments: [],
     ...overrides,
   } satisfies GetPostResponse;
+}
+
+// Backend: CommentControllerTest (content[0].id, content, createdAt,
+// appUser.username, and that appUser.email/password and post are absent);
+// fields match dto/comment/response/GetCommentResponse.java.
+export function aComment(overrides: Partial<GetCommentResponse> = {}) {
+  return {
+    id: 10,
+    content: "Nice post",
+    createdAt: "2026-11-01T10:00:00",
+    appUser: aUser({ id: 2, username: "bob002" }),
+    ...overrides,
+  } satisfies GetCommentResponse;
+}
+
+// Backend: CommentReplyControllerTest (same keys as a comment); fields match
+// dto/reply/response/GetReplyResponse.java.
+export function aReply(overrides: Partial<GetReplyResponse> = {}) {
+  return {
+    id: 7,
+    content: "Thanks",
+    createdAt: "2026-11-01T10:00:00",
+    appUser: aUser(),
+    ...overrides,
+  } satisfies GetReplyResponse;
 }
 
 // Backend: NotificationControllerTest (id, sender.username, notificationType,
