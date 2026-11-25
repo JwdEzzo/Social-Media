@@ -6,6 +6,7 @@ import type {
   GetPostResponse,
   GetReplyResponse,
   GetUserResponse,
+  FollowRequestResponse,
   NotificationResponse,
 } from "@/types/response-types";
 
@@ -98,6 +99,23 @@ export function aNotification(overrides: Partial<NotificationResponse> = {}) {
     createdAt: "2026-11-01T10:00:00",
     ...overrides,
   } satisfies NotificationResponse;
+}
+
+// Backend: FollowRequestControllerTest (content[0].requestId,
+// requesterUsername, targetUsername, status, createdAt); fields match
+// dto/follow/response/FollowRequestResponse.java. Defaults to bob002 asking
+// alice001.
+export function aFollowRequest(overrides: Partial<FollowRequestResponse> = {}) {
+  return {
+    requestId: 42,
+    requesterUsername: "bob002",
+    requesterProfilePictureUrl: null,
+    targetUsername: "alice001",
+    targetProfilePictureUrl: null,
+    status: "PENDING",
+    createdAt: "2026-11-01T10:00:00",
+    ...overrides,
+  } satisfies FollowRequestResponse;
 }
 
 // Spring's PagedModel<T>. Backend: PostControllerTest / NotificationControllerTest
