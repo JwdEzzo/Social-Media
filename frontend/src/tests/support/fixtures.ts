@@ -1,0 +1,93 @@
+import type { PagedModel } from "@/types/api-response";
+import { AccountStatus, NotificationType } from "@/types/enums";
+import type {
+  GetCurrentUserResponse,
+  GetPostResponse,
+  GetUserResponse,
+  NotificationResponse,
+} from "@/types/response-types";
+
+// Response bodies as the backend sends them, typed with the frontend's own
+// types. Each builder names the backend test that pins its JSON keys: the
+// frontend type, the backend DTO and that test must agree, or the UI is being
+// tested against a payload the server never sends (B50 was exactly that).
+// Pass overrides for the fields a test cares about; the rest are plausible
+// defaults.
+
+// Backend: AppUserControllerTest (username, accountStatus, and that password
+// is absent); fields match dto/user/response/GetUserResponse.java.
+export function aUser(overrides: Partial<GetUserResponse> = {}) {
+  return {
+    id: 1,
+    username: "alice001",
+    bioText: "",
+    profilePictureUrl: null,
+    createdAt: "2026-11-01T10:00:00",
+    updatedAt: "2026-11-01T10:00:00",
+    accountStatus: AccountStatus.PUBLIC,
+    ...overrides,
+  } satisfies GetUserResponse;
+}
+
+// GET /users/me. Backend: AppUserControllerTest (email, username, and that
+// password and tokenVersion are absent); fields match
+// dto/user/response/GetCurrentUserResponse.java.
+export function aCurrentUser(overrides: Partial<GetCurrentUserResponse> = {}) {
+  return {
+    ...aUser(),
+    email: "alice001@example.com",
+    ...overrides,
+  } satisfies GetCurrentUserResponse;
+}
+
+// Backend: PostControllerTest (id, username, imageUrl, description, and that
+// imageData is absent); fields match
+// dto/post/response/GetPostResponse.java.
+export function aPost(overrides: Partial<GetPostResponse> = {}) {
+  return {
+    id: 1,
+    username: "alice001",
+    profilePictureUrl: null,
+    imageUrl: "/api/instagram/posts/image/1",
+    description: "A post",
+    createdAt: "2026-11-01T10:00:00",
+    updatedAt: "2026-11-01T10:00:00",
+    comments: [],
+    ...overrides,
+  } satisfies GetPostResponse;
+}
+
+// Backend: NotificationControllerTest (id, sender.username, notificationType,
+// entityId, createdAt). Known mismatch, B50: the backend serialises the read flag
+// as "read", not "isRead"; its test for that is @Disabled. These fixtures use
+// the frontend's `isRead`, which is the fixed contract.
+export function aNotification(overrides: Partial<NotificationResponse> = {}) {
+  return {
+    id: 1,
+    sender: aUser({ id: 2, username: "bob002" }),
+    notificationType: NotificationType.POST_LIKE,
+    entityId: 1,
+    isRead: false,
+    createdAt: "2026-11-01T10:00:00",
+    ...overrides,
+  } satisfies NotificationResponse;
+}
+
+// Spring's PagedModel<T>. Backend: PostControllerTest / NotificationControllerTest
+// (content[...], page.totalElements, page.size). Defaults to a single, last
+// page holding `items`; pass `page` to describe a page of a longer list.
+export function aPage<T>(
+  items: T[],
+  page: Partial<PagedModel<T>["page"]> = {},
+): PagedModel<T> {
+  return {
+    content: items,
+    page: {
+      size: 10,
+      number: 0,
+      totalElements: items.length,
+      totalPages: items.length === 0 ? 0 : 1,
+      ...page,
+    },
+  };
+}
