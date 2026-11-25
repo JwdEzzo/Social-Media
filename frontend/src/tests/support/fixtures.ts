@@ -6,6 +6,7 @@ import type {
   GetPostResponse,
   GetReplyResponse,
   GetUserResponse,
+  LoginResponse,
   FollowRequestResponse,
   NotificationResponse,
 } from "@/types/response-types";
@@ -16,6 +17,17 @@ import type {
 // tested against a payload the server never sends (B50 was exactly that).
 // Pass overrides for the fields a test cares about; the rest are plausible
 // defaults.
+
+// POST /users/login. Backend: AppUserControllerTest (token, username, and
+// that password is absent); fields match
+// dto/security/response/LoginResponse.java.
+export function aLoginResponse(overrides: Partial<LoginResponse> = {}) {
+  return {
+    token: "jwt-alice",
+    username: "alice001",
+    ...overrides,
+  } satisfies LoginResponse;
+}
 
 // Backend: AppUserControllerTest (username, accountStatus, and that password
 // is absent); fields match dto/user/response/GetUserResponse.java.
