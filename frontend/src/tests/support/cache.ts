@@ -18,8 +18,9 @@ export function answerEveryRequest() {
   server.use(http.all(api("/*"), () => HttpResponse.json(aPage([]))));
 }
 
-// No query or mutation of the shared api is in flight.
-function isSettled(store: TestStore) {
+// No query or mutation of the shared api is in flight. Exported for tests
+// that must act between a mutation and its refetches (see userApi.test.ts).
+export function isSettled(store: TestStore) {
   const { queries, mutations } = store.getState().api;
   return [...Object.values(queries), ...Object.values(mutations)].every(
     (entry) => entry?.status !== "pending",
