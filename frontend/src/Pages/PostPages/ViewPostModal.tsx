@@ -560,16 +560,23 @@ function ViewPostModal() {
           <div className="flex shrink-0 items-center gap-4 border-t border-border px-4 py-2.5">
             <div className="flex items-center justify-between w-full">
               <div className="flex items-center gap-1.5">
-                <Heart
-                  className={`size-6 cursor-pointer text-foreground transition-[color,opacity,transform] hover:opacity-60 active:scale-90 ${
-                    isPostLiked
-                      ? "fill-current text-red-500 dark:text-red-500"
-                      : ""
-                  } ${
-                    isTogglingPostLike ? "opacity-50 cursor-not-allowed" : ""
-                  }`}
+                <button
+                  type="button"
+                  aria-label="Like"
+                  aria-pressed={isPostLiked ?? false}
+                  className="inline-flex border-0 bg-transparent p-0"
                   onClick={() => handleTogglePostLike(post?.id ?? 0)}
-                />
+                >
+                  <Heart
+                    className={`size-6 cursor-pointer text-foreground transition-[color,opacity,transform] hover:opacity-60 active:scale-90 ${
+                      isPostLiked
+                        ? "fill-current text-red-500 dark:text-red-500"
+                        : ""
+                    } ${
+                      isTogglingPostLike ? "opacity-50 cursor-not-allowed" : ""
+                    }`}
+                  />
+                </button>
                 <span
                   className="cursor-pointer pr-2 text-sm font-semibold text-foreground hover:opacity-60"
                   onClick={() => setIsLikesOpen(true)}
@@ -588,14 +595,21 @@ function ViewPostModal() {
                 <Share2 className="size-6 cursor-pointer text-foreground transition-opacity hover:opacity-60" />
               </div>
               <div className="flex items-center gap-1.5">
-                <Bookmark
-                  className={`size-6 cursor-pointer text-foreground transition-[opacity,transform] hover:opacity-60 active:scale-90 ${
-                    isPostSaved ? "fill-current" : ""
-                  } ${
-                    isTogglingSavePost ? "opacity-50 cursor-not-allowed" : ""
-                  }`}
+                <button
+                  type="button"
+                  aria-label="Save"
+                  aria-pressed={isPostSaved ?? false}
+                  className="inline-flex border-0 bg-transparent p-0"
                   onClick={() => handleToggleSavePost(post.id)}
-                />
+                >
+                  <Bookmark
+                    className={`size-6 cursor-pointer text-foreground transition-[opacity,transform] hover:opacity-60 active:scale-90 ${
+                      isPostSaved ? "fill-current" : ""
+                    } ${
+                      isTogglingSavePost ? "opacity-50 cursor-not-allowed" : ""
+                    }`}
+                  />
+                </button>
                 <span className="pr-2 text-sm font-semibold text-foreground">
                   {postSaveCount}
                 </span>

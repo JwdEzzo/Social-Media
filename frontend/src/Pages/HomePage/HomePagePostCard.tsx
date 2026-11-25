@@ -87,14 +87,21 @@ const HomePagePostCard = memo(
             {/*  Post Actions */}
             <div className="flex items-center justify-between px-3 pt-3">
               <div className="flex items-center">
-                <Heart
-                  className={`size-6 cursor-pointer text-foreground transition-[color,opacity,transform] hover:opacity-60 active:scale-90 ${
-                    isPostLiked
-                      ? "fill-current text-red-500 dark:text-red-500"
-                      : ""
-                  } ${isTogglingPostLike ? "opacity-50 cursor-not-allowed" : ""}`}
+                <button
+                  type="button"
+                  aria-label="Like"
+                  aria-pressed={isPostLiked ?? false}
+                  className="inline-flex border-0 bg-transparent p-0"
                   onClick={() => handleTogglePostLike(post.id)}
-                />
+                >
+                  <Heart
+                    className={`size-6 cursor-pointer text-foreground transition-[color,opacity,transform] hover:opacity-60 active:scale-90 ${
+                      isPostLiked
+                        ? "fill-current text-red-500 dark:text-red-500"
+                        : ""
+                    } ${isTogglingPostLike ? "opacity-50 cursor-not-allowed" : ""}`}
+                  />
+                </button>
                 <span className="pr-3 pl-1.5 text-sm font-semibold text-foreground">
                   {postLikeCount}
                 </span>
@@ -108,12 +115,19 @@ const HomePagePostCard = memo(
                 <Send className="size-6 cursor-pointer text-foreground transition-opacity hover:opacity-60" />
               </div>
               <div className="flex items-center">
-                <Bookmark
-                  className={`size-6 cursor-pointer text-foreground transition-[opacity,transform] hover:opacity-60 active:scale-90 ${
-                    isPostSaved ? "fill-current" : ""
-                  } ${isTogglingSavePost ? "opacity-50 cursor-not-allowed" : ""}`}
+                <button
+                  type="button"
+                  aria-label="Save"
+                  aria-pressed={isPostSaved ?? false}
+                  className="inline-flex border-0 bg-transparent p-0"
                   onClick={() => handleToggleSavePost(post.id)}
-                />
+                >
+                  <Bookmark
+                    className={`size-6 cursor-pointer text-foreground transition-[opacity,transform] hover:opacity-60 active:scale-90 ${
+                      isPostSaved ? "fill-current" : ""
+                    } ${isTogglingSavePost ? "opacity-50 cursor-not-allowed" : ""}`}
+                  />
+                </button>
                 <span className="pr-3 pl-1.5 text-sm font-semibold text-foreground">
                   {postSaveCount}
                 </span>

@@ -158,7 +158,10 @@ function NotificationDropdown() {
                     </span>
                   </div>
                   {!notification.isRead && (
-                    <span className="ml-auto size-2 shrink-0 rounded-full bg-sky-500" />
+                    <span
+                      aria-label="Unread"
+                      className="ml-auto size-2 shrink-0 rounded-full bg-sky-500"
+                    />
                   )}
                 </DropdownMenuItem>
               );

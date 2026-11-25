@@ -194,7 +194,10 @@ function NotificationPage() {
                     {/* Right hand action / unread dots */}
                     <div className="flex items-center gap-2 shrink-0">
                       {!notification.isRead && (
-                        <span className="size-2 rounded-full bg-sky-500" />
+                        <span
+                          aria-label="Unread"
+                          className="size-2 rounded-full bg-sky-500"
+                        />
                       )}
                       <ArrowRight className="size-4 -translate-x-1 text-muted-foreground opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100" />
                     </div>
