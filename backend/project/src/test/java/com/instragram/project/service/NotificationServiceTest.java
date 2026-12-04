@@ -332,6 +332,18 @@ class NotificationServiceTest {
 		      List.of(NotificationType.REPLY, NotificationType.REPLY_LIKE));
 	}
 
+	// Same type grouping as deleteAllForPost, for the account-wide cleanup.
+	@Test
+	void deleteAllForAccount_groupsTypesByWhatEntityIdHolds() {
+		// Act
+		notificationService.deleteAllForAccount(7L);
+
+		// Assert
+		verify(notificationRepository).deleteAllForAccount(7L, List.of(NotificationType.POST_LIKE),
+		      List.of(NotificationType.COMMENT, NotificationType.COMMENT_LIKE),
+		      List.of(NotificationType.REPLY, NotificationType.REPLY_LIKE));
+	}
+
 	/**
 	 * Guards the enum rather than the method: a new content notification type
 	 * (say, POST_MENTION) has to be sorted into one of the three lists, or

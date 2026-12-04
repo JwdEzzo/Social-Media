@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -53,6 +54,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -94,6 +96,8 @@ public class AppUserServiceTest {
 	AppUserRepository appUserRepository;
 	@Mock
 	FollowService followService;
+	@Mock
+	NotificationService notificationService;
 	@Mock
 	FollowRepository followRepository;
 	@Mock
@@ -1015,7 +1019,9 @@ public class AppUserServiceTest {
 	// =================================================================
 
 	// The right password deletes the account. setPassword("hashed") matters: it
-	// is the stored hash the encoder stub compares against.
+	// is the stored hash the encoder stub compares against. The notification
+	// cleanup must come first: its subqueries look up the account's posts,
+	// comments and replies, which the delete removes.
 	@Test
 	void deleteUser_deletesUser_whenUserPassesCorrectPassword() {
 		// Arrange
@@ -1030,7 +1036,9 @@ public class AppUserServiceTest {
 		appUserService.deleteUser("john", "password123");
 
 		// Assert
-		verify(appUserRepository).deleteAccountById(7L);
+		InOrder order = inOrder(notificationService, appUserRepository);
+		order.verify(notificationService).deleteAllForAccount(7L);
+		order.verify(appUserRepository).deleteAccountById(7L);
 	}
 
 	// A stolen token alone must not be enough to delete the account.
@@ -1047,6 +1055,7 @@ public class AppUserServiceTest {
 		assertThrows(ForbiddenException.class, () -> appUserService.deleteUser("john", "wrong-password"));
 
 		verify(appUserRepository, never()).deleteAccountById(any());
+		verifyNoInteractions(notificationService);
 	}
 
 	// An unknown user must be a 404 before any password work.
@@ -1059,6 +1068,7 @@ public class AppUserServiceTest {
 		assertThrows(NotFoundException.class, () -> appUserService.deleteUser("john", "whatever"));
 		verifyNoInteractions(encoder);
 		verify(appUserRepository, never()).deleteAccountById(any());
+		verifyNoInteractions(notificationService);
 	}
 
 	// =================================================================

@@ -71,6 +71,31 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 	void deleteAllForReply(@Param("replyId") Long replyId, @Param("replyIdTypes") List<NotificationType> replyIdTypes);
 
 	/**
+	 * Notifications about everything deleting this account removes: its posts,
+	 * the comments on them or by it, and the replies under those comments or by
+	 * it. The FK cascades already take the ones it sent or received; this is for
+	 * the ones between two other users, like a like on someone else's reply under
+	 * one of its comments.
+	 */
+	@Modifying
+	@Query("""
+	      delete from Notification n
+	      where (n.notificationType in :postIdTypes
+	             and n.entityId in (select p.id from Post p where p.appUser.id = :userId))
+	         or (n.notificationType in :commentIdTypes
+	             and n.entityId in (select c.id from Comment c
+	                                where c.appUser.id = :userId or c.post.appUser.id = :userId))
+	         or (n.notificationType in :replyIdTypes
+	             and n.entityId in (select r.id from CommentReply r
+	                                where r.appUser.id = :userId
+	                                   or r.comment.appUser.id = :userId
+	                                   or r.comment.post.appUser.id = :userId))
+	      """)
+	void deleteAllForAccount(@Param("userId") Long userId, @Param("postIdTypes") List<NotificationType> postIdTypes,
+	      @Param("commentIdTypes") List<NotificationType> commentIdTypes,
+	      @Param("replyIdTypes") List<NotificationType> replyIdTypes);
+
+	/**
 	 * Get the first 3 notifications
 	 */
 	List<Notification> findFirst3ByRecipientIdOrderByCreatedAtDesc(Long recipientId);

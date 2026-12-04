@@ -17,7 +17,6 @@ import com.instragram.project.model.Comment;
 import com.instragram.project.model.CommentReply;
 import com.instragram.project.model.Post;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.springframework.http.HttpHeaders;
@@ -272,13 +271,13 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	/**
 	 * Notifications between two other users about content under alice's post must go with her
 	 * account, as they do when she deletes the post itself: carol liked bob's comment on alice's
-	 * post, so bob has a COMMENT_LIKE from carol pointing at that comment. Deleting alice's account
-	 * removes the post, the comment and the like through the cascades, but not that notification,
-	 * because neither its sender nor its recipient is alice and it has no FK to the comment. bob is
-	 * left with a notification that opens a comment that no longer exists.
+	 * post, so bob has a COMMENT_LIKE from carol pointing at that comment. The cascades remove the
+	 * post, the comment and the like, but cannot reach that notification: neither its sender nor
+	 * its recipient is alice, and it has no FK to the comment. Without
+	 * {@code NotificationService.deleteAllForAccount} (B51) bob was left with a notification that
+	 * opened a comment that no longer existed.
 	 */
 	@Test
-	@Disabled("B51: account deletion leaves notifications between other users about content under its posts")
 	void deletingAnAccount_alsoRemovesOtherUsersNotificationsAboutContentUnderItsPosts() throws Exception {
 		PostTree thread = givenTree("alice's post");
 		assertThat(notifications(bob, carol, "COMMENT_LIKE")).isEqualTo(1);
@@ -292,6 +291,42 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 
 		assertThat(count("SELECT count(*) FROM comment WHERE id = ?", thread.comment().getId())).isZero();
 		assertThat(notifications(bob, carol, "COMMENT_LIKE")).isZero();
+	}
+
+	/**
+	 * The same gap under alice's comment on someone else's post: dave replied to it and carol liked
+	 * dave's reply, so dave has a REPLY_LIKE from carol. The cascade takes alice's comment and dave's
+	 * reply with it, so the notification has to go too. A cleanup that only looked under alice's own
+	 * posts would leave it. The control: carol's reply under bob's own comment, which dave liked, has
+	 * nothing to do with alice, and its REPLY_LIKE stays.
+	 */
+	@Test
+	void deletingAnAccount_alsoRemovesNotificationsAboutRepliesUnderItsCommentsElsewhere() throws Exception {
+		AppUser dave = givenUser("dave0001");
+		Post bobsPost = givenPost(bob, "bob's own");
+		Comment alicesComment = givenComment(alice, bobsPost, "from alice");
+		CommentReply davesReply = givenReply(dave, alicesComment, "from dave");
+		givenReplyLike(carol, davesReply);
+		givenNotification(dave, carol, REPLY_LIKE, davesReply.getId());
+		Comment bobsComment = givenComment(bob, bobsPost, "from bob");
+		CommentReply carolsReply = givenReply(carol, bobsComment, "from carol");
+		givenReplyLike(dave, carolsReply);
+		givenNotification(carol, dave, REPLY_LIKE, carolsReply.getId());
+
+		mvc.perform(delete(API + "/users/username/alice001").header(HttpHeaders.AUTHORIZATION, bearer(alice))
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"password": "password123"}
+		            """))
+		      .andExpect(status().isNoContent());
+
+		assertAll(
+		      () -> assertThat(count("SELECT count(*) FROM comment_reply WHERE id = ?", davesReply.getId())).as(
+		            "dave's reply")
+		            .isZero(),
+		      () -> assertThat(notifications(dave, carol, "REPLY_LIKE")).as("dave's REPLY_LIKE from carol").isZero(),
+		      () -> assertThat(notifications(carol, dave, "REPLY_LIKE")).as("carol's REPLY_LIKE from dave")
+		            .isEqualTo(1));
 	}
 
 	/**

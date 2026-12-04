@@ -63,6 +63,7 @@ public class AppUserService {
 	private final ProfilePictureRepository profilePictureRepository;
 	private final PostLikeRepository postLikeRepository;
 	private final FollowService followService;
+	private final NotificationService notificationService;
 	private final PostRepository postRepository;
 	private final ImageUploadValidator imageUploadValidator;
 
@@ -335,7 +336,10 @@ public class AppUserService {
 		if (!encoder.matches(password, user.getPassword())) {
 			throw new ForbiddenException("The credentials provided are not valid.");
 		}
-		// Step 2: Delete the user; the database cascades remove the rest
+		// Step 2: Notifications first: entity_id has no FK, and the cleanup looks up
+		// the posts, comments and replies that the delete removes
+		notificationService.deleteAllForAccount(user.getId());
+		// Step 3: Delete the user; the database cascades remove the rest
 		appUserRepository.deleteAccountById(user.getId());
 		log.info("User account deleted successfully: " + username);
 	}

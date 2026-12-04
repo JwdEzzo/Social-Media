@@ -143,6 +143,12 @@ public class NotificationService {
 		notificationRepository.deleteAllForReply(replyId, REPLY_ID_TYPES);
 	}
 
+	// Called before an account is deleted: drops every notification about content
+	// that goes with it, including those between two other users
+	public void deleteAllForAccount(Long userId) {
+		notificationRepository.deleteAllForAccount(userId, POST_ID_TYPES, COMMENT_ID_TYPES, REPLY_ID_TYPES);
+	}
+
 	// Called when a follow is removed : no entityId involved
 	public void deleteFollowNotification(Long recipientId, Long senderId, NotificationType type) {
 		notificationRepository.deleteByRecipientIdAndSenderIdAndNotificationType(recipientId, senderId, type);
