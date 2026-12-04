@@ -35,14 +35,14 @@ describe("msw in jsdom", () => {
   });
 
   // Without onUnhandledRequest: "error", a forgotten handler would let the
-  // request through to whatever runs on localhost:8080, or hang.
+  // request through to whatever runs at the API URL, or hang.
   it("rejects a request that no handler answers, and reports it", async () => {
     await expect(fetch(api("/not-mocked"))).rejects.toThrow();
 
     // setup.ts fails the test while this holds a request; take it out, since
     // this one was sent on purpose.
     expect(unhandledRequests.splice(0)).toEqual([
-      "GET http://localhost:8080/api/instagram/not-mocked",
+      `GET ${api("/not-mocked")}`,
     ]);
   });
 

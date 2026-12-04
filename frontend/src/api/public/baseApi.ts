@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "@/api/config";
 import { logout } from "@/auth/authSlice";
 import type { RootState } from "@/store/store";
 import {
@@ -40,7 +41,7 @@ export function toApiError(error: FetchBaseQueryError): ApiError {
 }
 
 const baseQuery = fetchBaseQuery({
-  baseUrl: "http://localhost:8080/api/instagram",
+  baseUrl: API_BASE_URL,
   credentials: "include", // Send back our httpOnly cookies with every request
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState).auth.token;

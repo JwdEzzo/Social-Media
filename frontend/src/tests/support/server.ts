@@ -1,4 +1,5 @@
 import { setupServer } from "msw/node";
+import { API_BASE_URL } from "@/api/config";
 
 // One msw server for the suite, with no default handlers: each test declares its
 // responses with `server.use(...)`, and an unanswered request fails the test. It
@@ -13,7 +14,9 @@ server.events.on("request:unhandled", ({ request }) => {
   unhandledRequests.push(`${request.method} ${request.url}`);
 });
 
-const BASE_URL = "http://localhost:8080/api/instagram";
+// The app's own base URL, so handlers match whatever VITE_API_URL the suite runs with
+const BASE_URL = API_BASE_URL;
+const BASE_PATH = new URL(BASE_URL).pathname;
 
 // The absolute URL of an endpoint, for handlers: http.get(api("/users/me"), ...)
 export function api(path: string): string {
@@ -53,7 +56,7 @@ export function recordRequests() {
     const url = new URL(request.url);
     const entry: RecordedRequest = {
       method: request.method,
-      path: url.pathname.replace("/api/instagram", ""),
+      path: url.pathname.replace(BASE_PATH, ""),
       query: Object.fromEntries(url.searchParams),
       authorization: request.headers.get("authorization"),
       body: undefined,

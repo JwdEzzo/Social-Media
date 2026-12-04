@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "@/api/config";
 import { toApiError, type ApiError } from "@/api/public/baseApi";
 import type { LoginRequest } from "@/types/request-types";
 import type { LoginResponse } from "@/types/response-types";
@@ -15,7 +16,7 @@ export interface AuthState {
 }
 
 const rawLoginQuery = fetchBaseQuery({
-  baseUrl: "http://localhost:8080/api/instagram/users",
+  baseUrl: `${API_BASE_URL}/users`,
 });
 
 // Errors normalised to ApiError like every other endpoint's, so the login form can
