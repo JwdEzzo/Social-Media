@@ -24,7 +24,6 @@ import com.instragram.project.web.WebLayerTestBase;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -164,11 +163,10 @@ class NotificationControllerTest extends WebLayerTestBase {
 	 * isRead (types/response-types.ts; the dropdown and the notification page
 	 * highlight entries with !notification.isRead). Lombok's getter for a
 	 * boolean field named isRead is isRead(), from which Jackson derives the
-	 * property "read", so today the JSON has "read" and no "isRead", and every
-	 * notification looks unread on the frontend. Asserting "read" absent as
-	 * well catches a fix that adds the right key but leaves the old one.
+	 * property "read", so the JSON had "read" and no "isRead", and every
+	 * notification looked unread on the frontend (B50). Asserting "read" absent
+	 * as well catches a fix that adds the right key but leaves the old one.
 	 */
-	@Disabled("B50: NotificationResponse serialises isRead as \"read\"; the frontend reads isRead")
 	@Test
 	void notifications_serialiseReadFlagAsIsRead() throws Exception {
 		// Arrange

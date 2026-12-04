@@ -38,8 +38,8 @@ const fromCarol = (overrides: Partial<NotificationResponse> = {}) =>
   });
 
 // What GET /notifications answers on each call (the last one repeats), and
-// the marks. `unknown[]` so the B50 test can pass today's wire shape.
-function serveNotifications(lists: unknown[][]) {
+// the marks.
+function serveNotifications(lists: NotificationResponse[][]) {
   let call = 0;
   server.use(
     http.get(api("/users/me"), () =>
@@ -157,22 +157,25 @@ describe("NotificationPage: opening a notification", () => {
   });
 });
 
-describe("NotificationPage: the payload the backend sends today (B50)", () => {
-  // Extended: every other test here uses the frontend's `isRead`, the
-  // fixed contract. This one answers with what NotificationResponse.java
-  // serialises today: a boolean field named isRead goes out as "read"
-  // (Lombok's isRead() getter), with no isRead key. That doesn't fit
-  // NotificationResponse, hence the cast through unknown. The test asserts
-  // the correct behaviour, so it fails until B50 is fixed.
-  //
-  // This test and the backend's
-  // NotificationControllerTest.notifications_serialiseReadFlagAsIsRead
-  // move together: when B50 is fixed, whichever side changes, update this
-  // payload to the fixed wire shape and un-skip both in the same commit.
-  it.skip('B50: the API sends "read", the frontend reads isRead', async () => {
-    // Arrange: a read notification as it arrives today
-    const { isRead: _isRead, ...rest } = fromBob();
-    const wireShape = { ...rest, read: true } as unknown;
+describe("NotificationPage: the payload the backend sends (B50)", () => {
+  // The read notification below is written out key by key as
+  // NotificationResponse.java serialises it, instead of built from the
+  // fixture, so the wire key for the read flag is pinned here. It used to go
+  // out as "read" (a boolean field named isRead gets Lombok's isRead() getter,
+  // and Jackson names the property "read"), and every notification looked
+  // unread. The backend side is
+  // NotificationControllerTest.notifications_serialiseReadFlagAsIsRead: if
+  // the key changes, both tests change together.
+  it('B50: a read notification as the API sends it shows as read', async () => {
+    // Arrange: a read notification as it arrives on the wire
+    const wireShape: NotificationResponse = {
+      id: 7,
+      sender: aUser({ id: 2, username: "bob002" }),
+      notificationType: fromBob().notificationType,
+      entityId: 1,
+      isRead: true,
+      createdAt: "2026-11-01T10:00:00",
+    };
     serveNotifications([[wireShape]]);
     const recorder = recordRequests();
     const { user, store } = renderWithProviders(<NotificationPage />, loggedIn);

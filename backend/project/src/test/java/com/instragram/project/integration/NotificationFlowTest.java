@@ -29,7 +29,7 @@ import org.springframework.http.HttpHeaders;
  *
  * <p>
  * Read state is checked through {@code /unread-count} and the {@code is_read} column, not the
- * response's read flag: its JSON name is B50 ({@code NotificationControllerTest} pins that).
+ * response's read flag: {@code NotificationControllerTest} pins its JSON name (B50).
  */
 class NotificationFlowTest extends IntegrationTestBase {
 

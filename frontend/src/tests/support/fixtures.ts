@@ -98,9 +98,8 @@ export function aReply(overrides: Partial<GetReplyResponse> = {}) {
 }
 
 // Backend: NotificationControllerTest (id, sender.username, notificationType,
-// entityId, createdAt). Known mismatch, B50: the backend serialises the read flag
-// as "read", not "isRead"; its test for that is @Disabled. These fixtures use
-// the frontend's `isRead`, which is the fixed contract.
+// entityId, createdAt, and isRead: notifications_serialiseReadFlagAsIsRead,
+// B50).
 export function aNotification(overrides: Partial<NotificationResponse> = {}) {
   return {
     id: 1,
