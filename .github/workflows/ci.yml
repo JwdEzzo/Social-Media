@@ -28,7 +28,8 @@ jobs:
 
       # Fast, so it fails before the slow test run
       - name: Check formatting
-        run: ./mvnw -B spotless:check
+        shell: bash
+        run: ./mvnw -B spotless:check 2>&1 | tee verify.log
 
       - name: Docker version (used by Testcontainers)
         run: echo "::notice title=Docker::$(docker version --format 'client {{.Client.Version}} / server {{.Server.Version}} (API {{.Server.APIVersion}}, min {{.Server.MinAPIVersion}})')"
@@ -43,7 +44,7 @@ jobs:
         if: failure()
         run: |
           # The exception under the first failing test, then the root causes
-          { grep -m1 -A4 -F '<<< ERROR!' verify.log; grep -E '^(Caused by|[A-Za-z.]+(Exception|Error):)' verify.log | sort -u | head -4; grep -E 'DockerClient(Factory|ProviderStrategy)' verify.log | head -2; } \
+          { grep -m1 -A4 -F '<<< ERROR!' verify.log; grep -E '^(Caused by|[A-Za-z.]+(Exception|Error):)' verify.log | sort -u | head -4; grep -E 'DockerClient(Factory|ProviderStrategy)' verify.log | head -2; grep -m3 -F '[ERROR]' verify.log; } \
             | cut -c1-500 | sed 's/^/::error title=mvnw verify::/' || true
 
       - name: Upload test reports
