@@ -1,26 +1,26 @@
 import "./App.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { AppToaster } from "@/components/custom/app-toaster";
+import { AppToaster } from "@/components/common/app-toaster";
 import { store } from "./store/store";
 import { Provider } from "react-redux";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Login from "@/Pages/AuthPages/Login";
+import Login from "@/pages/auth/Login";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
-import EditCredentials from "@/Pages/ProfilePages/EditCredentials";
-import EditProfile from "./Pages/ProfilePages/EditProfile";
-import HomePage from "./Pages/HomePage/HomePage";
-import SetProfile from "./Pages/ProfilePages/SetProfile";
-import EditPost from "./Pages/PostPages/EditPost";
-import { UserProfilePageRouted } from "@/Pages/ProfilePages/UserProfilePage";
-import { YourProfilePageRouted } from "@/Pages/ProfilePages/YourProfilePage";
-import { YourFollowerListRouted } from "./Pages/FollowPages/Followers/YourFollowerList";
-import { UserFollowerListRouted } from "./Pages/FollowPages/Followers/UserFollowerList";
-import { UserFollowingListRouted } from "./Pages/FollowPages/Followings/UserFollowingList";
-import { YourFollowingListRouted } from "./Pages/FollowPages/Followings/YourFollowingList";
-import NotificationPage from "@/Pages/NotificationPages/NotificationPage";
-import SignUp from "./Pages/AuthPages/SignUp";
-import Layout from "@/components/sidebar/layout";
-import SearchPage from "./Pages/SearchPages/SearchPage";
+import EditCredentials from "@/pages/profile/EditCredentials";
+import EditProfile from "@/pages/profile/EditProfile";
+import HomePage from "@/pages/home/HomePage";
+import SetProfile from "@/pages/profile/SetProfile";
+import EditPost from "@/pages/posts/EditPost";
+import { UserProfilePageRouted } from "@/pages/profile/UserProfilePage";
+import { YourProfilePageRouted } from "@/pages/profile/YourProfilePage";
+import { YourFollowerListRouted } from "@/pages/follow/YourFollowerList";
+import { UserFollowerListRouted } from "@/pages/follow/UserFollowerList";
+import { UserFollowingListRouted } from "@/pages/follow/UserFollowingList";
+import { YourFollowingListRouted } from "@/pages/follow/YourFollowingList";
+import NotificationPage from "@/pages/notifications/NotificationPage";
+import SignUp from "@/pages/auth/SignUp";
+import Layout from "@/components/layout/layout";
+import SearchPage from "@/pages/search/SearchPage";
 
 function App() {
   return (
