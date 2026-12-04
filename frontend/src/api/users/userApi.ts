@@ -183,6 +183,14 @@ export const userApi = api.injectEndpoints({
         { type: "User", id: username },
         { type: "UserList", id: "ALL" },
         { type: "UserList", id: "EXCLUDED" },
+        // Going public makes the server accept every pending request at once
+        // (B55): the same tags acceptFollowRequest invalidates for one, so the
+        // follower count and list, the incoming requests and the "requested to
+        // follow you" notifications refresh. Harmless on a switch to private.
+        { type: "Follow", id: "REQUESTS" },
+        { type: "Follow", id: "COUNT" },
+        { type: "User", id: "LIST" },
+        { type: "Notification", id: "LIST" },
       ],
     }),
 

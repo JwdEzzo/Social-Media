@@ -349,11 +349,11 @@ describe("userApi cache invalidation", () => {
 
   // B55. Going public makes the server accept every pending request
   // (AppUserService.toggleAccountStatus -> followService.acceptAllPendingRequests),
-  // exactly what acceptFollowRequest does one at a time. But the toggle
-  // doesn't invalidate what accepting changes, so alice's own profile keeps
-  // the old follower count, followers list, request count and the "sent you
-  // a follow request" notifications until a reload.
-  it.skip("B55: going public refetches the follower count, followers, requests and notifications", async () => {
+  // exactly what acceptFollowRequest does one at a time. The toggle used not
+  // to invalidate what accepting changes, so alice's own profile kept the
+  // old follower count, followers list, request count and the "sent you a
+  // follow request" notifications until a reload.
+  it("B55: going public refetches the follower count, followers, requests and notifications", async () => {
     answerUsers();
     server.use(
       http.patch(api("/users/toggle-account-status"), () =>
