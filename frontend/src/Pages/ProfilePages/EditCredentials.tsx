@@ -19,8 +19,6 @@ import { useUpdateUserCredentialsMutation } from "@/api/users/userApi";
 import { useNavigate } from "react-router-dom";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { applyServerErrors } from "@/utils/errors";
-import { useDispatch } from "react-redux";
-import { setCredentials } from "@/auth/authSlice";
 
 // undefined, null and "" (what a cleared input gives) all mean "not filled in"
 const isFilled = (value: string | null | undefined) => !!value?.trim();
@@ -98,7 +96,6 @@ function EditCredentials() {
 
   const [updateUserCredentials, { isLoading, isSuccess }] =
     useUpdateUserCredentialsMutation();
-  const dispatch = useDispatch();
 
   const form = useForm<UpdateCredentialsSchema>({
     resolver: zodResolver(updateCredentialsSchema),
@@ -131,11 +128,10 @@ function EditCredentials() {
         oldPassword: data.oldPassword,
       };
 
-      const session = await updateUserCredentials(updateRequest).unwrap();
-
-      // Swap in the new token and username (Redux and localStorage) before
-      // navigating, so every request after this one is sent as the new user
-      dispatch(setCredentials(session));
+      // The mutation swaps in the new token and username (Redux and
+      // localStorage) before anything refetches, so every request after this
+      // one, including the navigation's, is sent as the new user
+      await updateUserCredentials(updateRequest).unwrap();
 
       toast.success("Credentials updated successfully!");
 

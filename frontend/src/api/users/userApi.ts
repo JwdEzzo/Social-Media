@@ -10,6 +10,7 @@ import type {
   SignUpResponse,
 } from "@/types/response-types";
 import { api } from "@/api/api";
+import { setCredentials } from "@/auth/authSlice";
 import type { PagedModel } from "@/types/api-response";
 import {
   pagedInfiniteQueryOptions,
@@ -147,17 +148,28 @@ export const userApi = api.injectEndpoints({
         method: "PUT",
         body: newCredentials,
       }),
-      invalidatesTags: (result, _error, { currentUsername }) => {
-        // Renamed: refetching anything now would still send the old (dead) token,
-        // because setCredentials runs only after this. The new username starts
-        // fresh cache entries anyway, so there's nothing to invalidate.
-        if (result && result.username !== currentUsername) return [];
+      // No invalidatesTags: those refetch as soon as the response lands, still
+      // carrying the old token, which a rename or a password change has just
+      // killed. That 401 logged the user out (B54). The new session goes into the
+      // store first, then the profile and lists refetch with it.
+      async onQueryStarted({ currentUsername }, { dispatch, queryFulfilled }) {
+        let session: LoginResponse;
+        try {
+          ({ data: session } = await queryFulfilled);
+        } catch {
+          return; // The caller shows the error; the old session is still valid
+        }
+        dispatch(setCredentials(session));
 
-        return [
-          { type: "User", id: currentUsername },
-          { type: "UserList", id: "ALL" },
-          { type: "UserList", id: "EXCLUDED" },
-        ];
+        // Renamed: the new username starts fresh cache entries, nothing to refetch
+        if (session.username !== currentUsername) return;
+        dispatch(
+          api.util.invalidateTags([
+            { type: "User", id: currentUsername },
+            { type: "UserList", id: "ALL" },
+            { type: "UserList", id: "EXCLUDED" },
+          ]),
+        );
       },
     }),
 

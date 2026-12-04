@@ -5,7 +5,6 @@ import { notificationApi } from "@/api/notifications/notificationApi";
 import { postLikesApi } from "@/api/posts/postLikesApi";
 import { searchApi } from "@/api/search/searchApi";
 import { userApi } from "@/api/users/userApi";
-import { setCredentials } from "@/auth/authSlice";
 import { AccountStatus } from "@/types/enums";
 import {
   answerEveryRequest,
@@ -15,7 +14,7 @@ import {
 } from "@/tests/support/cache";
 import { aCurrentUser, aUser } from "@/tests/support/fixtures";
 import { makeTestStore } from "@/tests/support/render";
-import { api, server } from "@/tests/support/server";
+import { api, recordRequests, server } from "@/tests/support/server";
 import { memoryStorage } from "@/tests/support/storage";
 
 const e = userApi.endpoints;
@@ -251,10 +250,9 @@ describe("userApi cache invalidation", () => {
     expect(refetched).toEqual(["GET /users", "GET /users/me"]);
   });
 
-  // After a rename the old token names a username that no longer exists, and
-  // setCredentials only swaps in the new one after the mutation resolves. A
-  // refetch now would carry the dead token, get a 401 and log the user out,
-  // so nothing may refetch.
+  // After a rename the old token names a username that no longer exists. The
+  // new username starts fresh cache entries, so nothing under the old one
+  // needs to refetch.
   it("updateUserCredentials with a rename refetches nothing", async () => {
     answerUsers();
     server.use(
@@ -277,15 +275,16 @@ describe("userApi cache invalidation", () => {
   });
 
   // B54. A password change bumps tokenVersion, so the old token dies just
-  // like after a rename, but the username stays the same and the "no rename"
-  // branch refetches /users/me at once, with the old token. EditCredentials
-  // swaps in the new token right after unwrap() resolves, before that 401
-  // comes back, so baseQueryWithReauth sees a token in the store and logs
-  // the user out: changing your password signs you out.
+  // like after a rename, but the username stays the same and /users/me
+  // refetches. It used to refetch at once, with the old token, through
+  // invalidatesTags; EditCredentials swapped in the new token right after
+  // unwrap() resolved, before that 401 came back, so baseQueryWithReauth saw
+  // a token in the store and logged the user out. The mutation now stores
+  // the new session itself and only then invalidates.
   //
   // The /users/me handler stands for the server: it accepts the old token
   // until the password changes, and only the new one after.
-  it.skip("B54: a password-only change keeps the user logged in", async () => {
+  it("B54: a password-only change keeps the user logged in", async () => {
     // Arrange
     let passwordChanged = false;
     server.use(
@@ -304,8 +303,10 @@ describe("userApi cache invalidation", () => {
     const store = makeTestStore(loggedIn);
     await store.dispatch(e.getCurrentUser.initiate("alice001"));
 
+    const recorder = recordRequests();
+
     // Act: what EditCredentials' submit does
-    const session = await store
+    await store
       .dispatch(
         e.updateUserCredentials.initiate({
           currentUsername: "alice001",
@@ -314,11 +315,15 @@ describe("userApi cache invalidation", () => {
         }),
       )
       .unwrap();
-    store.dispatch(setCredentials(session));
     await vi.waitFor(() => expect(isSettled(store)).toBe(true));
 
-    // Assert
+    // Assert: still logged in, and the profile refetched with the new token
     expect(store.getState().auth.token).toBe("new-token");
+    expect(
+      recorder.requests
+        .filter((r) => r.path === "/users/me")
+        .map((r) => r.authorization),
+    ).toEqual(["Bearer new-token"]);
   });
 
   // The profile's account-status label comes from getUserByUsername.
