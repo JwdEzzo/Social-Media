@@ -145,7 +145,7 @@ describe("flattenPages (B40)", () => {
   });
 });
 
-// The hook over a real endpoint (a profile's posts), the way ProfilePage uses
+// The hook over a real endpoint (a profile's posts), the way ProfileView uses
 // it. Each user has `totalPages` pages of one post each; the server reports
 // 15 posts in all, more than are ever loaded, so totalElements can't be
 // confused with items.length. A `held` page ("bob002 1") waits for its gate

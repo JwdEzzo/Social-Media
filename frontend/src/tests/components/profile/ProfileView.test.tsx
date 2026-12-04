@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import ProfilePage from "@/components/profile/ProfilePage";
+import ProfileView from "@/components/profile/ProfileView";
 import { AccountStatus } from "@/types/enums";
 import { isSettled } from "@/tests/support/cache";
 import { aCurrentUser, aPage, aPost, aUser } from "@/tests/support/fixtures";
@@ -18,7 +18,7 @@ import { api, recordRequests, server } from "@/tests/support/server";
 // it, and that no posts request goes out where the notice is shown.
 //
 // These tests live here rather than in UserProfilePage.test.tsx: that file
-// mocks ProfilePage (and Navigate) at module level to server-render the
+// mocks ProfileView (and Navigate) at module level to server-render the
 // route's choice, and vi.mock applies to the whole file.
 
 interface Profile {
@@ -104,7 +104,7 @@ function postsListCalls(calls: string[]) {
   );
 }
 
-describe("ProfilePage: another user's private account", () => {
+describe("ProfileView: another user's private account", () => {
   // Extended: alice doesn't follow bob, who is private. She must see the
   // notice in place of the grid, and the page must not ask for bob's posts
   // at all: the server answers either posts endpoint with a 403 for her,
@@ -118,7 +118,7 @@ describe("ProfilePage: another user's private account", () => {
 
     // Act
     const { store } = renderWithProviders(
-      <ProfilePage isOwnProfile={false} />,
+      <ProfileView isOwnProfile={false} />,
       profileOf("bob002"),
     );
 
@@ -142,7 +142,7 @@ describe("ProfilePage: another user's private account", () => {
 
     // Act
     renderWithProviders(
-      <ProfilePage isOwnProfile={false} />,
+      <ProfileView isOwnProfile={false} />,
       profileOf("bob002"),
     );
 
@@ -167,7 +167,7 @@ describe("ProfilePage: another user's private account", () => {
 
     // Act
     const { store } = renderWithProviders(
-      <ProfilePage isOwnProfile={false} />,
+      <ProfileView isOwnProfile={false} />,
       profileOf("bob002", { loggedOut: true }),
     );
 
@@ -180,7 +180,7 @@ describe("ProfilePage: another user's private account", () => {
   });
 });
 
-describe("ProfilePage: your own account status toggle", () => {
+describe("ProfileView: your own account status toggle", () => {
   // Extended: the Settings item's label names the status you'd switch *to*.
   // The profile handler answers PRIVATE first and PUBLIC on its second call:
   // the second call is the refetch the toggle's invalidation triggers, and
@@ -193,7 +193,7 @@ describe("ProfilePage: your own account status toggle", () => {
       },
     });
     const recorder = recordRequests();
-    const { user, store } = renderWithProviders(<ProfilePage isOwnProfile />, {
+    const { user, store } = renderWithProviders(<ProfileView isOwnProfile />, {
       route: "/me",
       path: "/me",
       auth: alice,

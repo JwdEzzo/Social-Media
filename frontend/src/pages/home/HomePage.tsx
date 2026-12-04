@@ -11,7 +11,7 @@ import {
 import type { RootState } from "@/store/store";
 import { CardTitle } from "@/components/ui/card";
 import { useCallback, useEffect, useRef, useState } from "react";
-import RenderedPosts from "@/components/posts/RenderedPosts";
+import PostFeed from "@/components/posts/PostFeed";
 import NotificationDropdown from "@/components/notifications/notification-dropdown";
 import { usePagedList } from "@/hooks/usePagedList";
 import { ModeToggle } from "@/components/theme/ModeToggle";
@@ -157,7 +157,7 @@ function HomePage() {
               onRetry={handleRetryActiveFeed}
             />
           ) : viewMode === "For You" ? (
-            <RenderedPosts
+            <PostFeed
               posts={apiPosts}
               onViewComments={handleViewModal}
               onEndReached={loadMoreForYouPosts}
@@ -165,7 +165,7 @@ function HomePage() {
               isLoadMoreError={isLoadMoreForYouPostsError}
             />
           ) : (
-            <RenderedPosts
+            <PostFeed
               posts={followingPosts}
               onViewComments={handleViewModal}
               onEndReached={loadMoreFollowingPosts}

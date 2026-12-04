@@ -1,7 +1,7 @@
-import ProfilePage from "@/components/profile/ProfilePage";
+import ProfileView from "@/components/profile/ProfileView";
 
 function YourProfilePage() {
-  return <ProfilePage isOwnProfile={true} />;
+  return <ProfileView isOwnProfile={true} />;
 }
 
 export default YourProfilePage;

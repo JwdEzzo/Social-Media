@@ -8,7 +8,7 @@ import { UserProfilePageRouted } from "@/pages/profile/UserProfilePage";
 
 // Stand-ins that print what they were given, so the markup shows which view the
 // route chose. A real <Navigate> navigates in an effect, which never runs on the server.
-vi.mock("@/components/profile/ProfilePage", () => ({
+vi.mock("@/components/profile/ProfileView", () => ({
   default: ({ isOwnProfile }: { isOwnProfile: boolean }) =>
     `profile isOwnProfile=${isOwnProfile}`,
 }));

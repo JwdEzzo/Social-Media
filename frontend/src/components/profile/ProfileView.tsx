@@ -33,11 +33,11 @@ import {
 import ProfilePostsSection from "@/components/profile/profile-posts-section";
 import { formatCount } from "@/utils/helpers";
 
-interface ProfilePageProps {
+interface ProfileViewProps {
   isOwnProfile: boolean;
 }
 
-function ProfilePage({ isOwnProfile }: ProfilePageProps) {
+function ProfileView({ isOwnProfile }: ProfileViewProps) {
   const { state, actions } = useProfileLogic(isOwnProfile);
   const { profileUser, viewMode } = state;
 
@@ -387,7 +387,7 @@ function ProfilePage({ isOwnProfile }: ProfilePageProps) {
   );
 }
 
-export default ProfilePage;
+export default ProfileView;
 
 // const activePosts =
 //   viewMode === "posts"            // Question 1: is the Posts tab active?

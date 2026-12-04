@@ -1,9 +1,9 @@
-import ProfilePage from "@/components/profile/ProfilePage";
+import ProfileView from "@/components/profile/ProfileView";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { Navigate, useParams } from "react-router-dom";
 
 function UserProfilePage() {
-  return <ProfilePage isOwnProfile={false} />;
+  return <ProfileView isOwnProfile={false} />;
 }
 
 export default UserProfilePage;

@@ -4,7 +4,7 @@ import HomePagePostCard from "@/components/posts/HomePagePostCard";
 import Spinner from "@/components/common/spinner";
 import { ErrorState } from "@/components/common/status-card";
 
-interface RenderedPostsProps {
+interface PostFeedProps {
   posts: GetPostResponse[];
   onViewComments: (postId: number) => void;
   // Infinite scroll: called when the last post is rendered, e.g. to fetch the next page
@@ -43,14 +43,14 @@ function Footer({ context }: { context?: FooterContext }) {
   return null;
 }
 
-//  We pass the props of the HomePagePostCard component to the RenderedPosts Component which then passes them to the HomePagePostCard component in the virtuoso component
-function RenderedPosts({
+//  We pass the props of the HomePagePostCard component to the PostFeed Component which then passes them to the HomePagePostCard component in the virtuoso component
+function PostFeed({
   posts,
   onViewComments,
   onEndReached,
   isFetchingMore,
   isLoadMoreError,
-}: RenderedPostsProps) {
+}: PostFeedProps) {
   return (
     <div className="!h-full !w-full">
       <Virtuoso<GetPostResponse, FooterContext>
@@ -77,4 +77,4 @@ function RenderedPosts({
     </div>
   );
 }
-export default RenderedPosts;
+export default PostFeed;
