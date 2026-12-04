@@ -38,7 +38,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -190,7 +189,6 @@ class MappingMethodsTest {
 
 	// UserSearchResults.tsx renders user.bioText under each result, so the
 	// search DTO must carry it.
-	@Disabled("B49: convertAppUserEntityToSearchUserResponse never copies bioText")
 	@Test
 	void convertAppUserEntityToSearchUserResponse_copiesBio() {
 		// Act

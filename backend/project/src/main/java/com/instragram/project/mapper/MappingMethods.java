@@ -131,6 +131,7 @@ public class MappingMethods {
 		SearchUserResponse response = new SearchUserResponse();
 		response.setId(appUser.getId());
 		response.setUsername(appUser.getUsername());
+		response.setBioText(appUser.getBioText());
 		response.setProfilePictureUrl(buildProfilePictureUrl(appUser));
 		return response;
 	}
