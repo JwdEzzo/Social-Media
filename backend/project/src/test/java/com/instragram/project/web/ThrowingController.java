@@ -27,15 +27,9 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Test-only controller for {@code GlobalExceptionHandlerTest}: one endpoint per
- * exception, so each {@code @ExceptionHandler} is reached through a real HTTP
- * request and the real advice.
- *
- * <p>
- * {@code @TestComponent} keeps it out of component scanning. Without it, every
- * slice that loads all controllers ({@code SecurityAccessTest}) and every
- * {@code @SpringBootTest} would also serve these endpoints. The test that needs
- * it brings it in with {@code @Import}.
+ * Test-only controller for {@code GlobalExceptionHandlerTest}: one endpoint per exception,
+ * so each handler is reached over real HTTP. {@code @TestComponent} keeps it out of
+ * scanning; the test brings it in with {@code @Import}.
  */
 @TestComponent
 @RestController

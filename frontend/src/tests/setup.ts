@@ -10,11 +10,9 @@ import {
 // Vitest `globals` is off, so RTL can't register its own automatic cleanup.
 afterEach(cleanup);
 
-// msw: an unmocked request must fail the test, not hang or reach a real
-// backend on localhost. "error" makes msw reject that fetch, but RTK Query
-// turns a rejected fetch into an ordinary FETCH_ERROR result, which a test
-// might never look at. So every unhandled request is also collected here and
-// fails the test in afterEach (server.ts collects them).
+// An unmocked request must fail the test. "error" makes msw reject the
+// fetch, but RTK Query turns that into a FETCH_ERROR a test may never look
+// at, so afterEach also fails on unhandledRequests.
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {

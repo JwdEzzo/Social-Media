@@ -18,12 +18,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * Postgres {@code now()} is the transaction start time, and every test is one transaction, so
- * several upserts in a test would all get the same {@code created_at}. Tests that need an order
- * set the timestamps explicitly instead.
- *
- * <p>
- * Not tested (plain derived): {@code findByAppUserAndSearchTerm}, {@code findByAppUser}.
+ * Postgres {@code now()} is the transaction start and each test is one transaction, so upserts in
+ * one test share a {@code created_at}; tests that need an order set it. Not tested (plain
+ * derived): the two finders.
  */
 class SearchRepositoryTest extends RepositoryTestBase {
 
@@ -49,10 +46,8 @@ class SearchRepositoryTest extends RepositoryTestBase {
 	}
 
 	/**
-	 * Inserts {@code count} searches "t00", "t01", … where a higher number is newer (t00 is BASE
-	 * plus 0 days). Rows go in a shuffled order (k * 7 mod count visits every i once while count is
-	 * not a multiple of 7), so id order differs from time order and an ORDER BY on id would keep
-	 * the wrong rows.
+	 * Inserts {@code count} searches "t00", "t01", … where a higher number is newer, in a shuffled
+	 * order (k * 7 mod count) so ordering by id would keep the wrong rows.
 	 */
 	private void searchesByAge(AppUser user, int count) {
 		for (int k = 0; k < count; k++) {
@@ -90,10 +85,9 @@ class SearchRepositoryTest extends RepositoryTestBase {
 	}
 
 	/*
-	 * Searching a term again moves it back to the top: same row (same id), created_at bumped, no
-	 * second row. The old createdAt is set after persist (@PrePersist overwrites it) and is far in
-	 * the past, so "bumped" is visible even though now() is the transaction start. DO UPDATE counts
-	 * the updated row, so the result is 1, not 0 as with DO NOTHING.
+	 * A repeated term moves back to the top: same row, created_at bumped (the old one is far in the
+	 * past, since now() is the transaction start). DO UPDATE counts the updated row, so the result
+	 * is 1.
 	 */
 	@Test
 	void upsert_bumpsCreatedAtOfSameRow_whenTermAlreadySearched() {

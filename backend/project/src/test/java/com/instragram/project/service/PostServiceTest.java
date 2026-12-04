@@ -43,17 +43,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockMultipartFile;
 
 /**
- * Every collaborator is a mock. {@link MappingMethods} is mocked, so these tests
- * only check which post reaches the converter; its real code is tested in
- * {@code MappingMethodsTest}. The privacy rules live in two places that are
- * tested elsewhere: {@link FollowService#canView} ({@code FollowServiceTest})
- * and the {@code VISIBLE_TO_VIEWER} JPQL in {@code PostRepository} (checked at
- * startup, not unit-testable). The list methods here are pass-throughs, so
- * their tests only prove the right query gets the right arguments: each stub
- * matches exact arguments, and a wrong query or argument leaves it unused,
- * which strict stubs fails.
- * <p>
- * The cast: ali (id 1) owns post 10, bob (id 2) is someone else.
+ * Every collaborator is a mock; privacy is tested in {@code FollowServiceTest}.
+ * The list methods are pass-throughs: an exact-argument stub left unused by a
+ * wrong query fails strict stubs.
  */
 @ExtendWith(MockitoExtension.class)
 class PostServiceTest {
@@ -116,11 +108,9 @@ class PostServiceTest {
 	// =================================================================
 
 	/*
-	 * The post belongs to the caller and its image row points at it. The
-	 * client claims "text/plain" while the validator detects "image/jpeg", so
-	 * storing the client's type instead of the detected one (the B23 hole) would
-	 * fail the imageType check. Post and PostImage are built inside the
-	 * service, so captors are the only way to read them.
+	 * The client claims "text/plain" while the validator detects "image/jpeg";
+	 * the stored type must be the detected one. Post and PostImage are built
+	 * inside the service, so captors read them.
 	 */
 	@Test
 	void createPostWithUpload_savesPostAndImageWithDetectedType() {
@@ -410,10 +400,9 @@ class PostServiceTest {
 	// =================================================================
 	// =========================== EDIT POST ===========================
 	// =================================================================
-	// The ownership check compares AppUser instances (!=), which is safe in
-	// production because one persistence context hands out one instance per
-	// row. So the owner tests give the post the very same `ali` object the user
-	// lookup returns; a lookalike copy would be rejected as a stranger.
+	// The ownership check compares AppUser instances (!=), safe because one
+	// persistence context has one instance per row. So owner tests reuse the same
+	// `ali` the lookup returns.
 
 	// A caption-only edit changes the text and timestamp and leaves the image
 	// tables alone.
@@ -563,10 +552,8 @@ class PostServiceTest {
 	// =================================================================
 
 	/*
-	 * The author's delete clears the post's notifications BEFORE deleting the
-	 * post. The cleanup finds them through the post's comments and replies,
-	 * which the post delete cascades away, so the other order would leave
-	 * orphaned "liked your comment" notifications behind. InOrder pins that.
+	 * The notifications go BEFORE the post: the cleanup finds them through the
+	 * comments and replies the post delete cascades away. InOrder pins that.
 	 */
 	@Test
 	void deletePostByUser_deletesNotificationsThenPost_whenCallerIsAuthor() {

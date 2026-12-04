@@ -13,24 +13,12 @@ import org.springframework.data.repository.query.Param;
 
 public interface FollowRepository extends JpaRepository<Follow, Long> {
 
-	/**
-	 * Check if user1 follows user2
-	 */
 	Optional<Follow> findByFollowerAndFollowing(AppUser follower, AppUser following);
 
-	/**
-	 * Get following count for a user
-	 */
 	long countByFollower(AppUser follower);
 
-	/**
-	 * Get followers count for a user
-	 */
 	long countByFollowing(AppUser following);
 
-	/**
-	 * Check if user1 is following user2
-	 */
 	boolean existsByFollowerAndFollowing(AppUser follower, AppUser following);
 
 	/**
@@ -59,17 +47,12 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
 	      """, nativeQuery = true)
 	int insertIfAbsent(@Param("followerId") Long followerId, @Param("followingId") Long followingId);
 
-	/**
-	 * Get all follows for a user
-	 */
 	List<Follow> findByFollower(AppUser follower);
 
 	/**
-	 * AppUser is the main alias, not Follow, because Spring Data appends the
-	 * client's sort to the main alias: {@code ?sort=username} must become
-	 * {@code u.username}, which does not exist on Follow. <br>
-	 * The count can stay on Follow because (follower, following) is unique, so
-	 * each user appears at most once.
+	 * AppUser is the main alias because Spring Data appends the client's sort to it:
+	 * {@code ?sort=username} must become {@code u.username}. The count can stay on
+	 * Follow, since (follower, following) is unique.
 	 */
 	@Query(value = """
 	      SELECT u

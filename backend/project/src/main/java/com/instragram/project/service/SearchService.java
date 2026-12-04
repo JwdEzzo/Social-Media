@@ -27,18 +27,12 @@ public class SearchService {
 	private final MappingMethods mappingMethods;
 	private final SearchRepository searchRepository;
 
-	/**
-	 * Search for users by their username and return a page of SearchUserResponse.
-	 */
 	public Page<SearchUserResponse> searchUsers(String username, Pageable pageable) {
 		return appUserRepository
 		      .findByUsernameContaining(username, pageable)
 		      .map(mappingMethods::convertAppUserEntityToSearchUserResponse);
 	}
 
-	/**
-	 * Search post by description (not case sensitive), one page at a time
-	 */
 	public Page<GetPostResponse> getPostsByDescription(String description, String viewerUsername, Pageable pageable) {
 		return postRepository
 		      .findByDescriptionContaining(description, viewerUsername, pageable)
@@ -51,11 +45,8 @@ public class SearchService {
 	public GetSearchResponse createSearch(CreateSearchRequest request, String username) {
 		AppUser user = getUserOrThrow(username);
 		String term = request.getSearchTerm().trim();
-		// Insert or bump in one statement, then read the row back for the response
-		// New term at 20 searches: the row is inserted, the user briefly has 21, and
-		// the oldest is deleted.
-		// Repeated term: the existing row is bumped, the count stays at 20, and nothing
-		// is deleted.
+		// Insert or bump in one statement. A new term at 20 searches briefly makes 21,
+		// then the oldest is deleted; a repeated term just moves back to the top.
 		searchRepository.upsert(user.getId(), term);
 		searchRepository.trimToMostRecent(user.getId(), MAX_RECENT_SEARCHES);
 		RecentSearch recentSearch = getRecentSearchOrThrow(username, term);

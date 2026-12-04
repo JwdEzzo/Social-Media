@@ -30,49 +30,39 @@ public class CommentReplyLikeService {
 
 		CommentReply commentReply = getCommentReplyOrThrow(commentReplyId);
 
-		// Step 1: Try to unlike. A deleted row means it was liked, so we're done.
-		// No exists-check first: two concurrent requests could both pass it.
+		// Step 1: Unlike first: a deleted row means it was liked. No exists-check
+		// before it, since two concurrent requests could both pass it.
 		if (commentReplyLikeRepository.deleteByAppUserAndCommentReply(user, commentReply) > 0) {
-			// Delete the notification when unliking
-			notificationService.deleteEntityNotification(commentReply.getAppUser().getId(), // recipient — reply owner
-			      user.getId(), // sender — the person who liked
+			notificationService.deleteEntityNotification(commentReply.getAppUser().getId(),
+			      user.getId(),
 			      NotificationType.REPLY_LIKE, commentReplyId);
 			return;
 		}
 
 		// Step 2: Not liked, so like it. 0 rows inserted means a concurrent request
-		// liked it first,
-		// and only the request that actually inserted sends the notification.
-		// Unliking (above) stays allowed after losing access; liking needs it
+		// liked it first, and only the request that inserted notifies. Unliking stays
+		// allowed after losing access; liking needs it.
 		followService.requireCanView(username, commentReply.getComment().getPost().getAppUser());
 		if (commentReplyLikeRepository.insertIfAbsent(user.getId(), commentReplyId) > 0) {
 			// Same recipient as the unlike path above, so unliking removes this row
-			notificationService.createNotification(commentReply.getAppUser(), // recipient - the reply owner
-			      user, // sender - the person liking
+			notificationService.createNotification(commentReply.getAppUser(),
+			      user,
 			      NotificationType.REPLY_LIKE, commentReplyId);
 		}
 	}
 
-	// Get like count for a comment reply
 	public Long getLikeCount(Long commentReplyId, String viewerUsername) {
 		CommentReply commentReply = getCommentReplyOrThrow(commentReplyId);
 		followService.requireCanView(viewerUsername, commentReply.getComment().getPost().getAppUser());
 		return commentReplyLikeRepository.countByCommentReply(commentReply);
 	}
 
-	/**
-	 * Get a page of the likes a user has left on comment replies. The
-	 * {@code Pageable} carries the page number, size and sort, and the returned
-	 * {@link Page} carries the total count so the caller can render pagination
-	 * controls.
-	 */
 	public Page<CommentReplyLike> getLikesByUser(String username, Pageable pageable) {
 		AppUser user = getUserOrThrow(username);
 
 		return commentReplyLikeRepository.findByAppUser(user, pageable);
 	}
 
-	// Check if a user liked a comment reply
 	public boolean isLikedByUser(String username, Long commentReplyId) {
 		AppUser appUser = getUserOrThrow(username);
 		CommentReply commentReply = getCommentReplyOrThrow(commentReplyId);

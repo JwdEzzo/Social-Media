@@ -129,14 +129,8 @@ class AppUserRepositoryTest extends RepositoryTestBase {
 	// ---- constraints AppUserService relies on ----
 
 	/*
-	 * signUp and updateCredentials use saveAndFlush and turn a unique violation into a 409 by
-	 * checking SqlErrors.isUniqueViolation, which reads the SQLState of the most specific cause.
-	 * This proves that against the real driver: the exception Spring throws is a
-	 * DataIntegrityViolationException, and its root is a SQLException with 23505. If Hibernate or
-	 * the driver wrapped it differently, the service would rethrow and the client would get a 500.
-	 *
-	 * saveAndFlush (not em.persist) because the repository proxy is what translates the Hibernate
-	 * exception into Spring's hierarchy.
+	 * The services read a duplicate as a 409 via SqlErrors.isUniqueViolation; this proves the real
+	 * driver exception is rooted in SQLState 23505. saveAndFlush, since the proxy translates it.
 	 */
 	@Test
 	void saveAndFlush_throwsUniqueViolation_whenUsernameTaken() {

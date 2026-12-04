@@ -80,11 +80,9 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * AccessDeniedException, anonymous row. The endpoint sits on a path
-	 * SecurityConfig opens to anonymous GETs, so the request passes the filter
-	 * chain and is stopped by a real @PreAuthorize inside the dispatcher. The
-	 * handler then sees an anonymous SecurityContext and must answer 401 (+ Bearer),
-	 * not 403: a logged-out user needs to log in, not be told "forbidden".
+	 * AccessDeniedException, anonymous row: a real @PreAuthorize on a path open to
+	 * anonymous GETs. The answer must be 401 (+ Bearer), not 403: a logged-out user
+	 * needs to log in.
 	 */
 	@Test
 	void accessDenied_returns401_whenAnonymous() throws Exception {
@@ -108,10 +106,9 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 		      .andExpect(jsonPath("$.message").value("You are not authorized to perform this action."));
 	}
 
-	// @Valid on a body: errors keyed by field, each a list holding every message
-	// for that field (code fails both @NotBlank and @Size). Catches the handler
-	// keeping only the first message per field, which would hide problems from the
-	// sign-up form.
+	// @Valid on a body: errors keyed by field, each holding every message for it
+	// (code fails both @NotBlank and @Size). Catches keeping only the first message
+	// per field.
 	@Test
 	void invalidBody_returns400WithErrorsPerField() throws Exception {
 		// Act + Assert
@@ -167,7 +164,7 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 		            .value("The required parameter 'q' is missing."));
 	}
 
-	// B48: a multipart request without its required part is a 400, not a 500.
+	// A multipart request without its required part is a 400, not a 500.
 	// MissingServletRequestPartException is not a MissingServletRequestParameter
 	// one, so it needs its own handler.
 	@Test
@@ -222,14 +219,9 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * DataIntegrityViolationException, three rows. ThrowingController builds the
-	 * exception like the real one (Spring wrapper > Hibernate wrapper > driver
-	 * SQLException carrying the SQLState), because SqlErrors reads the SQLState
-	 * from the most specific cause. 23505 (unique) is 409, 23503 (foreign key) is
-	 * 404, anything else (23502, not-null) is a bug and a 500. In every row the
-	 * raw database text names a constraint ("uk_secret_constraint"): asserting it
-	 * is absent catches the handler returning ex.getMessage() or the cause's
-	 * message, which would leak schema details.
+	 * DataIntegrityViolationException, shaped like the real one (SqlErrors reads the
+	 * innermost SQLState): 23505 is 409, 23503 is 404, anything else a 500. The DB
+	 * text must never reach the client.
 	 */
 	@ParameterizedTest(name = "SQLState {0} -> {1}")
 	@CsvSource(delimiter = '|', textBlock = """
@@ -270,10 +262,8 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 		      .andExpect(jsonPath("$.errors.password[0]").value("New password must differ from the current one."));
 	}
 
-	// Anything unhandled is a 500 with a fixed message. The body must carry
-	// nothing from the exception: not its message (an internal detail here), its
-	// class name, or a stack frame. Catches a handler that "helpfully" returns
-	// ex.getMessage() or ex.toString().
+	// Anything unhandled is a 500 with a fixed message: nothing from the exception
+	// (message, class name, stack frame) may reach the body.
 	@Test
 	void unexpectedException_returns500WithGenericMessageOnly() throws Exception {
 		// Act + Assert

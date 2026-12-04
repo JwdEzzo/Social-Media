@@ -8,12 +8,9 @@ import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * One Bucket4j token bucket per key (an IP, or an IP + username), all with the
- * same limit: {@code capacity} tokens, refilled gradually over {@code period}.
- * <br>
- * The buckets live in this JVM's memory, which is enough for one backend
- * instance. To share them between instances, swap the map for a Bucket4j
- * ProxyManager (for example bucket4j-redis); the callers stay the same.
+ * One Bucket4j bucket per key, all with the same limit. In-memory, so per
+ * instance; to share them, swap the map for a Bucket4j ProxyManager (e.g.
+ * bucket4j-redis).
  */
 public class KeyedBuckets {
 

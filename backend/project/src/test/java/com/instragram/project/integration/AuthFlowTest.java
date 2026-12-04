@@ -17,28 +17,17 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * The account and token lifecycle against real accounts: sign-up, login, credential changes and
- * deletion, and the login throttle.
- *
- * <p>
- * {@code JwtServiceTest} proves {@code validateToken} compares the subject, the user id and the
- * token version; {@code SecurityAccessTest} proves the filter's reactions with a mocked
- * {@code UserDetailsService}; {@code AppUserServiceTest} proves the version bump with a mocked
- * repository. None of them can see whether the bump actually reaches the row that the next
- * request's filter loads, which is what these flows check.
+ * The account and token lifecycle against real rows: sign-up, login, credential changes,
+ * deletion and the login throttle. The unit tests mock the repository, so only here does the
+ * next request's filter load the row a credential change just wrote.
  */
 class AuthFlowTest extends IntegrationTestBase {
 
 	private static final String USERS = "/api/instagram/users";
 
 	/**
-	 * The story the app starts with: a new account can sign up, log in and use its token.
-	 * Catches a sign-up that stores the password unencoded (login would then fail, since the
-	 * provider compares BCrypt hashes) or a login token the filter does not accept.
-	 *
-	 * <p>
-	 * Over HTTP from its own address because sign-up and login are what is being tested; fixture
-	 * users would skip both. The DB check follows because no response shows the stored password.
+	 * A new account can sign up, log in and use its token. Catches a password stored unencoded
+	 * (login compares BCrypt hashes) or a login token the filter rejects.
 	 */
 	@Test
 	void signUp_thenLogIn_thenMeReturnsThatAccount() throws Exception {
@@ -71,18 +60,8 @@ class AuthFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * A password change logs out every other session: the old token gives 401 on the very next
-	 * request, the token from the response works, and only the new password logs in. Catches a
-	 * service that forgets {@code tokenVersion + 1}, or bumps it on the entity without saving, so
-	 * a stolen token would survive the password reset meant to kill it.
-	 *
-	 * <p>
-	 * <b>Why the whole stack.</b> {@code AppUserServiceTest} sees the bump on a mocked repository's
-	 * argument; {@code SecurityAccessTest} feeds the filter a hand-built principal. Only here does
-	 * the filter load the row the service just wrote and compare its {@code token_version} with the
-	 * token's {@code ver} claim. The 401 for the old token is the entry point's ("Authentication is
-	 * required..."): the filter finds the account but {@code validateToken} fails, so the request
-	 * goes on unauthenticated and {@code SecurityConfig.rejectUnauthenticated} answers.
+	 * A password change kills every other session: the old token gets 401, the returned one works
+	 * and only the new password logs in. Catches a missing or unsaved {@code tokenVersion + 1}.
 	 */
 	@Test
 	void passwordChange_revokesOldToken_andTheNewOneWorks() throws Exception {
@@ -117,16 +96,9 @@ class AuthFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * A rename alone does not bump the token version, but the old token still dies: its subject is
-	 * the old username, which no longer loads an account. The new token names the new username.
-	 * Catches a response token generated before the rename is applied (it would carry the old name
-	 * and fail at once), and a filter that trusted the token's subject without loading the account.
-	 *
-	 * <p>
-	 * <b>Designed status.</b> 401 with "Your account no longer exists...": {@code JwtFilter} maps the
-	 * {@code UsernameNotFoundException} from {@code loadUserByUsername("alice001")} to that message.
-	 * After a rename the wording is not quite right (the account exists under a new name), but the
-	 * frontend only acts on the 401 and logs out, and the user already holds the new token.
+	 * A rename kills the old token without a version bump: its subject no longer loads an account.
+	 * Catches a response token built before the rename, and a filter that trusts the subject. The
+	 * 401's "no longer exists" is slightly off here, but the frontend only acts on the status.
 	 */
 	@Test
 	void rename_revokesOldToken_andTheNewTokenCarriesTheNewName() throws Exception {
@@ -154,16 +126,9 @@ class AuthFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * After alice renames, someone else takes her old name. Her old token names that username and
-	 * still has a valid signature and version 0, which the new account also has. It must not log
-	 * the holder in as the new account. Catches a {@code validateToken} that drops the user-id
-	 * check, an account takeover that only shows with two real rows sharing a username over time.
-	 *
-	 * <p>
-	 * <b>Why the whole stack.</b> {@code JwtServiceTest} checks the uid comparison on hand-built
-	 * principals; here the filter loads the real newcomer by the old name and must refuse it.
-	 * Designed status: the filter finds an account but {@code validateToken} fails, so the
-	 * entry point answers 401 "Authentication is required...".
+	 * After alice renames, mallory takes her old name. alice's old token (same name, valid
+	 * signature, version 0 like mallory's) must not log in as mallory. Catches a
+	 * {@code validateToken} without the user-id check: an account takeover.
 	 */
 	@Test
 	void rename_oldTokenDoesNotAuthenticateWhoeverTakesTheOldName() throws Exception {
@@ -187,15 +152,8 @@ class AuthFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Deleting an account kills its token and its login. Catches a delete that doesn't commit (the
-	 * token would keep working) and a filter that let a token for a missing account through.
-	 * The row count follows because a 401 alone can't tell "deleted" from "token broken".
-	 *
-	 * <p>
-	 * Designed statuses: 204 from {@code AppUserController.deleteUser}; 401 "Your account no longer
-	 * exists..." from {@code JwtFilter}'s {@code UsernameNotFoundException} branch; and the login
-	 * 401 "The credentials provided are not valid." from {@code AppUserService.login}, the same
-	 * answer as a wrong password, so it does not reveal that the name was ever registered.
+	 * Deleting an account kills its token and its login. Catches a delete that doesn't commit. The
+	 * login 401 matches a wrong password's, so it doesn't reveal the name was ever registered.
 	 */
 	@Test
 	void accountDeletion_revokesItsToken_andLoginFails() throws Exception {
@@ -221,16 +179,9 @@ class AuthFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Five wrong passwords for one username from one address lock that pair: the sixth attempt is
-	 * 429 even with the right password, while the same account still logs in from another address.
-	 * Catches a controller that stops calling {@code loginFailed} (no lockout at all) or checks the
-	 * bucket only after authenticating (the right password would slip through and confirm a guess).
-	 *
-	 * <p>
-	 * <b>Why the whole stack.</b> {@code AuthThrottleTest} proves the buckets with a fake clock and
-	 * the controller test proves the calls with a mocked throttle; this is the real singleton
-	 * behind real authentication. Each address comes from {@link #nextIp()} so the throttle state
-	 * left by other tests (the bucket lives as long as the cached context) can't change the count.
+	 * Five wrong passwords for one username from one address lock that pair: the sixth is 429 even
+	 * with the right password, while another address still logs in. Catches checking the bucket only
+	 * after authenticating, which would confirm a guess.
 	 */
 	@Test
 	void fiveFailedLogins_lockThatUserOnThatIp_evenWithTheRightPassword() throws Exception {
@@ -251,14 +202,8 @@ class AuthFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * The eleventh sign-up from one address within 15 minutes is refused with 429 and a
-	 * {@code Retry-After}, and creates no account. Catches a sign-up endpoint that stops calling
-	 * {@code beforeSignUp}, or calls it after saving (the eleventh account would exist despite the
-	 * 429). The count follows because the 429 alone can't show whether the row was written first.
-	 *
-	 * <p>
-	 * Its own address so the ten allowed sign-ups are exactly these ten. That is also why every
-	 * other test that signs up over HTTP uses {@link #nextIp()}.
+	 * The eleventh sign-up from one address in 15 minutes is a 429 and creates no account. Its own
+	 * address, so the ten allowed are exactly these; other sign-up tests use {@link #nextIp()}.
 	 */
 	@Test
 	void eleventhSignUpFromOneIp_isThrottledWithRetryAfter() throws Exception {

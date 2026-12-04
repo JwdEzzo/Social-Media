@@ -12,18 +12,12 @@ import org.springframework.data.repository.query.Param;
 
 public interface SearchRepository extends JpaRepository<RecentSearch, Long> {
 
-	/**
-	 * Find a user's search by its term
-	 */
 	Optional<RecentSearch> findByAppUserAndSearchTerm(AppUser appUser, String searchTerm);
 
 	/**
-	 * Insert a search, or bump created_at when the user already searched this term,
-	 * so it moves back to the top. <br>
-	 * Safe under concurrent requests: the second one updates the row the first
-	 * inserted instead of failing. <br>
-	 * Native because JPQL has no ON CONFLICT; @PrePersist does not run here, so
-	 * created_at is set in SQL.
+	 * Inserts a search, or bumps created_at if the user already searched this term,
+	 * so it moves back to the top. Safe under concurrent requests. Native (no ON
+	 * CONFLICT in JPQL), so created_at is set in SQL.
 	 */
 	@Modifying
 	@Query(value = """
@@ -50,11 +44,9 @@ public interface SearchRepository extends JpaRepository<RecentSearch, Long> {
 	Page<RecentSearch> findByAppUser(AppUser appUser, Pageable pageable);
 
 	/**
-	 * Scoped to the owner: a search id belonging to another user matches 0 rows.
-	 * <br>
-	 * Returns the number of rows deleted (0 or 1). <br>
-	 * Explicit query: a derived deleteBy with a primitive long return makes Spring
-	 * Data return the deleted entity instead of a count (ClassCastException).
+	 * Scoped to the owner, so another user's search id matches 0 rows. An explicit
+	 * query because a derived deleteBy returning long makes Spring Data return the
+	 * entity instead (ClassCastException).
 	 */
 	@Modifying
 	@Query("""

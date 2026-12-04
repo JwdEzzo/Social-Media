@@ -37,7 +37,6 @@ public class CommentController {
 	private final PostRepository postRepository;
 	private final MappingMethods mappingMethods;
 
-	// Create Comment
 	@PostMapping("/create-comment")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> createComment(@Valid @RequestBody WriteCommentRequest requestDto,
@@ -47,7 +46,6 @@ public class CommentController {
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
 
-	// GET: Comment Count on a Post
 	@GetMapping("/post/{postId}/comment-count")
 	public ResponseEntity<Long> getCommentCount(@PathVariable Long postId, Authentication authentication) {
 		if (!postRepository.existsById(postId)) {
@@ -58,7 +56,6 @@ public class CommentController {
 		return ResponseEntity.ok(count);
 	}
 
-	// Get Comments By PostId, paginated — ?page=0&size=20&sort=createdAt,desc
 	@GetMapping("/post/{postId}")
 	public ResponseEntity<PagedModel<GetCommentResponse>> getCommentsByPostId(@PathVariable Long postId,
 	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
@@ -69,7 +66,6 @@ public class CommentController {
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(commentResponseDtos));
 	}
 
-	// Update Comment
 	@PutMapping("/edit-comment/{commentId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> editComment(@PathVariable Long commentId,

@@ -73,10 +73,9 @@ class AppUserControllerTest extends WebLayerTestBase {
 	private AuthThrottle authThrottle;
 
 	/*
-	 * AuthThrottle keys its buckets on the client IP, which the controller reads
-	 * from request.getRemoteAddr(). MockMvc always reports 127.0.0.1, so a fixed
-	 * non-default address is set here: if the controller read anything else (a
-	 * header, a constant), the verify(...) calls with CLIENT_IP would fail.
+	 * AuthThrottle keys on request.getRemoteAddr(). MockMvc always reports
+	 * 127.0.0.1, so a fixed other address is set: if the controller read anything
+	 * else, the CLIENT_IP verifies fail.
 	 */
 	private static RequestPostProcessor fromClientIp() {
 		return request -> {
@@ -101,12 +100,9 @@ class AppUserControllerTest extends WebLayerTestBase {
 	// ------------------------------------------------------------------- login
 
 	/*
-	 * Success path, in order: the throttle is consulted before the password check,
-	 * then the success resets the per-user failure counter. InOrder catches the
-	 * check moving after the service (a throttled client would still get its
-	 * password tested) and a missing loginSucceeded (failures would pile up across
-	 * successful logins until the user is locked out). The captor proves the body
-	 * reached the service field for field.
+	 * The throttle is consulted before the password check, then a success resets
+	 * the failure counter. InOrder catches the check moving after the service, or a
+	 * missing loginSucceeded.
 	 */
 	@Test
 	void login_returns200WithToken_andCallsThrottleAroundService() throws Exception {
@@ -134,10 +130,9 @@ class AppUserControllerTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * A throttled client gets 429 with Retry-After, and the password is never
-	 * checked. verifyNoInteractions(appUserService) is the point: the 429 must come
-	 * before the service, or a locked-out attacker could keep testing passwords.
-	 * No loginFailed either: a refused attempt is not a failed password.
+	 * A throttled client gets 429 with Retry-After and the password is never
+	 * checked, or a locked-out attacker could keep guessing. No loginFailed either:
+	 * a refused attempt is not a failed password.
 	 */
 	@Test
 	void login_returns429AndSkipsService_whenThrottled() throws Exception {
@@ -160,11 +155,9 @@ class AppUserControllerTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * Wrong password: the service throws UnauthorizedException, the controller
-	 * records the failure (loginFailed, never loginSucceeded) and rethrows, so the
-	 * client still gets the 401. Catches the catch block swallowing the exception,
-	 * or recording the wrong outcome (which would let password guessing run
-	 * without ever tripping the per-user limit).
+	 * Wrong password: the controller records loginFailed and rethrows, so the
+	 * client still gets 401. Catches a swallowed exception or the wrong outcome
+	 * recorded (the per-user limit would never trip).
 	 */
 	@Test
 	void login_recordsFailureAndReturns401_whenServiceRejectsCredentials() throws Exception {
@@ -202,10 +195,9 @@ class AppUserControllerTest extends WebLayerTestBase {
 	// ----------------------------------------------------------------- sign-up
 
 	/*
-	 * Sign-up answers 201 with the new account, and the per-IP limit is checked
-	 * first, with the request's remote address (see fromClientIp). The response
-	 * must not carry the password back. Catches ok() in place of CREATED and the
-	 * throttle being called after the account already exists.
+	 * Sign-up answers 201 without the password, and the per-IP limit is checked
+	 * first. Catches ok() in place of CREATED, and the throttle called after the
+	 * account exists.
 	 */
 	@Test
 	void signUp_returns201WithAccount_afterThrottleCheck() throws Exception {
@@ -596,10 +588,9 @@ class AppUserControllerTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * Both parts are optional, and the controller passes them through as-is (see
-	 * its comment): a missing bio stays null (keep the current bio) and a missing
-	 * image stays null (keep the current picture). Catches the controller turning
-	 * null into "" (which the service reads as "clear the bio").
+	 * Both parts are optional and passed through as-is: a missing bio or image
+	 * stays null (keep the current one). Catches null turned into "", which the
+	 * service reads as "clear the bio".
 	 */
 	@Test
 	void updateProfile_passesNullsThrough_whenNeitherPartIsSent() throws Exception {

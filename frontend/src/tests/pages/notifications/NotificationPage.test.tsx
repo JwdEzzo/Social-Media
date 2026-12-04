@@ -15,12 +15,9 @@ import { startAt } from "@/tests/support/location-probe";
 import { renderWithProviders } from "@/tests/support/render";
 import { api, recordRequests, server } from "@/tests/support/server";
 
-// The notifications page shows which notifications are unread (a dot
-// labelled "Unread"), offers "Mark all as read" while any loaded one is
-// unread, and opens the sender's profile on a click, marking an unread one
-// read first. Which requests a mark refetches is notificationApi's job
-// (notificationApi.test.ts); what opening does in order is
-// useOpenNotification's (useOpenNotification.test.ts).
+// The page shows unread dots, offers "Mark all as read" while any loaded one
+// is unread, and opens the sender on click. Refetches:
+// notificationApi.test.ts; open order: useOpenNotification.test.ts.
 
 const loggedIn = { ...startAt, auth: { username: "alice001" } };
 
@@ -58,9 +55,9 @@ function serveNotifications(lists: NotificationResponse[][]) {
 }
 
 describe("NotificationPage: read state", () => {
-  // A dot on a read notification, or none on an unread one, is the whole
-  // bug class B50 belongs to. The button follows `some`: a read notification
-  // listed first must not hide it while an unread one is further down.
+  // A dot on a read notification, or none on an unread one, is the bug class
+  // this guards. The button follows `some`: a read one listed first must not
+  // hide it while an unread one is further down.
   it.each([
     ["one unread", [fromBob()], 1, true],
     ["one read", [fromBob({ isRead: true })], 0, false],
@@ -83,10 +80,9 @@ describe("NotificationPage: read state", () => {
     },
   );
 
-  // Extended: the list handler answers bob's unread notification first and
-  // the same one read on its second call: the second call is the refetch
-  // the mark's invalidation triggers, and the only way the page learns the
-  // new state (no optimistic update). After it, the dot and the button go.
+  // Extended: the list answers bob's notification unread, then read: the
+  // second call is the mark's refetch, the page's only way to learn the new
+  // state. After it, the dot and the button go.
   it("Mark all as read sends the mark, and the refetched list clears the dots and the button", async () => {
     // Arrange
     serveNotifications([[fromBob()], [fromBob({ isRead: true })]]);
@@ -114,10 +110,9 @@ describe("NotificationPage: read state", () => {
 });
 
 describe("NotificationPage: opening a notification", () => {
-  // Extended: a notification row has no role or name of its own (a div
-  // with an onClick), so the test clicks the sender's name inside it, as a
-  // user would. An unread one is marked read (by its own id) on the way to
-  // the sender's profile.
+  // Extended: a row has no role or name (a div with an onClick), so the test
+  // clicks the sender's name inside it, as a user would. An unread one is
+  // marked read by its own id on the way.
   it("clicking an unread notification marks it read and opens the sender's profile", async () => {
     // Arrange
     serveNotifications([[fromBob()]]);
@@ -136,8 +131,7 @@ describe("NotificationPage: opening a notification", () => {
     ]);
   });
 
-  // Marking a read notification again is a wasted request per click (and,
-  // with B50, the one that went out on every click).
+  // Marking a read notification again is a wasted request per click.
   it("clicking a read notification only opens the sender's profile", async () => {
     // Arrange
     serveNotifications([[fromBob({ isRead: true })]]);
@@ -157,16 +151,11 @@ describe("NotificationPage: opening a notification", () => {
   });
 });
 
-describe("NotificationPage: the payload the backend sends (B50)", () => {
-  // The read notification below is written out key by key as
-  // NotificationResponse.java serialises it, instead of built from the
-  // fixture, so the wire key for the read flag is pinned here. It used to go
-  // out as "read" (a boolean field named isRead gets Lombok's isRead() getter,
-  // and Jackson names the property "read"), and every notification looked
-  // unread. The backend side is
-  // NotificationControllerTest.notifications_serialiseReadFlagAsIsRead: if
-  // the key changes, both tests change together.
-  it('B50: a read notification as the API sends it shows as read', async () => {
+describe("NotificationPage: the payload the backend sends", () => {
+  // Written key by key as NotificationResponse.java serialises it, not from
+  // the fixture, to pin the read flag's wire key ("isRead", not "read").
+  // NotificationControllerTest pins the backend side.
+  it('a read notification as the API sends it shows as read', async () => {
     // Arrange: a read notification as it arrives on the wire
     const wireShape: NotificationResponse = {
       id: 7,

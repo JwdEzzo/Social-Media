@@ -74,7 +74,6 @@ import { toast } from "sonner";
 // which post it shows live in the viewPostModal slice (openPostModal / closePostModal),
 // so a page only needs to render <ViewPostModal /> once and dispatch openPostModal.
 function ViewPostModal() {
-  //
   const { isOpen, selectedPostId, modalScrollPosition } = useSelector(
     (state: RootState) => state.viewPostModal,
   );
@@ -107,7 +106,6 @@ function ViewPostModal() {
   // Ref to track scroll position in the comments area
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Redux actions
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const navigateToProfile = useNavigateToProfile();
@@ -132,11 +130,9 @@ function ViewPostModal() {
   // below can only use stable functions, and setState is stable.
   const [isSubmitError, setIsSubmitError] = useState<boolean>(false);
 
-  // B8: a half-typed comment is thrown away when the modal closes or shows a
-  // different post (reply/edit mode reset in their slices on the same events).
-  // This component stays mounted while closed, so its local state would
-  // otherwise carry over. Adjusting state during render on a key change is
-  // React's recommended alternative to an effect here.
+  // A half-typed comment is dropped when the modal closes or shows another post.
+  // This component stays mounted while closed, so the state is reset during render
+  // on a key change (React's recommended alternative to an effect).
   const composerKey = isOpen ? selectedPostId : null;
   const [prevComposerKey, setPrevComposerKey] = useState(composerKey);
   if (composerKey !== prevComposerKey) {
@@ -185,7 +181,6 @@ function ViewPostModal() {
     if (!isPostLiked) handleTogglePostLike(postId);
   }
 
-  // Mutation for deleting the post
   const [deletePostById, { isLoading: isPostDeleting }] =
     useDeletePostByPostIdMutation();
 
@@ -238,7 +233,6 @@ function ViewPostModal() {
     dispatch(saveModalScrollPosition(0));
   }, [isContentShown, modalScrollPosition, dispatch]);
 
-  // Callback to handle adding a new comment or reply
   const handleAddComment = useCallback(
     async (e: FormEvent) => {
       e.preventDefault();
@@ -301,19 +295,14 @@ function ViewPostModal() {
     ],
   );
 
-  // The three callbacks below are passed to memoized CommentCard/ReplyCard, whose
-  // comparators ignore them. So they must never change (deps: [dispatch] only), or
-  // the cards would keep calling a stale copy. That's why they reset the other mode
-  // unconditionally instead of reading isEditing/isReplying: both resets do
-  // nothing when that mode isn't on.
+  // These callbacks go to memoized CommentCard/ReplyCard, whose comparators ignore
+  // them, so they must never change (deps: [dispatch] only). That's why each one
+  // resets the other mode unconditionally instead of reading isEditing/isReplying.
 
-  // Callback to enter reply mode for a specific comment
   const handleReplyToComment = useCallback(
     (commentId: number, username: string) => {
-      // Always clear edit mode when entering reply mode
       dispatch(closeEditMode());
 
-      // Enter reply mode for the specified comment
       dispatch(enterReplyMode({ commentId, username }));
 
       // Clear the comment text field and any error from a previous attempt
@@ -323,13 +312,10 @@ function ViewPostModal() {
     [dispatch],
   );
 
-  // Callback to enter edit mode for a specific comment
   const handleEditComment = useCallback(
     (commentId: number, content: string) => {
-      // clear reply mode when entering edit mode
       dispatch(resetReplyMode());
 
-      // Enter edit mode for the specified comment
       dispatch(enterEditCommentMode(commentId));
 
       // Start from the comment's current text
@@ -349,21 +335,18 @@ function ViewPostModal() {
     [dispatch],
   );
 
-  // Callback to cancel reply mode
   const cancelReplyMode = useCallback(() => {
     dispatch(resetReplyMode());
     setNewComment("");
     setIsSubmitError(false);
   }, [dispatch]);
 
-  // callback to cancel edit mode
   const cancelEditMode = useCallback(() => {
     dispatch(closeEditMode());
     setNewComment("");
     setIsSubmitError(false);
   }, [dispatch]);
 
-  // Callback to handle post deletion
   const handleDeletePost = useCallback(async () => {
     if (post) {
       try {
@@ -382,7 +365,6 @@ function ViewPostModal() {
 
   if (!isOpen) return null;
 
-  // Show error screen if there are errors loading post or comments
   if (view === "error") {
     return (
       <div
@@ -637,7 +619,7 @@ function ViewPostModal() {
               </div>
             )}
 
-            {/* Edit indicator - shows that youre editing the highlighted comment */}
+            {/* Edit indicator - shows that you're editing the highlighted comment */}
             {isEditing && !isReplying && (
               <div className="mb-2 flex items-center justify-between rounded-md bg-muted px-3 py-1.5">
                 <span className="text-xs text-muted-foreground">

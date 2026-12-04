@@ -32,12 +32,8 @@ public class SearchController {
 
 	private final SearchService searchService;
 
-	/**
-	 * GET : Get posts by searching description, paginated (only posts the caller
-	 * may see)
-	 */
-	// The term is a query parameter (?q=), not a path segment: a path can't safely carry
-	// #, ?, / or %, and Spring's firewall rejects an encoded / or %.
+	// The term is a query parameter (?q=), not a path segment: a path can't safely
+	// carry #, ?, / or %, and Spring's firewall rejects an encoded / or %.
 	@GetMapping("/search-posts/containing")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsByDescription(@RequestParam("q") String description,
 	      @PageableDefault(size = 10, sort = "createdAt", direction = Direction.DESC) Pageable pageable,
@@ -47,7 +43,6 @@ public class SearchController {
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(posts));
 	}
 
-	// GET: Search users by username, paginated — ?q=jo&page=0&size=20&sort=username,asc
 	@GetMapping("/search")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<SearchUserResponse>> searchUsers(@RequestParam("q") String username,
@@ -56,7 +51,6 @@ public class SearchController {
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
 
-	// POST: Save a search to the logged-in user's recent searches
 	@PostMapping("/recent")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<GetSearchResponse> createSearch(@Valid @RequestBody CreateSearchRequest request,
@@ -65,7 +59,6 @@ public class SearchController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 
-	// GET: The logged-in user's recent searches, newest first
 	@GetMapping("/recent")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetSearchResponse>> getSearches(Authentication authentication,
@@ -74,7 +67,6 @@ public class SearchController {
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
 
-	// DELETE: Remove one search from the logged-in user's recents
 	@DeleteMapping("/recent/{searchId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> deleteSearch(@PathVariable Long searchId, Authentication authentication) {
@@ -82,7 +74,6 @@ public class SearchController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// DELETE: Remove all searches from the logged-in user's recents
 	@DeleteMapping("/recent")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> deleteAllSearches(Authentication authentication) {

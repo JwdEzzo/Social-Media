@@ -14,9 +14,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface CommentReplyLikeRepository extends JpaRepository<CommentReplyLike, Long> {
 
-	/**
-	 * Check if a user has liked a specific comment reply
-	 */
 	@Query("""
 	      SELECT crl
 	      FROM CommentReplyLike crl
@@ -26,9 +23,6 @@ public interface CommentReplyLikeRepository extends JpaRepository<CommentReplyLi
 	Optional<CommentReplyLike> findByAppUserAndCommentReply(@Param("appUser") AppUser appUser,
 	      @Param("commentReply") CommentReply commentReply);
 
-	/**
-	 * Get all likes for a specific comment reply
-	 */
 	@Query("""
 	      SELECT crl
 	      FROM CommentReplyLike crl
@@ -36,9 +30,6 @@ public interface CommentReplyLikeRepository extends JpaRepository<CommentReplyLi
 	      """)
 	List<CommentReplyLike> findByCommentReply(@Param("commentReply") CommentReply commentReply);
 
-	/**
-	 * Get all likes by a specific user, one page at a time
-	 */
 	@Query(value = """
 	      SELECT crl
 	      FROM CommentReplyLike crl
@@ -50,9 +41,6 @@ public interface CommentReplyLikeRepository extends JpaRepository<CommentReplyLi
 	      """)
 	Page<CommentReplyLike> findByAppUser(@Param("appUser") AppUser appUser, Pageable pageable);
 
-	/**
-	 * Count likes for a specific comment reply
-	 */
 	@Query("""
 	      SELECT COUNT(crl)
 	      FROM CommentReplyLike crl
@@ -60,9 +48,6 @@ public interface CommentReplyLikeRepository extends JpaRepository<CommentReplyLi
 	      """)
 	long countByCommentReply(@Param("commentReply") CommentReply commentReply);
 
-	/**
-	 * Check if a specific user has liked a specific comment reply
-	 */
 	@Query("""
 	      SELECT CASE WHEN COUNT(crl) > 0 THEN true ELSE false END
 	      FROM CommentReplyLike crl

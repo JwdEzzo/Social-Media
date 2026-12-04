@@ -36,16 +36,9 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 /**
- * MappingMethods is mocked here; its converters are tested in
- * {@code MappingMethodsTest}, and the 150-character / not-blank rules on the
- * search term in {@code CreateSearchRequestValidationTest}.
- * <p>
- * The search queries themselves (substring match, the privacy filter on post
- * search, the upsert and trim statements) are SQL and not unit-testable; these
- * tests pin what the service passes to them and in what order.
- * <p>
- * Paged tests use page size 1 with total 5: a full page, so PageImpl keeps the
- * 5, and a service that rebuilt the page from its content would report 1.
+ * MappingMethods is mocked; the search SQL is not unit-testable, so these tests
+ * pin what the service passes and in what order. Paged tests use size 1, total 5:
+ * a rebuilt page would report 1.
  */
 @ExtendWith(MockitoExtension.class)
 class SearchServiceTest {
@@ -123,11 +116,9 @@ class SearchServiceTest {
 	// ---------------------------------------------------------------- create
 
 	/**
-	 * Three things in one flow. The term is trimmed, so " cats " and "cats" are
-	 * one recent search, not two (the stubs and verifies all use "cats"). The
-	 * upsert runs before the trim to 20, or adding a 21st term would leave 21
-	 * rows. And the response is built from the row read back after both
-	 * statements, the one that carries the id and timestamp.
+	 * The term is trimmed, so " cats " and "cats" are one search; the upsert runs
+	 * before the trim to 20, or a 21st term would leave 21 rows; the response is
+	 * the row read back after both.
 	 */
 	@Test
 	void createSearch_upsertsTrimmedTermThenCapsAt20_andReturnsStoredRow() {
@@ -215,10 +206,9 @@ class SearchServiceTest {
 
 	// ---------------------------------------------------------------- delete one
 
-	// The delete is scoped to bob in the query itself, so one row removed is
-	// the whole success path. No verify: strict stubs fail an unused stub, so
-	// the stubbed delete already proves it ran with (9, bob), and returning
-	// normally is the assertion.
+	// The delete is scoped to bob in the query, so one row removed is the whole
+	// success path. No verify: strict stubs already fail if the stubbed delete is
+	// unused.
 	@Test
 	void deleteSearchForUser_deletesOwnSearch() {
 		// Arrange

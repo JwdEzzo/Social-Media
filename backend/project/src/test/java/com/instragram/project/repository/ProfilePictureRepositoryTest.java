@@ -14,13 +14,9 @@ import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /**
- * {@code findByAppUserId} returns an Optional, and AppUserService's upload path is "find the
- * picture or make a new one, then save". Both rely on the unique {@code app_user_id} column (one
- * picture per user), tested here alongside the lookup.
- *
- * <p>
- * Not tested: {@code findByAppUserUsername}, {@code deleteByAppUserUsername},
- * {@code deleteByAppUserId} (plain derived, and nothing calls them).
+ * The upload path is "find the picture or make one, then save", which relies on the unique
+ * {@code app_user_id} tested here. Not tested: the by-username lookup and the two deletes (plain
+ * derived, no callers).
  */
 class ProfilePictureRepositoryTest extends RepositoryTestBase {
 

@@ -7,12 +7,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * A user as anyone may see them: profiles, comment and reply authors,
- * notification senders. Keep private fields (email) out of here; the
- * logged-in user's own account uses {@link GetCurrentUserResponse}. No posts
- * either: they would bypass the private-account check, so they only come from
- * the paged post endpoints. <br>
- * <br>
+ * A user as anyone may see them. Keep private fields (email) out; the caller's
+ * own account uses {@link GetCurrentUserResponse}. No posts either: they would
+ * bypass the private-account check.
+ * <p>
  * {@code Long} id <br>
  * {@code String} username <br>
  * {@code String} bioText <br>

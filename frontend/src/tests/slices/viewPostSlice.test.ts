@@ -13,7 +13,7 @@ const leftForProfile = [
   closePostModal({ preserveState: true }),
 ].reduce(reducer, reducer(undefined, { type: "init" }));
 
-describe("viewPostSlice modal scroll position (B35)", () => {
+describe("viewPostSlice modal scroll position", () => {
   it("Back re-opens the same post and keeps its offset to restore", () => {
     expect(reducer(leftForProfile, openPostModal(7)).modalScrollPosition).toBe(
       300,
@@ -53,10 +53,9 @@ describe("viewPostSlice open and close", () => {
     });
   });
 
-  // HomePage saves the feed's offset and *then* opens the post, in that
-  // order (HomePage.tsx), and restores the offset when Back from a profile
-  // re-opens the modal. If openPostModal reset it, Back would land at the
-  // top of the feed.
+  // HomePage saves the feed offset and *then* opens the post, and restores it
+  // when Back from a profile re-opens the modal. If openPostModal reset it, Back
+  // would land at the top of the feed.
   it("openPostModal keeps the feed offset saved just before it", () => {
     const saved = reducer(initial, saveHomePageScrollPosition(1200));
 
@@ -76,8 +75,8 @@ describe("viewPostSlice open and close", () => {
   });
 
   // Leaving for a profile keeps the post and the feed offset, so Back can
-  // re-open the post over the feed where it was. (The modal offset on Back:
-  // the B35 tests above.)
+  // re-open the post over the feed where it was. (The modal offset on Back: the
+  // tests above.)
   it("a close with preserveState keeps the post and the feed offset", () => {
     const viewing = [openPostModal(7), saveHomePageScrollPosition(1200)].reduce(
       reducer,

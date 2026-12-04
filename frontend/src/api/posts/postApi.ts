@@ -30,9 +30,9 @@ export const postApi = api.injectEndpoints({
   endpoints: (builder) => ({
     uploadPost: builder.mutation<string, { description: string; image: File }>({
       query: ({ description, image }) => {
-        const formData = new FormData(); // Creates an empty FormData object
-        formData.append('description', description); // append for description
-        formData.append('image', image); // append for image
+        const formData = new FormData();
+        formData.append('description', description);
+        formData.append('image', image);
         return {
           url: '/posts/upload',
           method: 'POST',
@@ -69,7 +69,7 @@ export const postApi = api.injectEndpoints({
         method: 'GET',
       }),
       providesTags: (_result, _error, username) => [
-        { type: 'Post', id: `COUNT_${username}` }, // Unique tag for each user's count
+        { type: 'Post', id: `COUNT_${username}` },
       ],
     }),
     getPostById: builder.query<GetPostResponse, number>({

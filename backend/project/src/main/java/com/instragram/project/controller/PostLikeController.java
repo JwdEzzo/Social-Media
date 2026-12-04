@@ -22,7 +22,6 @@ public class PostLikeController {
 		this.postLikeService = postLikeService;
 	}
 
-	// POST : Toggle Like
 	@PostMapping("/post/{postId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> toggleLike(@PathVariable Long postId, Authentication authentication) {
@@ -31,14 +30,12 @@ public class PostLikeController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// GET : Get a Post's like count
 	@GetMapping("/post/{postId}/like-count")
 	public ResponseEntity<Long> getLikeCount(@PathVariable Long postId, Authentication authentication) {
 		long count = postLikeService.getLikeCount(postId, authentication == null ? null : authentication.getName());
 		return ResponseEntity.ok(count);
 	}
 
-	// GET : Check if a user liked a post
 	@GetMapping("/post/{postId}/is-liked")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Boolean> isLikedByCurrentUser(@PathVariable Long postId, Authentication authentication) {

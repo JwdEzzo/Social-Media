@@ -18,22 +18,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 /**
- * Recent searches as the search box uses them: save, dedupe, the cap at 20, and deleting one or
- * all.
- *
- * <p>
- * <b>Why the whole stack.</b> {@code SearchRepositoryTest} proves {@code upsert} and
- * {@code trimToMostRecent} one call at a time, and {@code SearchServiceTest} sees them as mocks
- * in the right order. Neither sees the sequence {@code createSearch} really runs in one
- * transaction: a native upsert, a native trim, then a JPA read of the same row for the response.
- * Neither {@code @Modifying} query clears the persistence context, so that last read is the
- * method to watch for a stale entity (see the repeated-term test).
- *
- * <p>
- * Every search is its own POST, so its own transaction, and Postgres's {@code now()} (the
- * transaction's start time) differs from one search to the next; the order assertions rely on
- * that. {@code GET /recent} pages 10 by default, so the cap is read from
- * {@code page.totalElements} with {@code size=50}.
+ * Recent searches as the search box uses them: save, dedupe, the cap at 20, delete. Each search
+ * is its own POST, so its own transaction and its own {@code now()}; the order checks rely on it.
  */
 class SearchFlowTest extends IntegrationTestBase {
 
@@ -49,10 +35,8 @@ class SearchFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice searches 25 terms: her recents hold the newest 20, newest first (term25 down to
-	 * term06), and term01 to term05 are gone from the table. Catches a missing or misplaced trim
-	 * (25 rows), a trim that keeps the oldest, and a list sorted oldest first. The row count is
-	 * what a paged response alone can't rule out.
+	 * 25 searches leave the newest 20, newest first, and term01-05 gone from the table. Catches a
+	 * missing trim, one that keeps the oldest, and an oldest-first sort.
 	 */
 	@Test
 	void twentyFiveSearches_keepTheNewest20_newestFirst() throws Exception {
@@ -70,17 +54,9 @@ class SearchFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice searches lake, forest, then lake again: still one lake row (same id), it is back on
-	 * top, and the second response carries the <b>bumped</b> time, the one now in the DB. Catches a
-	 * duplicate row (the unique key would make it a 500), a repeat that doesn't move the term up,
-	 * and a stale response.
-	 *
-	 * <p>
-	 * <b>Stale-context check.</b> {@code createSearch} bumps {@code created_at} with a native
-	 * upsert and then reads the row through JPA. Without {@code clearAutomatically}, the read would
-	 * return an already-managed {@code RecentSearch} with its old time if one were in the
-	 * persistence context. None is today (nothing in the request loads it before the upsert), so the
-	 * response must equal the DB's {@code created_at} and be later than the first search's.
+	 * lake, forest, lake: still one lake row, back on top, and the response carries the bumped time.
+	 * {@code createSearch} reads the row through JPA after a native upsert, so a managed copy loaded
+	 * earlier in the request would make the response stale.
 	 */
 	@Test
 	void repeatingATerm_keepsOneRow_movesItToTheTop_andTheResponseIsFresh() throws Exception {
@@ -121,14 +97,8 @@ class SearchFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice deletes one of her searches (204, gone from her list); bob tries to delete her other
-	 * one and gets 404, and it stays. Catches a delete not scoped to the caller.
-	 *
-	 * <p>
-	 * Designed status: 404 "Search {id} was not found." for someone else's id, the same as for a
-	 * missing one ({@code SearchService.deleteSearchForUser}: {@code deleteByIdAndAppUser} matches 0
-	 * rows), so ids can't be probed. The count check is what bob's 404 can't show: that nothing was
-	 * deleted on the way.
+	 * alice deletes one of her searches; bob gets 404 for her other one and it stays. Same 404 as a
+	 * missing id, so ids can't be probed.
 	 */
 	@Test
 	void deletingOneSearch_worksOnlyForItsOwner() throws Exception {

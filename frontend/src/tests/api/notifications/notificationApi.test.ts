@@ -61,11 +61,9 @@ describe("notificationApi request shape", () => {
 });
 
 describe("notificationApi cache invalidation", () => {
-  // The three places a notification's read state shows: the notifications
-  // page, the bell's unread badge and the bell's dropdown. A mark that missed
-  // one would leave, say, the badge at 1 after the page shows everything
-  // read. The incoming-requests count is on the same screen and has nothing
-  // to do with read state, so it must stay.
+  // The three places read state shows: the page, the bell's badge and its
+  // dropdown; a mark that missed one leaves them disagreeing. The
+  // incoming-requests count has nothing to do with it and must stay.
   const onScreen = () => [
     e.getAllNotifications.initiate(),
     e.getUnreadNotificationCount.initiate(),

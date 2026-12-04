@@ -26,7 +26,7 @@ import org.hibernate.annotations.OnDeleteAction;
 public class Follow {
 
 	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY) // Use IDENTITY instead of AUTO
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
 	@ManyToOne

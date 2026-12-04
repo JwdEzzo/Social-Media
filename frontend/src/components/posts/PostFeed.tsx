@@ -43,7 +43,6 @@ function Footer({ context }: { context?: FooterContext }) {
   return null;
 }
 
-//  We pass the props of the HomePagePostCard component to the PostFeed Component which then passes them to the HomePagePostCard component in the virtuoso component
 function PostFeed({
   posts,
   onViewComments,
@@ -64,7 +63,6 @@ function PostFeed({
           return (
             <div className="sm:mb-5">
               {" "}
-              {/* Add margin bottom */}
               <HomePagePostCard
                 key={post.id}
                 post={post}

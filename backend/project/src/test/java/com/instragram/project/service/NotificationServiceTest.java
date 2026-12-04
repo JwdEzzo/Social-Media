@@ -35,16 +35,9 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 /**
- * MappingMethods is mocked here; its notification converters are tested in
- * {@code MappingMethodsTest}.
- * <p>
- * User ids are above 127 and every call passes them as separate literals
- * ({@code 200L, 200L}), never one shared variable. Autoboxing caches only
- * -128..127, so two {@code 200L}s are different {@code Long} objects: a check
- * written with {@code ==} instead of {@code equals} would treat a user's own
- * request as someone else's and these tests would fail.
- * <p>
- * The cast: ali (id 200) receives, bob (id 300) sends.
+ * User ids are above 127 and always passed as separate literals
+ * ({@code 200L, 200L}): boxed Longs are cached only up to 127, so an {@code ==}
+ * instead of {@code equals} fails here. ali (200) receives, bob (300) sends.
  */
 @ExtendWith(MockitoExtension.class)
 class NotificationServiceTest {
@@ -93,10 +86,8 @@ class NotificationServiceTest {
 	}
 
 	/**
-	 * Liking your own post must not notify you. Two separate AppUser objects
-	 * stand for the same person, as when the caller and the post owner are
-	 * loaded by different queries, so the skip has to compare ids, not
-	 * instances (and, per the class note, not boxed ids with {@code ==}).
+	 * Liking your own post must not notify you. The two AppUser objects are the
+	 * same person loaded twice, so the skip has to compare ids, not instances.
 	 */
 	@Test
 	void createNotification_savesNothing_whenUserActsOnOwnContent() {
@@ -113,10 +104,9 @@ class NotificationServiceTest {
 
 	// ---------------------------------------------------------------- list
 
-	// Each row goes through the mapper, and the total survives the map. Page
-	// size 1 with total 5 is a full page, so PageImpl keeps the 5; a service
-	// that rebuilt the page from the content would report 1. assertSame, not
-	// equals: NotificationResponse is @Data, so any two empty ones are equal.
+	// Total 5 on a full page of 1, so a service that rebuilt the page would report
+	// 1. assertSame, not equals: NotificationResponse is @Data, so any two empty
+	// ones are equal.
 	@Test
 	void getNotificationsForUser_returnsMappedPage_whenRequesterIsRecipient() {
 		// Arrange
@@ -231,11 +221,9 @@ class NotificationServiceTest {
 	}
 
 	/**
-	 * Replays a delete landing between the two queries: the ownership check
-	 * still saw the row, then its post was deleted (taking the notification
-	 * with it) before the load. The caller gets a 404 rather than a
-	 * NoSuchElementException from an unchecked {@code get()} (a 500), and
-	 * nothing is saved.
+	 * Replays a delete between the two queries: the ownership check saw the row,
+	 * then it was gone before the load. A 404, not a 500 from an unchecked
+	 * {@code get()}, and nothing saved.
 	 */
 	@Test
 	void markAsRead_throwsNotFound_whenDeletedAfterOwnershipCheck() {
@@ -345,10 +333,8 @@ class NotificationServiceTest {
 	}
 
 	/**
-	 * Guards the enum rather than the method: a new content notification type
-	 * (say, POST_MENTION) has to be sorted into one of the three lists, or
-	 * deleting a post would leave its notifications pointing at nothing. The
-	 * follow types are the only ones whose entityId is not content.
+	 * Guards the enum: a new content notification type must be sorted into one of
+	 * the three lists, or deleting its content leaves it pointing at nothing.
 	 */
 	@SuppressWarnings("unchecked")
 	@Test

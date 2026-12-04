@@ -7,7 +7,7 @@ import com.instragram.project.exception.BadRequestException;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
-/** Plain unit test (B23): the type comes from the bytes, never from the client. */
+/** Plain unit test: the type comes from the bytes, never from the client. */
 class ImageUploadValidatorTest {
 
 	private final ImageUploadValidator validator = new ImageUploadValidator();

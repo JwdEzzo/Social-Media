@@ -97,8 +97,8 @@ public class JwtService {
 
 	/**
 	 * Valid only if the token names this account (same username and user id), was
-	 * issued at its current token version, and has not expired. Tokens from before
-	 * the uid/ver claims existed have neither, so they are rejected.
+	 * issued at its current token version, and has not expired. A token without the
+	 * uid/ver claims is rejected.
 	 */
 	public boolean validateToken(String token, AppUserPrincipal principal) {
 		Claims claims = extractAllClaims(token);

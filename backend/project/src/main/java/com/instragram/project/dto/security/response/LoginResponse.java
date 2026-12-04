@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 /**
  * {@code String} token <br>
  * {@code String} username <br>
- * {@code String} message <br>
  */
 @Data
 @NoArgsConstructor

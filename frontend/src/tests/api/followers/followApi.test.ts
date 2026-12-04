@@ -40,7 +40,7 @@ function setup() {
   return { paths, store };
 }
 
-describe("toggleFollow cache invalidation (B33)", () => {
+describe("toggleFollow cache invalidation", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -75,7 +75,7 @@ describe("toggleFollow cache invalidation (B33)", () => {
     expect(paths.slice(1).sort()).toEqual(lists);
   });
 
-  it("refetches my outgoing requests and their count, since following a private account sends one (B37)", async () => {
+  it("refetches my outgoing requests and their count, since following a private account sends one", async () => {
     const { paths, store } = setup();
     const e = followApi.endpoints;
 
@@ -217,11 +217,9 @@ describe("followApi cache invalidation", () => {
     answerEveryRequest();
   });
 
-  // Following bob updates bob's follow button (followed / pending), the
-  // counts and the follow lists. carol's button on the same screen (a
-  // suggestions list) must not refetch, nor my notification badge (the
-  // follow notifies bob, not me). (Post lists and outgoing requests: the
-  // stub-based tests above.)
+  // Following bob updates his button, the counts and the follow lists. carol's
+  // button and my notification badge must not refetch. (Post lists and outgoing
+  // requests: the stub tests above.)
   it("toggleFollow refetches that user's follow state, the counts and the follow lists", async () => {
     const { sent, refetched } = await refetchesAfter(
       makeTestStore(),
@@ -248,10 +246,9 @@ describe("followApi cache invalidation", () => {
     ]);
   });
 
-  // The queries alice's own profile has open while she handles bob's
-  // request: her incoming requests and their count, her follower count and
-  // list, and her notifications (the server removes the request
-  // notification on accept and on decline).
+  // What alice's own profile has open while she handles bob's request: her incoming
+  // requests and count, follower count and list, and notifications (the server drops
+  // the request notification).
   const ownProfile = () => [
     f.getIncomingFollowRequests.initiate(),
     f.getIncomingFollowRequestsCount.initiate(),

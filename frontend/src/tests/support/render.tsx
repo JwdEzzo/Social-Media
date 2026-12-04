@@ -11,16 +11,9 @@ import viewPostModalReducer from "@/slices/viewPostSlice";
 import { replyModeSlice } from "@/slices/replyModeSlice";
 import { editModeSlice } from "@/slices/editModeSlice";
 
-// A fresh store per test, with the app's real reducers and API middleware, so
-// components and hooks run against the real api slice (answered by msw).
-//
-// ITS REDUCER LIST MUST MATCH `appReducer` IN src/store/store.ts. A slice
-// added to the app store and missing here makes a component under test read
-// `undefined` from it.
-//
-// It leaves out store.ts's logout wiring (the root reducer reset and
-// resetApisOnLogout): the logout reset is tested on the real store singleton,
-// in its own file. Here, logout only clears the auth slice.
+// A fresh store per test with the app's real reducers and API middleware. ITS
+// REDUCER LIST MUST MATCH `appReducer` IN src/store/store.ts. Logout only clears
+// auth here; store.ts's reset is tested on the real store.
 export function makeTestStore({ auth }: { auth?: { username: string } } = {}) {
   return configureStore({
     reducer: {

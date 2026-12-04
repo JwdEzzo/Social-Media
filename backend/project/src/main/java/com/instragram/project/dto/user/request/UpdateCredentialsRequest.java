@@ -9,14 +9,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * email, username and newPassword are optional: {@code null} means "leave
- * unchanged". {@code @Email}, {@code @Size} and {@code @Pattern} all treat
- * {@code null} as valid, so they only check a value that was actually sent, and
- * a new value must follow the same rules as
- * {@link com.instragram.project.dto.security.request.SignUpRequest}. <br>
- * oldPassword is only checked for presence: whether it is correct is the
- * service's job, and a length rule would only reject it with a misleading
- * message. <br>
+ * email, username and newPassword are optional: {@code null} leaves them unchanged,
+ * and the validators skip null, so a sent value follows SignUpRequest's rules.
+ * oldPassword is only checked for presence; the service checks it is correct.
+ * <p>
  * {@code String} email <br>
  * {@code String} username <br>
  * {@code String} oldPassword <br>

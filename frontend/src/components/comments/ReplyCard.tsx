@@ -28,7 +28,6 @@ const ReplyCard = memo(
     comment,
     postUsername,
     onEditReply,
-    //
   }: ReplyCardProps) => {
     const { isMe } = useCurrentUser();
 
@@ -59,7 +58,6 @@ const ReplyCard = memo(
     return (
       <div className="pt-3">
         <div className="flex items-start gap-2.5">
-          {/* Profile Picture */}
           <UserAvatar
             src={reply.appUser.profilePictureUrl}
             alt={reply.appUser.username}

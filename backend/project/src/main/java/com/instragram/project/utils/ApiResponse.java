@@ -7,15 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * The error body for every failed request, rendered centrally by
- * {@code GlobalExceptionHandler} - controllers never build one.
- *
- * Successful responses are not wrapped: they carry their payload directly,
- * because the status line already reports success and an envelope would only
- * add a level for clients to unwrap. What HTTP cannot express on its own is
- * per-field detail, which is why {@code errors} exists and why this type is
- * still worth having on the failure path.
- *
+ * The error body of every failed request, built only by GlobalExceptionHandler.
+ * Successes aren't wrapped; {@code errors} is the per-field detail HTTP can't carry.
+ * <p>
  * {@code boolean} success - always false <br>
  * {@code int} status - mirrors the HTTP status <br>
  * {@code String} message - omitted when the detail is entirely per-field <br>
@@ -31,11 +25,7 @@ public class ApiResponse<T> {
 	private int status;
 	private T data;
 
-	/**
-	 * {@code NON_EMPTY} so a response that reports itself entirely through
-	 * {@code errors} can leave this null and have the key drop out, rather than
-	 * serializing {@code "message": null}.
-	 */
+	/** NON_EMPTY, so a null message drops out instead of {@code "message": null}. */
 	@JsonInclude(JsonInclude.Include.NON_EMPTY)
 	private String message;
 
@@ -50,11 +40,7 @@ public class ApiResponse<T> {
 		return res;
 	}
 
-	/**
-	 * An error carrying per-field detail. Used by both failed bean validation (400)
-	 * and sign-up conflicts (409) so the client parses field errors the same way
-	 * either way.
-	 */
+	/** Per-field errors; used by both validation (400) and sign-up conflicts (409). */
 	public static <T> ApiResponse<T> withErrors(int status, String message, Map<String, List<String>> errors) {
 		ApiResponse<T> res = error(status, message);
 		res.errors = errors;

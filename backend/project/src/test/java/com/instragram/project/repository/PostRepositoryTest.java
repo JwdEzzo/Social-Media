@@ -23,36 +23,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 /**
- * The privacy matrix. Every query that takes {@code :viewer} is run once per kind of viewer
- * against the same cast, and each row lists by hand which posts that viewer must get back.
- *
- * <p>
- * <b>The cast</b> (built in {@link #buildCast()}):
- * <ul>
- * <li>{@code pubowner1}, PUBLIC, posts {@code pub} ("Sunset at the beach") and {@code other}
- * ("Lunch").</li>
- * <li>{@code privowner}, PRIVATE, posts {@code priv} ("SUNSET in the hills").</li>
- * <li>{@code follower1} follows both owners.</li>
- * <li>{@code stranger1} has no relation to anyone.</li>
- * <li>{@code pending01} has only a PENDING request to {@code privowner}. A pending request is not
- * a follow, so this viewer must be treated exactly like the stranger.</li>
- * <li>Every viewer except the anonymous one likes and saves {@code pub} and {@code priv} (never
- * {@code other}), as if they did it back when they could see both.</li>
- * </ul>
- *
- * <p>
- * The rule under test (VISIBLE_TO_VIEWER, mirroring FollowService.canView): a post is visible
- * when its owner is PUBLIC, or is the viewer, or is followed by the viewer. So {@code pub} and
- * {@code other} are visible to everyone; {@code priv} only to {@code privowner} and
- * {@code follower1}.
- *
- * <p>
- * Every matrix check runs the query twice: page size 20 for the content, and page size 1 for
- * the total. Spring Data skips the countQuery when the first page is not full, so only the second
- * call proves the separately written countQuery applies the same filter.
- *
- * <p>
- * Not tested: {@code countByAppUserUsername} (plain derived count).
+ * The privacy matrix: every {@code :viewer} query runs once per viewer against
+ * {@link #buildCast()}, expected posts listed by hand; pending01 only has a request, so must match
+ * the stranger. Size 1 also runs the countQuery, which Spring skips on a non-full page.
  */
 class PostRepositoryTest extends RepositoryTestBase {
 
@@ -123,10 +96,9 @@ class PostRepositoryTest extends RepositoryTestBase {
 	// ---- findVisibleByOwnerUsername (a profile's grid) ----
 
 	/*
-	 * One row per viewer, both columns of the matrix in each row: the public profile always shows
-	 * its two posts; the private one shows "priv" only to its owner and its follower. The pending
-	 * row is the one most likely to regress: treating a request as a follow would leak private
-	 * posts before the owner accepts.
+	 * One row per viewer: the public profile always shows both posts, the private one shows "priv"
+	 * only to owner and follower. The pending row matters most: a request treated as a follow would
+	 * leak.
 	 */
 	@ParameterizedTest(name = "viewer={0}: public profile [{1}], private profile [{2}]")
 	@CsvSource({ //
@@ -207,12 +179,9 @@ class PostRepositoryTest extends RepositoryTestBase {
 	}
 
 	/*
-	 * The Javadoc's claim: PostLike stays the first alias, so ?sort=createdAt orders by when the
-	 * post was LIKED, not when it was posted. The timestamps are set so the two orders disagree:
-	 * the older post was liked more recently. Catches a refactor that makes Post the main alias
-	 * (the liked tab would then sort by post date).
-	 *
-	 * createdAt is set after persist because @PrePersist overwrites it; the flush writes it.
+	 * PostLike must stay the first alias, so ?sort=createdAt orders by when the post was LIKED, not
+	 * posted; the older post was liked last. createdAt is set after persist because @PrePersist
+	 * overwrites it.
 	 */
 	@Test
 	void findPostsLikedByUser_sortsByLikeTime_notPostTime() {

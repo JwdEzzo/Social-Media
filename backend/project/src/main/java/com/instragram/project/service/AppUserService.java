@@ -67,13 +67,6 @@ public class AppUserService {
 	private final PostRepository postRepository;
 	private final ImageUploadValidator imageUploadValidator;
 
-	/**
-	 * Sign up a new user with the {@link SignUpRequest} <br>
-	 * Checks if the data already exists in DB <br>
-	 * 
-	 * @return {@link SignUpResponse} with the newly created user data and a JWT
-	 *         token. <br>
-	 */
 	@Transactional
 	public SignUpResponse signUp(SignUpRequest request) {
 		validateSignUpRequestOrThrow(request);
@@ -106,12 +99,6 @@ public class AppUserService {
 		return mappingMethods.convertAppUserEntityToGetUserResponse(user);
 	}
 
-	/**
-	 * Get a page of {@code AppUser}s and return it as a page of GetUserResponse.
-	 * The {@code Pageable} carries the page number, size and sort, and the returned
-	 * {@link Page} carries the total count so the caller can render pagination
-	 * controls.
-	 */
 	public Page<GetUserResponse> getAllUsers(Pageable pageable) {
 		return appUserRepository.findAll(pageable).map(mappingMethods::convertAppUserEntityToGetUserResponse);
 	}
@@ -143,12 +130,6 @@ public class AppUserService {
 		return user.getAccountStatus();
 	}
 
-	/**
-	 * Find a page of followers of a certain user and return it as a page of
-	 * GetUserResponse. The {@code Pageable} carries the page number, size and sort,
-	 * and the returned {@link Page} carries the total count so the caller can
-	 * render pagination controls.
-	 */
 	public Page<GetUserResponse> getAllFollowers(Long userId, String viewerUsername, Pageable pageable) {
 
 		// Private account: only the owner and followers may see who is in the list
@@ -158,10 +139,6 @@ public class AppUserService {
 		      .map(mappingMethods::convertAppUserEntityToGetUserResponse);
 	}
 
-	/**
-	 * Find a page of the users that are followed by a certain user and return it as
-	 * a page of GetUserResponse.
-	 */
 	public Page<GetUserResponse> getAllFollowings(Long userId, String viewerUsername, Pageable pageable) {
 
 		// Private account: only the owner and followers may see who is in the list
@@ -171,9 +148,6 @@ public class AppUserService {
 		      .map(mappingMethods::convertAppUserEntityToGetUserResponse);
 	}
 
-	/**
-	 * Get Users who liked a post, most recent like first
-	 */
 	public Page<SearchUserResponse> getUsersWhoLikedPost(Long postId, String viewerUsername, Pageable pageable) {
 		Post post = postRepository.findById(postId)
 		      .orElseThrow(() -> new NotFoundException("Post with id " + postId + " was not found."));
@@ -183,16 +157,12 @@ public class AppUserService {
 	}
 
 	/**
-	 * Update the credentials of the caller, including email, username, and
-	 * password. <br>
-	 * The old password must be provided for verification. <br>
-	 * Every field is optional: a blank one leaves that credential untouched. <br>
-	 * A field that carries the value the account already has is an error, throws
-	 * {@code 400} instead of succeeding. <br>
-	 * A field that collides with <b>another</b> account still answers {@code 409}.
+	 * Every field is optional; a blank one is left as is. The old password must
+	 * match. A value the account already has is a 400; one another account has is
+	 * a 409.
 	 *
-	 * @param username the caller's own username, resolved from the SecurityContext.
-	 * Never accept this from the request.
+	 * @param username the caller's own username, from the SecurityContext. Never
+	 *                accept it from the request.
 	 */
 	public LoginResponse updateUserCredentials(String username, UpdateCredentialsRequest newUser) {
 
@@ -240,18 +210,16 @@ public class AppUserService {
 			}
 			throw new AlreadyExistsException("That username or email was just taken by another account.", e);
 		}
-		// Step 5: Issue a new token. The old one names the old username (gone after a
-		// rename) or the old token version (after a password change), so it fails on
-		// the very next request.
+		// Step 5: Issue a new token. The old one names the old username or token
+		// version, so it fails on the very next request.
 		String token = jwtService.generateToken(user);
 		return new LoginResponse(token, user.getUsername());
 	}
 
 	/**
-	 * Update the caller's profile, including bio and profile picture upload. If a
-	 * new image is provided, it replaces any previously uploaded profile picture.
+	 * A new image, if sent, replaces the current profile picture.
 	 *
-	 * @param username the caller's own username, resolved from the SecurityContext.
+	 * @param username the caller's own username, from the SecurityContext.
 	 */
 	@Transactional
 	public void updateUserProfileWithUpload(String username, UpdateProfileRequest updateDto, MultipartFile image) {
@@ -273,7 +241,7 @@ public class AppUserService {
 			return;
 		}
 		try {
-			// The type comes from the bytes, never from the client's Content-Type (B23)
+			// The type comes from the bytes, never from the client's Content-Type
 			byte[] data = image.getBytes();
 			String type = imageUploadValidator.requireAllowedType(data,
 			      "The uploaded profile picture must be a JPEG, PNG, GIF or WebP image.");
@@ -297,10 +265,8 @@ public class AppUserService {
 	}
 
 	/**
-	 * Verify user credentials and generate a JWT token if valid. <br>
-	 * No lookup for the user in DB. {@code AuthenticationManager.authenticate(..)}
-	 * already resolves the user through AppUserDetailsService, which throws
-	 * UsernameNotFoundException (an AuthenticationException), gets caught. <br>
+	 * No user lookup here: authenticate() loads the user, and an unknown username
+	 * fails as an AuthenticationException like a wrong password.
 	 */
 	public LoginResponse login(LoginRequest loginRequestDto) {
 		try {
@@ -308,9 +274,8 @@ public class AppUserService {
 			Authentication auth = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
 			      loginRequestDto.getUsername(), loginRequestDto.getPassword()));
 
-			// Step 2: Generate a JWT token for the authenticated user and return
-			// LoginResponse. The principal already holds the AppUser loaded during
-			// authentication, so its id and token version need no extra lookup.
+			// Step 2: Generate a JWT token. The principal already holds the AppUser loaded
+			// during authentication, so its id and token version need no extra lookup.
 			AppUser user = ((AppUserPrincipal) auth.getPrincipal()).getAppUser();
 			String token = jwtService.generateToken(user);
 			return new LoginResponse(token, user.getUsername());
@@ -323,11 +288,8 @@ public class AppUserService {
 	}
 
 	/**
-	 * Delete the caller's account after verifying the password.
-	 *
-	 * @param username
-	 *            the caller's own username, resolved from the SecurityContext.
-	 *            Never accept this from the request.
+	 * @param username the caller's own username, from the SecurityContext. Never
+	 *                accept it from the request.
 	 */
 	@Transactional
 	public void deleteUser(String username, String password) {
@@ -344,10 +306,6 @@ public class AppUserService {
 		log.info("User account deleted successfully: " + username);
 	}
 
-	/**
-	 * Get the profile image bytes of a user by their id. Throws NotFoundException
-	 * if the profile picture is not found.
-	 */
 	@Transactional
 	public byte[] getProfileImageBytes(Long id) {
 		return profilePictureRepository.findByAppUserId(id)
@@ -355,10 +313,7 @@ public class AppUserService {
 		      .orElseThrow(() -> new NotFoundException("No profile picture is stored for user with id " + id + "."));
 	}
 
-	/**
-	 * Get the content type of a user's profile image by their id. Returns
-	 * APPLICATION_OCTET_STREAM if the profile picture is not found.
-	 */
+	/** APPLICATION_OCTET_STREAM when the user has no profile picture. */
 	@Transactional
 	public String getProfileImageContentType(Long id) {
 		return profilePictureRepository.findByAppUserId(id)
@@ -367,35 +322,22 @@ public class AppUserService {
 	}
 
 	// ===================== PRIVATE HELPERS =====================
-	/**
-	 * Get user by username or throw NotFoundException if not found.
-	 */
 	private AppUser getUserByUsernameOrThrow(String username) {
 		return appUserRepository.findByUsername(username)
 		      .orElseThrow(() -> new NotFoundException("User '" + username + "' was not found."));
 	}
 
-	/**
-	 * Get user by id or throw NotFoundException if not found.
-	 */
 	private AppUser getUserByIdOrThrow(Long id) {
 		return appUserRepository.findById(id)
 		      .orElseThrow(() -> new NotFoundException("User with id " + id + " was not found."));
 	}
 
-	/**
-	 * Check if a user exists by username and throw AlreadyExistsException if it
-	 * does.
-	 */
 	private void checkUserExistsByUsernameOrThrow(String username) {
 		if (appUserRepository.existsByUsername(username)) {
 			throw new AlreadyExistsException("The username '" + username + "' is already taken.");
 		}
 	}
 
-	/**
-	 * Check if a user exists by email and throw AlreadyExistsException if it does.
-	 */
 	private void checkUserExistsByEmailOrThrow(String email) {
 		if (appUserRepository.existsByEmail(email)) {
 			throw new AlreadyExistsException("An account with the email '" + email + "' already exists.");
@@ -403,12 +345,7 @@ public class AppUserService {
 	}
 
 	/**
-	 * Validate the sign-up request and throw a ConflictException if there are any
-	 * conflicts (e.g., username or email already exists). <br>
-	 * Our logic before sent out only 1 conflict at a time, but now we collect all
-	 * conflicts and report them together.
-	 * 
-	 * @param request
+	 * Collects every sign-up conflict (username, email) into one ConflictException.
 	 */
 	private void validateSignUpRequestOrThrow(SignUpRequest request) {
 		List<FieldViolation> conflicts = new ArrayList<>();

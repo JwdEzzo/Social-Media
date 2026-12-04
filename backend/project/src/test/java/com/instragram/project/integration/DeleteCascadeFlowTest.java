@@ -23,29 +23,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 /**
- * What a delete really removes, counted row by row after the HTTP call.
- *
- * <p>
- * <b>Why the whole stack.</b> Deletes here run through three mechanisms at once: the services'
- * explicit notification cleanup ({@code NotificationService.deleteAllFor*}), JPA cascades
- * ({@code CascadeType.ALL} on {@code AppUser} and {@code Post} collections) and the database's
- * {@code ON DELETE CASCADE} ({@code @OnDelete} on every child FK). Notifications have no FK to the
- * post, comment or reply they are about (just {@code entity_id} plus a type), so only the explicit
- * cleanup reaches them, and it must run <i>before</i> the row it looks up is gone.
- * {@code NotificationRepositoryTest} proves the cleanup queries and the hazard; the service tests
- * prove the call order on mocks. Only here do all three run together in the real order.
- *
- * <p>
- * Arranged with fixtures, acted over HTTP, asserted with {@link #jdbc} counts, because a 204 says
- * nothing about which rows went.
- *
- * <p>
- * <b>A tree</b> ({@link #givenTree}) is one post of alice's with an image, bob's comment on it,
- * alice's reply to that comment, a like on each of the three, bob's save, and the five
- * notifications the services would have created for them. Two trees sit side by side, so every
- * test also checks that the untouched one is complete. {@code RESTART IDENTITY} makes the first
- * tree's post, comment and reply all id 1, so a cleanup that ignored the notification type would
- * also hit rows of the other kinds.
+ * What a delete really removes, counted row by row. Notifications have no FK to the content they
+ * point at, so only the services' explicit cleanup reaches them, and it must run before the row
+ * it looks up is gone. Two identical trees per test; the untouched one must stay complete.
  */
 class DeleteCascadeFlowTest extends IntegrationTestBase {
 
@@ -66,11 +46,9 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Deleting a post takes its image, comments, replies, the likes on all three, the saves and
-	 * every notification about any of them, and leaves the other post's identical set alone.
-	 * Catches a cleanup that misses one notification kind (a COMMENT_LIKE pointing at a deleted
-	 * comment would open a dead link), and one that runs after the delete, when its subquery for
-	 * the post's comments and replies would already find nothing.
+	 * Deleting a post takes its whole tree, every notification included, and leaves the other tree
+	 * alone. Catches a cleanup that misses one notification kind, or runs after the delete, when its
+	 * subquery would find nothing.
 	 */
 	@Test
 	void deletingAPost_removesEverythingUnderIt_andNothingElse() throws Exception {
@@ -95,24 +73,9 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Deleting a comment takes its replies, the likes on both and their notifications, including
-	 * the REPLY and REPLY_LIKE ones, while the post, its like, save and POST_LIKE notification stay.
-	 *
-	 * <p>
-	 * <b>The ordering this protects.</b> {@code CommentService.deleteCommentByPostOrCommentOwner}
-	 * calls {@code deleteAllForComment} before {@code deleteById}. The cleanup finds the reply
-	 * notifications through a subquery on {@code comment_reply}; once the comment row is deleted the
-	 * database cascade empties that table for it, and the subquery finds nothing.
-	 * {@code NotificationRepositoryTest} shows the hazard with the query alone; this is the real
-	 * flow avoiding it.
-	 *
-	 * <p>
-	 * Swapping the two lines alone would not fail today: {@code deleteById} is a deferred
-	 * {@code em.remove}, and the JPQL cleanup only auto-flushes pending changes to the tables it
-	 * queries ({@code notification}, {@code comment_reply}), not the pending {@code comment} delete,
-	 * so the cleanup's SQL still runs first. Anything that sends the delete to the database first
-	 * (a {@code flush()}, a bulk {@code DELETE} query) leaves the REPLY and REPLY_LIKE
-	 * notifications behind and fails here.
+	 * Deleting a comment takes its replies, their likes and notifications; the post side stays. The
+	 * cleanup's subquery on comment_reply must run before the DB cascade empties it. Swapping the
+	 * two service calls alone still passes ({@code deleteById} is deferred); adding a flush() fails.
 	 */
 	@Test
 	void deletingAComment_removesItsRepliesLikesAndTheirNotifications() throws Exception {
@@ -162,20 +125,9 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Deleting alice's account takes everything that is hers: posts (with what hangs off them),
-	 * her save of someone else's post, follows and requests in both directions, recent
-	 * searches, the profile picture, and every notification she sent or received. Other users' own
-	 * content stays: bob's post, carol's comment on it, carol's follow of bob and the notification
-	 * bob got for it. Catches a cascade gap (a leftover row with a dangling FK would fail the delete,
-	 * or survive with {@code @OnDelete} missing) and an over-eager one that took bob's post along
-	 * with alice's save of it.
-	 *
-	 * <p>
-	 * <b>Why the whole stack.</b> {@code AppUserServiceTest} only sees
-	 * {@code repository.deleteAccountById} called. That is a single bulk {@code DELETE} on
-	 * {@code app_users}, so every row listed here goes only because its FK has
-	 * {@code ON DELETE CASCADE}; only a real delete shows the schema really has them all. alice's
-	 * comment on someone else's post is covered by the next test.
+	 * Deleting alice's account takes everything of hers (posts and their trees, her saves, follows,
+	 * requests, searches, picture, notifications) and leaves other users' content. The service does
+	 * one bulk DELETE, so this is where a missing {@code ON DELETE CASCADE} shows.
 	 */
 	@Test
 	void deletingAnAccount_removesAllItsRows_andKeepsOtherUsersContent() throws Exception {
@@ -238,18 +190,9 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice owns a post that others commented on and has commented on bob's post herself, the
-	 * normal state of any active account. Deleting it must still answer 204 and remove her
-	 * comment on bob's post.
-	 *
-	 * <p>
-	 * <b>The regression this guards (B52).</b> The delete used to be {@code em.remove(alice)}, which
-	 * cascades in memory through {@code AppUser.posts/comments/likes}. Loading her comment pulled
-	 * bob's post into the session, and batch fetching initialised its {@code comments} along with
-	 * her own post's. The flush then walked from bob's still-managed post, through
-	 * {@code CascadeType.ALL}, to her removed comment and its removed author, and threw
-	 * {@code TransientObjectException}: a 500, nothing deleted. A like on bob's post failed the same
-	 * way; either part alone deleted fine.
+	 * An active account (others commented on her post, she on bob's) still deletes with 204, and her
+	 * comment on bob's post goes. Don't switch to {@code em.remove(alice)}: its flush reaches her
+	 * removed comment through bob's managed post and throws {@code TransientObjectException}.
 	 */
 	@Test
 	void deletingAnAccount_withACommentOnSomeoneElsesPost_succeeds() throws Exception {
@@ -269,13 +212,8 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Notifications between two other users about content under alice's post must go with her
-	 * account, as they do when she deletes the post itself: carol liked bob's comment on alice's
-	 * post, so bob has a COMMENT_LIKE from carol pointing at that comment. The cascades remove the
-	 * post, the comment and the like, but cannot reach that notification: neither its sender nor
-	 * its recipient is alice, and it has no FK to the comment. Without
-	 * {@code NotificationService.deleteAllForAccount} (B51) bob was left with a notification that
-	 * opened a comment that no longer existed.
+	 * carol liked bob's comment on alice's post. Deleting alice's account must remove bob's
+	 * COMMENT_LIKE too: neither party is alice and it has no FK, so the cascades can't reach it.
 	 */
 	@Test
 	void deletingAnAccount_alsoRemovesOtherUsersNotificationsAboutContentUnderItsPosts() throws Exception {
@@ -294,11 +232,9 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * The same gap under alice's comment on someone else's post: dave replied to it and carol liked
-	 * dave's reply, so dave has a REPLY_LIKE from carol. The cascade takes alice's comment and dave's
-	 * reply with it, so the notification has to go too. A cleanup that only looked under alice's own
-	 * posts would leave it. The control: carol's reply under bob's own comment, which dave liked, has
-	 * nothing to do with alice, and its REPLY_LIKE stays.
+	 * The same gap under alice's comment on bob's post: carol liked dave's reply to it, so dave's
+	 * REPLY_LIKE must go. Control: a REPLY_LIKE under bob's own comment has nothing to do with alice
+	 * and stays.
 	 */
 	@Test
 	void deletingAnAccount_alsoRemovesNotificationsAboutRepliesUnderItsCommentsElsewhere() throws Exception {

@@ -28,11 +28,9 @@ beforeEach(() => {
 
 // aNotification's sender is bob002, so opening one lands on /users/bob002
 describe("useOpenNotification", () => {
-  // Extended: the hook's contract (its doc comment) is "mark read, then
-  // open", with the mark awaited. The other tests only see the end state,
-  // which is the same if the hook navigated first and marked in the
-  // background. So the PUT's response is held, and the test checks that
-  // nothing has navigated while it's in flight.
+  // Extended: the contract is "mark read, then open", with the mark
+  // awaited; the end state can't tell that from navigating first. So the
+  // PUT is held and nothing may navigate while it's in flight.
   it("marks an unread notification read, then opens the sender's profile", async () => {
     // Arrange
     const response = gate();

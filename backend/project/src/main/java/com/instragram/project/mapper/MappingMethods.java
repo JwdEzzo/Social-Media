@@ -45,7 +45,6 @@ public class MappingMethods {
 		this.commentRepository = commentRepository;
 	}
 
-	// Convert AppUser Entity to CreateUserResponse
 	public SignUpResponse convertAppUserEntityToSignUpResponse(AppUser appUser) {
 		SignUpResponse response = new SignUpResponse();
 		response.setId(appUser.getId());
@@ -55,7 +54,6 @@ public class MappingMethods {
 		return response;
 	}
 
-	// Convert SignUpRequest to AppUser Entity
 	public AppUser convertSignUpRequestToAppUserEntity(SignUpRequest request) {
 		AppUser appUser = new AppUser();
 		appUser.setEmail(request.getEmail());
@@ -64,7 +62,6 @@ public class MappingMethods {
 		return appUser;
 	}
 
-	// Convert Post Entity to GetPostResponse
 	public GetPostResponse convertPostEntityToGetPostResponse(Post post) {
 		GetPostResponse response = new GetPostResponse();
 		response.setId(post.getId());
@@ -78,8 +75,7 @@ public class MappingMethods {
 		return response;
 	}
 
-	// Absolute URL of the endpoint that serves a post's image, based on the current
-	// request's host
+	// Absolute URL, built from the current request's host
 	private String buildPostImageUrl(Long postId) {
 		return ServletUriComponentsBuilder.fromCurrentContextPath()
 		      .path("/api/instagram/posts/image/{postId}")
@@ -87,8 +83,7 @@ public class MappingMethods {
 		      .toUriString();
 	}
 
-	// Absolute URL of the endpoint that serves a user's profile picture, or null if
-	// they haven't uploaded one
+	// null when the user has no profile picture
 	public String buildProfilePictureUrl(AppUser appUser) {
 		if (!appUser.isHasProfilePicture()) {
 			return null;
@@ -99,7 +94,6 @@ public class MappingMethods {
 		      .toUriString();
 	}
 
-	// Convert AppUser to GetUserresponse
 	public GetUserResponse convertAppUserEntityToGetUserResponse(AppUser appUser) {
 		GetUserResponse response = new GetUserResponse();
 		response.setId(appUser.getId());
@@ -112,7 +106,6 @@ public class MappingMethods {
 		return response;
 	}
 
-	// Convert AppUser to GetCurrentUserResponse (the caller's own account, includes email)
 	public GetCurrentUserResponse convertAppUserEntityToGetCurrentUserResponse(AppUser appUser) {
 		GetCurrentUserResponse response = new GetCurrentUserResponse();
 		response.setId(appUser.getId());
@@ -126,7 +119,6 @@ public class MappingMethods {
 		return response;
 	}
 
-	// Convert AppUser to SearchUserresponse
 	public SearchUserResponse convertAppUserEntityToSearchUserResponse(AppUser appUser) {
 		SearchUserResponse response = new SearchUserResponse();
 		response.setId(appUser.getId());
@@ -136,7 +128,6 @@ public class MappingMethods {
 		return response;
 	}
 
-	// Convert WriteCommentRequest to Comment Entity
 	public Comment convertWriteCommentRequestToCommentEntity(AppUser appUser, WriteCommentRequest request) {
 		Post post = getPostOrThrow(request.getPostId());
 
@@ -148,7 +139,6 @@ public class MappingMethods {
 		return comment;
 	}
 
-	// Convert Comment Entity to GetCommentResponse
 	public GetCommentResponse convertCommentEntityToGetCommentResponse(Comment comment) {
 		GetCommentResponse response = new GetCommentResponse();
 		response.setId(comment.getId());
@@ -158,7 +148,6 @@ public class MappingMethods {
 		return response;
 	}
 
-	// Convert WriteReplyRequest to CommentReply Entity
 	public CommentReply convertWriteReplyRequestToCommentReplyEntity(AppUser appUser, WriteReplyRequest request) {
 		Comment comment = getCommentOrThrow(request.getCommentId());
 
@@ -170,7 +159,6 @@ public class MappingMethods {
 		return commentReply;
 	}
 
-	// Convert CommentReply Entity to GetCommentReplyresponse
 	public GetReplyResponse convertCommentReplyEntityToGetCommentReplyResponse(CommentReply commentReply) {
 		GetReplyResponse response = new GetReplyResponse();
 		response.setId(commentReply.getId());
@@ -180,7 +168,6 @@ public class MappingMethods {
 		return response;
 	}
 
-	// Convert FollowRequest To FollowRequestResponse
 	public FollowRequestResponse convertFollowRequestToResponse(FollowRequest followRequest) {
 		FollowRequestResponse response = new FollowRequestResponse();
 		response.setRequestId(followRequest.getId());
@@ -193,7 +180,6 @@ public class MappingMethods {
 		return response;
 	}
 
-	// Convert Notification Entity to NotificationResponse
 	public NotificationResponse convertNotificationToNotificationResponse(Notification notification) {
 		NotificationResponse request = new NotificationResponse();
 		request.setId(notification.getId());
@@ -210,7 +196,6 @@ public class MappingMethods {
 		return notifications.stream().map(this::convertNotificationToNotificationResponse).collect(Collectors.toList());
 	}
 
-	// Convert RecentSearch Entity to GetSearchResponse
 	public GetSearchResponse mapRecentSearchToGetSearchResponse(RecentSearch recentSearch) {
 		GetSearchResponse response = new GetSearchResponse();
 		response.setId(recentSearch.getId());

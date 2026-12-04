@@ -3,8 +3,8 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 interface ViewPostModalState {
   isOpen: boolean;
   selectedPostId: number | null;
-  modalScrollPosition: number; // Modal scroll
-  homePageScrollPosition: number; // HomePage scroll
+  modalScrollPosition: number;
+  homePageScrollPosition: number;
 }
 
 const ViewPostModalInitialState: ViewPostModalState = {

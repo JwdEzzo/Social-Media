@@ -73,21 +73,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Every collaborator is a mock. {@link MappingMethods} is mocked too, so these
- * tests only check that the service hands the right entity to the right
- * converter; the converters' real code is tested in {@code MappingMethodsTest}.
- * Mapper stubs return bare response objects and the tests compare them with
- * {@code assertSame}, because the DTOs have no field-based meaning here.
- * <p>
- * {@link FollowService#requireCanView} is a void guard that throws when the
- * viewer may not see a private account. Its rules are tested in
- * {@code FollowServiceTest}; here it is either left alone (allowed) or made to
- * throw (denied), and the tests check what the service does around it.
- * <p>
- * Faked {@link DataIntegrityViolationException}s wrap a {@link SQLException}
- * with a real SQLState, because {@code SqlErrors} reads the state of the most
- * specific cause: {@code 23505} is a unique violation, {@code 23503} a foreign
- * key violation.
+ * Every collaborator is a mock, MappingMethods included, so mapper results are
+ * compared with assertSame. Faked integrity errors carry a real SQLState, which
+ * SqlErrors reads.
  */
 @ExtendWith(MockitoExtension.class)
 public class AppUserServiceTest {
@@ -239,10 +227,8 @@ public class AppUserServiceTest {
 		AppUser bob = user(2L, "bob");
 		GetUserResponse aliResponse = new GetUserResponse();
 		GetUserResponse bobResponse = new GetUserResponse();
-		// Total of 5 while the page holds 2: a mapped page that recounted its own
-		// content would report 2 and fail the total check below. The page size
-		// must be 2 (a full page): PageImpl itself replaces the total with the
-		// content size when a first page is not full, which would hide the bug.
+		// Total 5 on a full page of 2: a mapped page that recounted would say 2.
+		// (PageImpl replaces the total itself when a first page isn't full.)
 		Pageable firstTwo = PageRequest.of(0, 2);
 		when(appUserRepository.findAll(firstTwo)).thenReturn(new PageImpl<>(List.of(ali, bob), firstTwo, 5));
 		when(mappingMethods.convertAppUserEntityToGetUserResponse(ali)).thenReturn(aliResponse);
@@ -521,12 +507,9 @@ public class AppUserServiceTest {
 	}
 
 	/*
-	 * After a rename the old token names a user that no longer exists, so the
-	 * response must carry a token issued for the NEW username. john is mutated
-	 * in place, so thenReturn could not tell "token made before the rename" from
-	 * "token made after". The answer reads the username at the moment
-	 * generateToken is called, so a token issued too early would be
-	 * "token-for-john".
+	 * After a rename the response needs a token for the NEW username. john is
+	 * mutated in place, so the answer reads the username when generateToken runs; a
+	 * token made too early is "token-for-john".
 	 */
 	@Test
 	void updateUserCredentials_returnsTokenForNewName_whenUsernameChanges() {
@@ -585,11 +568,9 @@ public class AppUserServiceTest {
 	}
 
 	/*
-	 * A password change stores the new hash and bumps the token version. The
-	 * bump is what logs out every other device: their tokens carry version 3
-	 * and the filter now expects 4. Two encoder.matches stubs because the
-	 * service calls it twice: once for the old password (must match) and once
-	 * for the new one (must NOT match the current hash).
+	 * A password change stores the new hash and bumps the token version, logging out
+	 * every other device. Two encoder.matches stubs: the old password must match,
+	 * the new one must not.
 	 */
 	@Test
 	void updateUserCredentials_storesNewHashAndBumpsTokenVersion_whenPasswordChanges() {
@@ -656,10 +637,9 @@ public class AppUserServiceTest {
 	}
 
 	/*
-	 * Replays a race: this request's existsByUsername check passed, then another
-	 * request took "johnny_new" before this one flushed, so the unique
-	 * constraint fires on saveAndFlush. That must still be a 409, and no token
-	 * may be issued for a rename that never happened.
+	 * Replays a race: existsByUsername passed, then another request took
+	 * "johnny_new" before this flush. Still a 409, and no token for a rename that
+	 * never happened.
 	 */
 	@Test
 	void updateUserCredentials_throwsAlreadyExists_whenUniqueConstraintFailsOnSave() {
@@ -772,10 +752,9 @@ public class AppUserServiceTest {
 	}
 
 	/*
-	 * First upload: a new ProfilePicture row is built and filled in. The client
-	 * claims "text/plain" while the validator detects "image/png" from the
-	 * bytes. Storing the client's type instead of the detected one (the B23
-	 * hole) would make the imageType check fail.
+	 * First upload builds a new row. The client claims "text/plain" while the
+	 * validator detects "image/png" from the bytes; the stored type must be the
+	 * detected one.
 	 */
 	@Test
 	void updateUserProfileWithUpload_storesNewPictureWithDetectedType_whenUserHasNone() {
@@ -914,7 +893,6 @@ public class AppUserServiceTest {
 	void toggleAccountStatus_returnsPublicAndAcceptsPendingRequests_whenUserIsPrivate() {
 		// Arrange
 		AppUser ali = new AppUser();
-		// ali.setUsername("ali"); // Not needed
 		ali.setAccountStatus(AccountStatus.PRIVATE);
 		when(appUserRepository.findByUsername("ali")).thenReturn(Optional.of(ali));
 
@@ -1018,10 +996,9 @@ public class AppUserServiceTest {
 	// ========================== DELETE USER ==========================
 	// =================================================================
 
-	// The right password deletes the account. setPassword("hashed") matters: it
-	// is the stored hash the encoder stub compares against. The notification
-	// cleanup must come first: its subqueries look up the account's posts,
-	// comments and replies, which the delete removes.
+	// The right password deletes the account. Notification cleanup comes first: its
+	// subqueries look up the account's posts, comments and replies, which the delete
+	// removes.
 	@Test
 	void deleteUser_deletesUser_whenUserPassesCorrectPassword() {
 		// Arrange

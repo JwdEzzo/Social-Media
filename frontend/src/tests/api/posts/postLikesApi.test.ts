@@ -45,10 +45,9 @@ describe("postLikesApi request shape", () => {
 });
 
 describe("togglePostLike cache invalidation", () => {
-  // A feed of two posts, each card with its like and save state, plus the
-  // profile's liked tab. The heart on post 5 should refresh post 5's like
-  // count and state and the liked tab, and nothing else: refetching every
-  // card on each like is what the per-post tags are there to avoid.
+  // A feed of two cards plus the liked tab. The heart on post 5 refreshes
+  // post 5's like count and state and the liked tab only: avoiding a
+  // refetch of every card is what per-post tags are for.
   it("refetches that post's like count and state and the liked tab only", async () => {
     const { sent, refetched } = await refetchesAfter(
       makeTestStore(),

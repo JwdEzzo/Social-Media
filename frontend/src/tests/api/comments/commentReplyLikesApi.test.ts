@@ -42,7 +42,7 @@ describe("commentReplyLikesApi request shape", () => {
   });
 });
 
-describe("toggleReplyLike cache invalidation (B53)", () => {
+describe("toggleReplyLike cache invalidation", () => {
   // An open thread with replies 7 and 8, each with its heart and count.
   const mounted = () => [
     e.getReplyLikeCount.initiate(7),
@@ -73,11 +73,10 @@ describe("toggleReplyLike cache invalidation (B53)", () => {
     expect(refetched).not.toContain("GET /comment-replies/comment/10");
   });
 
-  // B53: the reply-like tags had no id, so liking reply 7 also refetched
-  // reply 8's count and state, and every other reply's on screen: two
-  // requests per visible reply for one click. They now tag by id, like
-  // comment and post likes, and refetch only the liked one.
-  it("B53: refetches only the liked reply's like count and state", async () => {
+  // Tagged by reply id, like comment and post likes: liking reply 7 must
+  // not refetch reply 8's count and state (two requests per visible reply
+  // per click).
+  it("refetches only the liked reply's like count and state", async () => {
     const { refetched } = await refetchesAfter(
       makeTestStore(),
       mounted(),

@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "@/tests/support/storage";
 
-// The slice computes its initial state from localStorage once, when the
-// module is first imported. So each test installs its storage first, then
-// imports a fresh copy of the module (resetModules + dynamic import): a
-// static import would run before any stub and read no storage at all, and a
-// cached one would keep the first test's state.
+// The slice reads localStorage once, at import. So each test installs its
+// storage, then imports a fresh copy (resetModules + dynamic import); a
+// static import would run before any stub.
 async function loadAuthSlice(storage: Pick<Storage, "getItem">) {
   vi.stubGlobal("localStorage", storage);
   vi.resetModules();

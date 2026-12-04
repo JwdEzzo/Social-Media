@@ -166,11 +166,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 		      "/api/instagram/searches/search-posts/containing?q=sunset");
 	}
 
-	// Access map, public rows: a logged-out visitor reaches every listed GET.
-	// Catches a pattern dropped from PUBLIC_GETS (or a typo in one), which would
-	// turn profiles, posts and images into 401s for visitors and break every
-	// <img src> on the public pages. 200 rather than "not 401", so a 500 thrown
-	// on the way would fail the row too.
+	// A logged-out visitor reaches every PUBLIC_GETS pattern. Catches a dropped or
+	// mistyped pattern, which would break every <img src> on public pages. 200, not
+	// "not 401", so a 500 fails too.
 	@ParameterizedTest
 	@MethodSource("publicGets")
 	void publicGet_returns200_whenAnonymous(String path) throws Exception {
@@ -194,12 +192,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 		      Arguments.of(HttpMethod.GET, "/api/instagram/searches/recent"));
 	}
 
-	// Access map, protected rows: an anonymous caller is turned away by the filter
-	// chain with the app's 401 JSON, and no controller code runs. Several rows sit
-	// next to a public pattern on purpose (/users/id/1 vs
-	// /users/id/*/profile-image/preview, /posts/excluded vs /posts), so a
-	// widened pattern such as "/api/instagram/posts/**" fails here.
-	// verifyNoInteractions: the 401 must come before any service, not from one.
+	// An anonymous caller gets the 401 JSON before any service runs. Several rows
+	// sit next to a public pattern on purpose, so a widened pattern such as
+	// "/api/instagram/posts/**" fails here.
 	@ParameterizedTest
 	@MethodSource("protectedEndpoints")
 	void protectedEndpoint_returns401AndSkipsServices_whenAnonymous(HttpMethod method, String path) throws Exception {
@@ -211,7 +206,7 @@ class SecurityAccessTest extends WebLayerTestBase {
 		verifyNoInteractions(allControllerDependencies());
 	}
 
-	// Default deny (B46): a path no rule mentions needs a token, so a new
+	// Default deny: a path no rule mentions needs a token, so a new
 	// endpoint is closed until someone opens it on purpose. Catches an
 	// anyRequest().permitAll() creeping back in.
 	@Test
@@ -254,10 +249,8 @@ class SecurityAccessTest extends WebLayerTestBase {
 		verifyNoInteractions(allControllerDependencies());
 	}
 
-	// httpBasic was removed on purpose (B46): it accepted "Basic user:pass" on
-	// every endpoint and so let anyone guess passwords around the login throttle.
-	// The header must be ignored: 401, and no user lookup at all (a Basic filter
-	// would call loadUserByUsername).
+	// No httpBasic: it would accept "Basic user:pass" on every endpoint, around the
+	// login throttle. The header must be ignored: 401 and no user lookup.
 	@Test
 	void basicAuthHeader_returns401AndLoadsNoUser_onProtectedPath() throws Exception {
 		// Arrange
@@ -291,10 +284,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * Hand-built, not from JwtService: generateToken always sets a 24-hour expiry,
-	 * so the only way to get an expired token is to sign one ourselves. It uses
-	 * the base's test key, so the signature is valid and the filter reaches the
-	 * expiry check (ExpiredJwtException) instead of failing on the signature.
+	 * Hand-built, since generateToken always sets a 24-hour expiry. Signed with the
+	 * base's test key, so the filter reaches the expiry check instead of failing on
+	 * the signature.
 	 */
 	@Test
 	void expiredToken_returns401WithSessionExpiredMessage() throws Exception {
@@ -318,17 +310,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 	}
 
 	/**
-	 * Tokens that must fail the signature or parsing step. Built with the test key
-	 * by hand because each one is broken on purpose:
-	 * <ul>
-	 * <li>spliced: bob's header and payload with alice's signature, i.e. someone
-	 * editing the subject of a token they hold. The signature no longer
-	 * matches.</li>
-	 * <li>other key: a well-formed token signed with a key the server never
-	 * had.</li>
-	 * <li>garbage and empty: not a JWT at all (jjwt throws MalformedJwtException
-	 * and IllegalArgumentException respectively; the filter catches both).</li>
-	 * </ul>
+	 * Tokens that must fail signature or parsing: bob's header and payload with
+	 * alice's signature, one signed with a key the server never had, and garbage
+	 * and empty (not a JWT at all).
 	 */
 	static Stream<String> invalidTokens() {
 		String alices = Jwts.builder()
@@ -390,11 +374,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * A valid signature, but validateToken says no: the password was changed after
-	 * the token was issued, so the account's token version moved from 0 to 1
-	 * (B19). The filter sets no authentication and lets the request continue, so
-	 * the outcome depends on the path. Protected: the entry point's generic 401
-	 * (not one of the filter's own messages).
+	 * A valid signature, but the password changed after issue, so the token version
+	 * moved from 0 to 1. The filter sets no authentication; on a protected path the
+	 * entry point answers 401.
 	 */
 	@Test
 	void staleTokenVersion_returnsEntryPoint401_onProtectedPath() throws Exception {
@@ -415,10 +397,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 		verifyNoInteractions(notificationService, appUserService);
 	}
 
-	// Same stale token on a public GET: the request is served as anonymous, so
-	// PostController passes a null viewer to the service. Catches the filter
-	// authenticating anyway, which would show a revoked session the private posts
-	// its old owner could see.
+	// The same stale token on a public GET is served as anonymous (null viewer).
+	// Catches the filter authenticating anyway, which would show a revoked session
+	// private posts.
 	@Test
 	void staleTokenVersion_isServedAnonymously_onPublicPath() throws Exception {
 		// Arrange
@@ -437,10 +418,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 		verify(postService).getAllPosts(eq(null), any());
 	}
 
-	// Observed behaviour, pinned: JwtFilter runs on every path except login and
-	// sign-up, so a broken token is rejected even on a public GET that would have
-	// answered an anonymous caller. The frontend relies on this 401 to log out on a
-	// stale token. If this changes, it changes on purpose.
+	// Pinned: JwtFilter runs on every path except login and sign-up, so a broken
+	// token is a 401 even on a public GET. The frontend relies on it to log out a
+	// stale session.
 	@Test
 	void garbageToken_returns401_evenOnPublicGet() throws Exception {
 		// Act
@@ -452,11 +432,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * shouldNotFilter: login and sign-up skip JwtFilter entirely, so a stale or
-	 * broken token still left in the client cannot turn a login or sign-up into a
-	 * 401. The garbage Bearer header here would be a 401 on any other path (see
-	 * garbageToken_returns401_evenOnPublicGet). Reaching the service is the proof
-	 * the request got through.
+	 * Login and sign-up skip JwtFilter (shouldNotFilter), so a stale token left in
+	 * the client cannot turn them into a 401. Reaching the service proves the
+	 * request got through.
 	 */
 	@Test
 	void login_reachesController_despiteGarbageBearerHeader() throws Exception {
@@ -501,10 +479,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 
 	// ---------------------------------------------------------------------- CORS
 
-	// A preflight from the dev frontend gets the origin echoed back with
-	// credentials allowed, so the browser lets the real request carry the token.
-	// It targets a protected path: a preflight has no token, so this also catches
-	// CORS running after authentication (the preflight would get 401).
+	// A preflight from the dev frontend gets its origin echoed with credentials
+	// allowed. It targets a protected path, so this also catches CORS running after
+	// authentication.
 	@Test
 	void preflight_allowsConfiguredOriginWithCredentials() throws Exception {
 		// Act + Assert
@@ -515,10 +492,9 @@ class SecurityAccessTest extends WebLayerTestBase {
 		      .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
 	}
 
-	// "Exact origins only" (corsConfigurationSource): any other site is refused
-	// and gets no allow-origin header. Catches a "*" pattern with credentials,
-	// which would echo every caller's origin and let any website read API
-	// responses in a logged-in browser.
+	// Any other origin gets no allow-origin header. Catches a "*" pattern with
+	// credentials, which would let any website read API responses in a logged-in
+	// browser.
 	@Test
 	void preflight_rejectsUnknownOrigin() throws Exception {
 		// Act + Assert

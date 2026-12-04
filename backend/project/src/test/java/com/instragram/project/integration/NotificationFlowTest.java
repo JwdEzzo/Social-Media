@@ -16,20 +16,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
 /**
- * The notification bell as its owner sees it: the unread badge, the latest-3 dropdown, and
- * marking one or all as read, plus what another user can't touch.
- *
- * <p>
- * <b>Why the whole stack.</b> {@code NotificationServiceTest} checks ownership with ids passed
- * in by hand. Here the recipient id comes from where it really does: the controller resolves the
- * token's username to an id ({@code getAuthenticatedUserId}) and passes it as both recipient and
- * requester. That is what keeps bob out of alice's bell, and only a real token and a real user row
- * exercise it. The notifications are created by real like toggles, one request each, so each gets
- * its own {@code created_at} from {@code @PrePersist}, which latest-3 sorts by.
- *
- * <p>
- * Read state is checked through {@code /unread-count} and the {@code is_read} column, not the
- * response's read flag: {@code NotificationControllerTest} pins its JSON name (B50).
+ * The notification bell as its owner sees it: badge, latest-3 dropdown, mark as read. The
+ * recipient id comes from the token, as in production, which is what keeps bob out of alice's
+ * bell. Read state is checked via {@code /unread-count} and {@code is_read}, not the JSON flag.
  */
 class NotificationFlowTest extends IntegrationTestBase {
 
@@ -65,16 +54,8 @@ class NotificationFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * bob tries to mark alice's notification as read and gets 403; it stays unread. alice marks it
-	 * and her badge drops to 0. Catches an ownership check against the wrong id (bob would clear
-	 * alice's badge) and a mark-as-read that doesn't persist.
-	 *
-	 * <p>
-	 * Designed status: 403 "You do not have permission to access these notifications." from
-	 * {@code NotificationService.markAsRead}, whose single {@code existsByIdAndRecipientId} query
-	 * answers "not yours" and "doesn't exist" alike, so ids can't be probed. The {@code is_read}
-	 * check after bob's 403 is what the response can't show: that nothing was written before the
-	 * refusal.
+	 * bob can't mark alice's notification (403, still unread); alice can. Catches an ownership check
+	 * on the wrong id. The 403 is the same for "not yours" and "missing", so ids can't be probed.
 	 */
 	@Test
 	void markAsRead_clearsTheBadge_andOnlyTheRecipientMayDoIt() throws Exception {
@@ -98,15 +79,8 @@ class NotificationFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Four users like alice's post one after another: latest-3 is the newest three, newest first
-	 * (erin, dave, carol), and bob's oldest one is left out of the dropdown but still counts in the
-	 * badge. Catches an ascending sort, a missing limit, and a dropdown that pages by id instead of
-	 * time.
-	 *
-	 * <p>
-	 * The distinct {@code created_at} check runs first so that, if the order assertion fails, it
-	 * is clear the timestamps really differ: each like is its own request and transaction, and
-	 * {@code @PrePersist} stamps {@code LocalDateTime.now()} per insert.
+	 * Four likes in turn: latest-3 is the newest three, newest first, and the oldest still counts in
+	 * the badge. The distinct {@code created_at} check runs first so an order failure is not a tie.
 	 */
 	@Test
 	void latest3_isTheNewestThree_ofFour() throws Exception {

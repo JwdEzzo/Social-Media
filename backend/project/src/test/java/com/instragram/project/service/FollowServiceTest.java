@@ -42,20 +42,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 /**
- * Every collaborator is a mock. {@link MappingMethods} is mocked, so these tests
- * only check which entity reaches which converter; its real code is tested in
- * {@code MappingMethodsTest}. {@link NotificationService} is mocked and its own
- * rules are tested in {@code NotificationServiceTest}; here the tests only check
- * which notification calls FollowService makes.
- * <p>
- * The cast: ali (id 1) is the one who follows or requests, bob (id 2) is the one
- * followed. The ids differ on purpose. deleteFollowNotification takes
- * (recipientId, senderId) as two bare Longs, so swapped arguments would still
- * compile, and only distinct ids make such a test fail.
- * <p>
- * The insert/delete repository methods return how many rows they touched. The
- * service relies on that count instead of an exists-check, so a concurrent
- * request that got there first is replayed here by stubbing a count of 0.
+ * Every collaborator is a mock. ali (id 1) follows or requests, bob (id 2) is
+ * followed; distinct ids because deleteFollowNotification takes two bare Longs.
+ * Repository writes return row counts, stubbed to 0 to replay a lost race.
  */
 @ExtendWith(MockitoExtension.class)
 class FollowServiceTest {
@@ -229,10 +218,8 @@ class FollowServiceTest {
 	// =================================================================
 
 	/*
-	 * Accepting does four things, and each one going missing is a different
-	 * bug: no follow row (ali still can't see bob), status left PENDING (bob
-	 * could accept again), the "requested to follow you" notification left in
-	 * bob's inbox, or ali never told she was accepted.
+	 * Accepting does four things, each a different bug if missing: the follow
+	 * row, the status flip, removing bob's request notification, and telling ali.
 	 */
 	@Test
 	void respondToFollowRequest_createsFollowAndNotifies_whenAccepted() {
@@ -347,12 +334,9 @@ class FollowServiceTest {
 	}
 
 	/*
-	 * The PENDING check lives inside the delete query, so 0 rows means bob
-	 * answered first, even if the row read a moment earlier still said
-	 * PENDING (that is the race this replays: the request object below is
-	 * PENDING, the delete finds nothing). The notification must stay put: after
-	 * a decline it could belong to a newer pending request between the same
-	 * two users.
+	 * The PENDING check lives in the delete query, so 0 rows means bob answered
+	 * first even though the loaded row still says PENDING. The notification
+	 * stays: it may belong to a newer request.
 	 */
 	@Test
 	void cancelFollowRequest_throwsBadRequest_whenNoLongerPending() {

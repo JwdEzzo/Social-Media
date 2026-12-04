@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/instagram/follow-requests")
-@PreAuthorize("isAuthenticated()") // all endpoints here require auth
+@PreAuthorize("isAuthenticated()")
 public class FollowRequestController {
 
 	private final FollowService followService;
@@ -28,7 +28,6 @@ public class FollowRequestController {
 		this.followService = followService;
 	}
 
-	// GET: Get all outgoing follow requests (the notification list), paginated
 	@GetMapping("/outgoing")
 	public ResponseEntity<PagedModel<FollowRequestResponse>> getOutgoingRequests(
 	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
@@ -38,15 +37,12 @@ public class FollowRequestController {
 		return ResponseEntity.ok(new PagedModel<>(requests));
 	}
 
-	// GET: Get count of outgoing follow requests
 	@GetMapping("/outgoing/count")
 	public ResponseEntity<Long> getOutgoingRequestsCount(Authentication authentication) {
 		long count = followService.getOutgoingRequestsCount(authentication.getName());
 		return ResponseEntity.ok(count);
 	}
 
-	// GET: Get all pending incoming follow requests (the notification list),
-	// paginated
 	@GetMapping("/incoming")
 	public ResponseEntity<PagedModel<FollowRequestResponse>> getIncomingRequests(
 	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
@@ -57,14 +53,12 @@ public class FollowRequestController {
 		return ResponseEntity.ok(new PagedModel<>(requests));
 	}
 
-	// GET: Get count of follow requests for an account
 	@GetMapping("/incoming/count")
 	public ResponseEntity<Long> getFollowRequestsCount(Authentication authentication) {
 		long count = followService.getFollowRequestsCount(authentication.getName());
 		return ResponseEntity.ok(count);
 	}
 
-	// PUT: Accept a follow request
 	@PutMapping("/accept/{requestId}")
 	public ResponseEntity<Void> acceptFollowRequest(@PathVariable Long requestId, Authentication authentication) {
 
@@ -72,7 +66,6 @@ public class FollowRequestController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// PUT: Decline a follow request
 	@PutMapping("/decline/{requestId}")
 	public ResponseEntity<Void> declineFollowRequest(@PathVariable Long requestId, Authentication authentication) {
 
@@ -80,7 +73,6 @@ public class FollowRequestController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// DELETE: Cancel an outgoing follow request (requester withdraws it)
 	@DeleteMapping("/cancel/{requestId}")
 	public ResponseEntity<Void> cancelFollowRequest(@PathVariable Long requestId, Authentication authentication) {
 

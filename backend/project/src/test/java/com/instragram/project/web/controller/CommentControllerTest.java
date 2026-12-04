@@ -141,12 +141,9 @@ class CommentControllerTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * The existence check lives in the controller, not the service: an unknown
-	 * post is a bare 404 (empty body, not the ApiResponse JSON) and the service is
-	 * never asked to count. verifyNoInteractions is the assertion because the
-	 * point is the order: without the check, the service would answer 0 for a
-	 * post that does not exist, and the frontend could not tell a deleted post
-	 * from one nobody commented on.
+	 * The existence check is in the controller: an unknown post is a bare 404 and
+	 * the service is never asked, or it would answer 0 and a deleted post would
+	 * look uncommented.
 	 */
 	@Test
 	void getCommentCount_returns404AndSkipsService_whenPostMissing() throws Exception {
@@ -164,14 +161,9 @@ class CommentControllerTest extends WebLayerTestBase {
 	// ------------------------------------------------------------ comment list
 
 	/*
-	 * Anonymous row of the list: null viewer, the @PageableDefault (size 10,
-	 * newest first), and the response shape. The service returns entities and
-	 * the controller maps each one through MappingMethods (mocked here, so the
-	 * stub is what proves the mapping runs). The author in the entity has an
-	 * email and a password hash: asserting both absent catches a change that
-	 * serialises the Comment entity, or its AppUser, instead of the DTO. The
-	 * post relation is absent for the same reason (it would drag the whole post
-	 * and its owner along).
+	 * Anonymous row of the list: null viewer, the @PageableDefault and the
+	 * response shape. The entity's author has an email and a hash; both absent
+	 * proves the DTO is serialised, not the entity.
 	 */
 	@Test
 	void getComments_passesNullViewerAndDefaultPageable_whenAnonymous() throws Exception {

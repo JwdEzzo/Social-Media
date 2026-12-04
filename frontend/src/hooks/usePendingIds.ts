@@ -1,12 +1,9 @@
 import { useCallback, useRef, useState } from "react";
 
 /**
- * Tracks which rows of a list have a request in flight, so each row can disable
- * its own buttons. A mutation hook's `isLoading` can't do this: one hook is
- * shared by every row and only knows about its latest call.
- *
- * `run(id, task)` ignores a second call for an id that is still running, so a
- * double-click sends one request even before the disabled state renders.
+ * Tracks which rows have a request in flight, so each row disables its own buttons
+ * (a shared mutation hook's isLoading only knows its latest call). `run(id, task)`
+ * ignores a second call for a running id, so a double-click sends one request.
  */
 export function usePendingIds<K>() {
   // The ref is the guard (read synchronously); the state only triggers re-renders

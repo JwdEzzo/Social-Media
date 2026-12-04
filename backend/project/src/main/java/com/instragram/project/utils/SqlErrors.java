@@ -5,11 +5,9 @@ import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /**
- * Reads the SQLState out of a {@link DataIntegrityViolationException}. <br>
- * SQLStates are SQL-standard codes, which keeps callers independent of the
- * constraint names Hibernate generates under {@code ddl-auto=update}. <br>
- * {@code 23505} unique violation <br>
- * {@code 23503} foreign key violation
+ * Reads the SQLState from a {@link DataIntegrityViolationException}: standard
+ * codes, unlike the constraint names Hibernate generates. {@code 23505} unique
+ * violation, {@code 23503} foreign key violation.
  */
 public final class SqlErrors {
 

@@ -20,7 +20,6 @@ public class FollowController {
 		this.followService = followService;
 	}
 
-	// POST : Toggle Follow
 	@PostMapping("/following/{followingUsername}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> toggleFollow(@PathVariable String followingUsername, Authentication authentication) {
@@ -30,21 +29,18 @@ public class FollowController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// GET : followers count
 	@GetMapping("/user/{username}/follower-count")
 	public ResponseEntity<Long> getFollowersCount(@PathVariable String username) {
 		long count = followService.getFollowersCount(username);
 		return ResponseEntity.ok(count);
 	}
 
-	// GET : following count
 	@GetMapping("/user/{username}/following-count")
 	public ResponseEntity<Long> getFollowingCount(@PathVariable String username) {
 		long count = followService.getFollowingCount(username);
 		return ResponseEntity.ok(count);
 	}
 
-	// GET : If a user already follows another
 	@GetMapping("/already-follows/{followingUsername}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Boolean> isFollowed(@PathVariable String followingUsername, Authentication authentication) {

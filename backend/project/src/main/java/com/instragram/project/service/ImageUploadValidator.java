@@ -6,14 +6,9 @@ import org.apache.tika.Tika;
 import org.springframework.stereotype.Component;
 
 /**
- * Decides what an uploaded image really is (B23). <br>
- * The client's {@code Content-Type} is never trusted: it is just a header the
- * client chooses. The type is detected from the file's leading bytes (its
- * "magic number") and must be one of {@link #ALLOWED_TYPES}. The caller stores
- * the detected type, which is what the image endpoints later send back. <br>
- * SVG is left out on purpose: it is XML that can carry {@code <script>}, so
- * serving one from the API origin would be stored XSS.
-
+ * Detects an upload's real type from its leading bytes and allows only
+ * {@link #ALLOWED_TYPES}; the client's Content-Type is never trusted. No SVG: it
+ * can carry {@code <script>}, which served from the API origin is stored XSS.
  */
 @Component
 public class ImageUploadValidator {
@@ -27,13 +22,6 @@ public class ImageUploadValidator {
 	 * @param data    the uploaded file's bytes
 	 * @param message the 400 message if the file is not an allowed image
 	 * @return the detected MIME type, for example {@code image/png}
-	 * <pre>
-	 * Tika tika = new Tika();
-	 * tika.detect(new byte[]{(byte)0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A}); // → "image/png"
-	 * tika.detect("GIF89a...".getBytes());// → "image/gif"
-	 * tika.detect("<html><body>hi</body></html>".getBytes()); // → "text/html"
-	 * tika.detect(new byte[]{1, 2, 3, 4}); // → "application/octet-stream"
-	 * </pre>
 	 */
 	public String requireAllowedType(byte[] data, String message) {
 		if (data == null || data.length == 0) {

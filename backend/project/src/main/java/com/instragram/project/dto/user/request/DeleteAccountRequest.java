@@ -6,11 +6,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * {@code String} password <br>
+ * Sent as a body rather than a query parameter, so the password stays out of
+ * access logs and browser history.
  * <p>
- * Carries the password confirmation that account deletion requires. Sent as a
- * body rather than a query parameter so the password does not end up in access
- * logs or browser history.
+ * {@code String} password <br>
  */
 @Data
 @NoArgsConstructor

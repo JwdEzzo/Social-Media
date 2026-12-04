@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Undo } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner"; // or use your preferred toast library
+import { toast } from "sonner";
 import { z } from "zod";
 import type { UpdateCredentialsRequest } from "@/types/request-types";
 import { useUpdateUserCredentialsMutation } from "@/api/users/userApi";

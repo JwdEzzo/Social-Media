@@ -21,11 +21,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * The four toggle controllers (post likes, post saves, comment likes, reply
- * likes) share one shape: a toggle answering 204, a public count with the
- * viewer hand-off, and an authenticated "did I?" check answering a bare
- * boolean. None takes a body or a Pageable, so there is no {@code @Valid}, sort
- * or page-size case to test.
+ * The four toggle controllers share one shape: a 204 toggle, a public count with
+ * the viewer hand-off, and a "did I?" boolean. None takes a body or a Pageable,
+ * so there are no @Valid or paging cases.
  */
 @WebMvcTest(PostLikeController.class)
 class PostLikeControllerTest extends WebLayerTestBase {
@@ -36,10 +34,9 @@ class PostLikeControllerTest extends WebLayerTestBase {
 	private PostLikeService postLikeService;
 
 	/*
-	 * The liker is the authenticated caller and the post comes from the path;
-	 * the request has no body or parameters a client could use to like as
-	 * someone else. 204 with no body. Catches ok() in place of noContent() and
-	 * the caller's name being taken from anywhere but the security context.
+	 * The liker is the caller and the post the path; nothing in the request could
+	 * name someone else. Catches ok() in place of noContent() and a name taken
+	 * from anywhere but the security context.
 	 */
 	@Test
 	void toggleLike_returns204AndPassesCallerAndPostId() throws Exception {

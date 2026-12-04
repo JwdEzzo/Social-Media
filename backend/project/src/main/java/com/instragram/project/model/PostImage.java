@@ -34,9 +34,8 @@ public class PostImage {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	// ON DELETE CASCADE in the database, so every way a post is deleted (directly,
-	// deleteAll,
-	// or through its user) also removes the image without loading it
+	// ON DELETE CASCADE in the DB, so every way a post is deleted (directly,
+	// deleteAll, or through its user) also removes the image without loading it
 	@OneToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "post_id", nullable = false, unique = true)
 	@OnDelete(action = OnDeleteAction.CASCADE)

@@ -39,10 +39,9 @@ describe("login", () => {
     expect(result.data).toEqual({ token: "jwt", username: "alice001" });
   });
 
-  // A wrong password is a 401. authApi exists so that this 401 doesn't go
-  // through baseQueryWithReauth: from there, a viewer who still had a
-  // session (logging in as someone else on the same tab) would be logged out
-  // by mistyping the other account's password.
+  // A wrong password is a 401. authApi skips baseQueryWithReauth so that 401
+  // doesn't log out a viewer who still had a session (logging in as someone
+  // else on the same tab).
   it("does not log out on a 401 for a wrong password", async () => {
     server.use(
       http.post(api("/users/login"), () =>
@@ -63,8 +62,8 @@ describe("login", () => {
 
     expect(store.getState().auth.token).toBe("token");
     // Normalised to an ApiError like every other endpoint's error:
-    // describeLoginError reads its `status` and top-level `message`. RTK's
-    // raw `{ status, data }` lost the server's text in the banner (B56).
+    // describeLoginError reads its `status` and top-level `message`, which
+    // RTK's raw `{ status, data }` lacks.
     expect(result.error).toEqual({
       status: 401,
       message: "Bad credentials",

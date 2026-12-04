@@ -3,10 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { usePendingIds } from "@/hooks/usePendingIds";
 
-// The tasks here are plain promises the test settles by hand, standing for
-// the accept / decline / cancel requests the follow-request cards run
-// through this hook. The hook never sees the request itself, only the task,
-// so counting task calls is counting requests.
+// The tasks are promises the test settles by hand, standing for the accept
+// / decline / cancel requests. The hook only sees the task, so counting
+// task calls is counting requests.
 function deferredTask() {
   let resolve!: () => void;
   let reject!: (error: Error) => void;
@@ -18,10 +17,9 @@ function deferredTask() {
 }
 
 describe("usePendingIds", () => {
-  // The B25 guard. Both calls happen in the same render, before the pending
-  // state can disable the button, which is why the hook guards with a ref:
-  // a guard on the rendered state would let both through. Counted in calls,
-  // because the guard's whole job is to not send the second.
+  // Both calls happen in the same render, before the pending state can
+  // disable the button, which is why the hook guards with a ref. Counted in
+  // calls: the guard's job is to not send the second.
   it("ignores a second run for an id that is still running", async () => {
     // Arrange
     const { result } = renderHook(() => usePendingIds<number>());

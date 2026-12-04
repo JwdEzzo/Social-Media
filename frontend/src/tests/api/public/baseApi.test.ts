@@ -96,12 +96,9 @@ describe("toApiError", () => {
     });
   });
 
-  // A proxy's or Tomcat's HTML error page must not be shown as the message.
-  // fetchBaseQuery parses every body as JSON, so an HTML body arrives as a
-  // PARSING_ERROR and the HTTP status (502) is lost; toApiError passes that
-  // status through. The backend's own errors are always JSON
-  // (GlobalExceptionHandler, and SecurityConfig's 401), so only something in
-  // front of it sends this.
+  // A proxy's or Tomcat's HTML error page must not become the message. It
+  // arrives as a PARSING_ERROR, whose HTTP status (502) toApiError passes
+  // through; the backend itself always answers JSON.
   it("falls back to the generic message for an HTML body", async () => {
     answerMe(
       () =>
@@ -166,14 +163,9 @@ describe("logout on 401", () => {
     expect(error).toMatchObject({ status: 401 });
   });
 
-  // A logged-out visitor's request gets a 401 too. If that dispatched logout,
-  // the cache reset (store.ts) would refetch, get another 401, and loop
-  // forever.
-  //
-  // The store is already logged out, so its state can't show whether logout
-  // ran. The logout reducer's other effect can: it removes the keys from
-  // localStorage. Storage still holds a token here (only the store is logged
-  // out), so a logout that shouldn't happen shows up as a removeItem call.
+  // A logged-out visitor's 401 must not log out, or the cache reset
+  // refetches, 401s again and loops. The store is already logged out, so a
+  // stray logout shows as a localStorage removeItem call.
   it("does not log out on a 401 when the request carried no token", async () => {
     answerMe(() => HttpResponse.json({}, { status: 401 }));
     const removeItem = vi.spyOn(storage, "removeItem");

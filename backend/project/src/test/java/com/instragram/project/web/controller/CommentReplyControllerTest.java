@@ -129,10 +129,9 @@ class CommentReplyControllerTest extends WebLayerTestBase {
 
 	// -------------------------------------------------------------- reply list
 
-	// Anonymous row of the list: null viewer, the @PageableDefault (size 10,
-	// newest first) and the response shape. The author is a GetUserResponse:
-	// asserting password/email/tokenVersion absent catches the DTO ever being
-	// swapped for the AppUser entity.
+	// Anonymous row of the list: null viewer, the @PageableDefault and the
+	// response shape. password/email/tokenVersion absent catches the DTO being
+	// swapped for the entity.
 	@Test
 	void getReplies_passesNullViewerAndDefaultPageable_whenAnonymous() throws Exception {
 		// Arrange

@@ -5,10 +5,9 @@ import { Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "@/auth/ProtectedRoute";
 import { renderWithProviders } from "@/tests/support/render";
 
-// The guard in front of every logged-in page (App.tsx uses it as a layout
-// route). "/" is the login page. Both ways of using it are tested: as a
-// layout route (renders the matched child through <Outlet />) and wrapping
-// an element directly.
+// The guard in front of every logged-in page ("/" is the login page),
+// tested both ways App.tsx can use it: as a layout route rendering <Outlet
+// />, and wrapping an element directly.
 
 function GuardedRoutes() {
   return (

@@ -80,11 +80,9 @@ class PostLikeRepositoryTest extends RepositoryTestBase {
 	}
 
 	/*
-	 * post_likes ids come from post_likes_seq. Hibernate takes them in pooled blocks of 50 for
-	 * em.persist, while the native insert calls nextval directly. This mixes the two in one session
-	 * (Hibernate, native, Hibernate again from its cached block) and flushes; a collision would fail
-	 * with a primary-key violation. Catches the sequence name in the query drifting from what
-	 * Hibernate generates, or the two sharing ids.
+	 * Hibernate takes post_likes ids from post_likes_seq in pooled blocks of 50; the native insert
+	 * calls nextval directly. Mixing both in one session catches the query naming the wrong
+	 * sequence.
 	 */
 	@Test
 	void insertIfAbsent_doesNotCollideWithHibernateIds_whenMixedInOneSession() {
@@ -153,10 +151,8 @@ class PostLikeRepositoryTest extends RepositoryTestBase {
 	// ---- findLikersByPostId ----
 
 	/*
-	 * "Most recent like first". The likes are persisted in an order different from their
-	 * timestamps, so insertion order (or id order) cannot accidentally produce the expected list.
-	 * dave liked a different post and must not appear. createdAt is set after persist because
-	 * @PrePersist overwrites it.
+	 * Most recent like first. Likes are persisted out of timestamp order so id order can't fake it;
+	 * dave liked another post. createdAt is set after persist because @PrePersist overwrites it.
 	 */
 	@Test
 	void findLikersByPostId_returnsThatPostsLikers_mostRecentFirst() {

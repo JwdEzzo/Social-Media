@@ -21,41 +21,9 @@ import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * Shared setup for repository tests: a real Postgres 17 in Docker, not H2. The queries worth
- * testing are Postgres-specific (native {@code INSERT ... ON CONFLICT DO NOTHING}, a partial
- * unique index), which H2 would fake or reject.
- *
- * <p>
- * <b>Container.</b> {@link SharedPostgres} holds the one container for the whole JVM, shared with
- * the integration tests; its Javadoc explains why it is a static singleton and not a JUnit
- * {@code @Container} field, and why each base refers to it from its own
- * {@code @ServiceConnection} field. That field points the datasource at it, overriding the dev DB
- * URL from {@code application.properties} / {@code .env}.
- *
- * <p>
- * <b>Schema.</b> Matches dev/prod: Hibernate builds the tables from the entities
- * ({@code create-drop}), then {@code schema-extras.sql} adds what Hibernate cannot express (the
- * partial index from V2). The properties live in {@code schema-test.properties}, shared with
- * {@code IntegrationTestBase} so both contexts build the same schema. {@link SchemaParityTest}
- * checks the result.
- *
- * <p>
- * <b>Transactions.</b> {@code @DataJpaTest} wraps each test in a transaction that rolls back, so
- * tests don't see each other's rows. Sequences don't roll back: read ids from persisted entities,
- * never assume a value.
- *
- * <p>
- * <b>Arrange with {@link #em}, then {@code flush()} + {@code clear()} before acting.</b> Without
- * the clear, a repository read can be answered from the persistence context, so a broken query
- * still "finds" the entities the test just persisted. The same applies after a
- * {@code @Modifying} query: those bypass the persistence context, so stale entities would hide
- * the change.
- *
- * <p>
- * <b>{@code @PrePersist} overwrites fixture values.</b> {@code AppUser} forces
- * {@code accountStatus = PUBLIC}, {@code FollowRequest} forces {@code status = PENDING}, and most
- * entities force {@code createdAt = now()}. To get a PRIVATE user, an ACCEPTED request or a fixed
- * timestamp, persist first and set the field afterwards; the flush writes it as an UPDATE.
+ * Real Postgres ({@link SharedPostgres}), not H2: the queries worth testing are Postgres-specific.
+ * Arrange with {@link #em}, then flush and clear before acting, or a read may come from the
+ * persistence context. @PrePersist overwrites fixture values: set them after persist.
  */
 @DataJpaTest
 @TestPropertySource(locations = "classpath:schema-test.properties")

@@ -50,13 +50,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * The service tests mock MappingMethods, so this is the only place its real
- * code runs. Here MappingMethods is real and its dependencies are the fakes.
- * <p>
- * {@code buildProfilePictureUrl} reads the host from the current HTTP request.
- * Users without a picture never reach that code, so most tests use them and
- * need no request. The tests that do need one bind a
- * {@link MockHttpServletRequest} (http://localhost, empty context path) and
- * {@link #clearRequest} unbinds it so it can't leak into other tests.
+ * code runs. Tests that reach {@code buildProfilePictureUrl} bind a request,
+ * which {@link #clearRequest} unbinds.
  */
 @ExtendWith(MockitoExtension.class)
 class MappingMethodsTest {
@@ -434,10 +429,9 @@ class MappingMethodsTest {
 		return notification;
 	}
 
-	// The frontend switches on the type's name and links to entityId, and read
-	// is set to true (not the default) so a converter that drops it fails. The
-	// sender is nested so the bell can show who did it; the recipient is left
-	// out because it is always the caller.
+	// The frontend switches on the type's name and links to entityId; read is
+	// true (not the default) so a dropped field fails. The recipient is left
+	// out: it is always the caller.
 	@Test
 	void convertNotificationToNotificationResponse_copiesFieldsAndSender() {
 		// Arrange

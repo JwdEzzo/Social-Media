@@ -8,11 +8,9 @@ import { startAt } from "@/tests/support/location-probe";
 import { renderWithProviders } from "@/tests/support/render";
 import { api, recordRequests, server } from "@/tests/support/server";
 
-// Sign-up, then an automatic login. Which server error goes where is
-// applyServerErrors' job (errors.test.ts); these tests check the form wires
-// it up: a field's error shows as that input's accessible description (the
-// form links the message with aria-describedby), anything else in the
-// banner (alert role).
+// Sign-up, then an automatic login. Where errors go is applyServerErrors'
+// job (errors.test.ts); these check the wiring: field errors as input
+// descriptions, anything else in the alert banner.
 
 afterEach(() => {
   localStorage.clear();
@@ -40,11 +38,9 @@ async function fillIn(
 }
 
 describe("SignUp", () => {
-  // Extended: the schema mirrors the server's rules, but only the server
-  // knows a username or email is taken. Its 400 lists errors per field
-  // (`errors.username`, pinned by AppUserControllerTest); each must land
-  // under its own input, and no login is attempted for an account that
-  // wasn't created. SignUp logs the error to the console: silenced here.
+  // Extended: only the server knows a username or email is taken. Its 400
+  // lists errors per field; each lands under its input, and no login is
+  // tried. SignUp logs the error: silenced here.
   it("puts the server's field errors under the matching inputs and doesn't log in", async () => {
     // Arrange
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -138,11 +134,9 @@ describe("SignUp", () => {
     ]);
   });
 
-  // Extended: the schema catches what it can before a round trip: each
-  // field's rule shows its message once the field is left, and the submit
-  // button stays disabled while any field is invalid. Enter in the last
-  // field submits through that button, so nothing may be sent. Counted on
-  // the request log, since sending nothing is the whole point.
+  // Extended: each field's rule shows its message once the field is left,
+  // and submit stays disabled while any is invalid. Enter in the last field
+  // submits through it, so nothing may be sent.
   it("shows the client-side rule messages and sends nothing while the form is invalid", async () => {
     // Arrange
     const recorder = recordRequests();

@@ -47,9 +47,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	Page<Post> findVisibleByOwnerUsername(@Param("username") String username, @Param("viewer") String viewer,
 	      Pageable pageable);
 
-	/**
-	 * All posts the viewer may see (replaces findAll for GET /posts)
-	 */
+	/** All posts the viewer may see */
 	@Query(value = """
 	      SELECT p
 	      FROM Post p
@@ -75,13 +73,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	Page<Post> findAllPostsExceptByCurrentUser(@Param("viewer") String viewer, Pageable pageable);
 
 	/**
-	 * Find posts liked by the viewer, minus those they may no longer see (a private
-	 * account they have since unfollowed). <br>
-	 * The post is joined as {@code p} so VISIBLE_TO_VIEWER can refer to it;
-	 * {@code pl} stays the first alias, so sorting by createdAt still orders by
-	 * when the post was liked. <br>
-	 * A separate countQuery is supplied because Spring Data cannot reliably rewrite
-	 * a join projection into a count query on its own.
+	 * Posts liked by the viewer, minus those they may no longer see. The post is
+	 * joined as {@code p} for VISIBLE_TO_VIEWER while {@code pl} stays the first
+	 * alias, so sorting by createdAt orders by like time. Explicit countQuery: Spring
+	 * Data can't reliably derive one from a join projection.
 	 */
 	@Query(value = """
 	      SELECT p

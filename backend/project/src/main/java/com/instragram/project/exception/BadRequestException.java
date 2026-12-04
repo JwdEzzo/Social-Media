@@ -1,12 +1,6 @@
 package com.instragram.project.exception;
 
-/**
- * Thrown when the request's values sent are invalid <br>
- * Example: Email with no @ is invalid, throws BadRequestException <br>
- * 400 - Client Error - Bad Request
- *
- * @see GlobalExceptionHandler#handleBadRequest(BadRequestException)
- */
+/** The request's values can't be acted on. Answers 400. */
 public class BadRequestException extends BaseException {
 
 	// The request field the problem is about, or null for a form-level error

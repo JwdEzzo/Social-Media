@@ -21,28 +21,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * A private account's content through every read endpoint, one row per kind of viewer.
- *
- * <p>
- * <b>Why the whole stack.</b> {@code PostRepositoryTest}'s privacy matrix proves the visibility
- * queries, and {@code FollowServiceTest} proves {@code canView}. Neither can show that an endpoint
- * actually goes through them: a controller or service that called a plain {@code findById} or
- * {@code findAll} would pass every lower-level test and still leak. These tests ask the endpoints.
- *
- * <p>
- * <b>Cast.</b> alice is PRIVATE and owns the post, its comment and the reply. bob follows her.
- * carol doesn't follow her. dave only has a PENDING request, which must count for nothing. And
- * the anonymous visitor (no token), which the public GETs in {@code SecurityConfig.PUBLIC_GETS}
- * let through to the service. carol also has a public post with "lake" in it, so a hidden result
- * is an empty-of-alice answer and not an empty table.
- *
- * <p>
- * <b>Designed statuses.</b> Lists (posts by user, the feeds, search) answer 200 and leave alice's
- * post out: the repository's {@code VISIBLE_TO_VIEWER} filters the rows. Single items and
- * everything hanging off a post (the post by id, comments, replies, likers, the post-level counts)
- * answer 403 "This account is private.", from {@code FollowService.requireCanView} or
- * {@code PostService.getPostById}. Endpoints marked {@code isAuthenticated()} answer an anonymous
- * caller 401 before any of that runs.
+ * A private account's content through every read endpoint, one row per kind of viewer: lower
+ * layers prove the visibility rule, only here must each endpoint use it. Lists drop the post
+ * (200), single items and their counts are 403, and authenticated-only paths give anonymous 401.
  */
 class PrivacyFlowTest extends IntegrationTestBase {
 
@@ -100,16 +81,9 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * The post lists: alice's profile grid, the post by id, the main feed and the description
-	 * search. Owner and follower find the post, everyone else gets a 403 for the post by id and lists
-	 * without it. Catches an endpoint that skips the viewer (passes null, or uses the unfiltered
-	 * query), which every repository test would miss. carol's own post is in the feed and the search
-	 * for every viewer, so "alice's post missing" never comes from an empty answer.
-	 *
-	 * <p>
-	 * Which row and why: STRANGER and PENDING are both logged in and not following (a request is
-	 * not a follow until accepted); ANONYMOUS reaches these public GETs with a null viewer, which
-	 * {@code VISIBLE_TO_VIEWER} matches to public accounts only.
+	 * The post lists and the post by id: owner and follower see alice's post, everyone else gets a
+	 * 403 or a list without it. carol's public post is in every list, so a missing post never comes
+	 * from an empty answer.
 	 */
 	@ParameterizedTest
 	@EnumSource(Viewer.class)
@@ -140,16 +114,9 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * The logged-in feeds: "everyone but me" ({@code /posts/excluded}), "people I follow"
-	 * ({@code /posts/my-followers}) and the private-profile grid
-	 * ({@code /posts/private-account/alice001}). Only bob gets alice's post; carol and dave get
-	 * answers without it. Catches an "excluded" feed built on a query without the visibility clause,
-	 * and a following feed or private grid that counts a PENDING request as a follow.
-	 *
-	 * <p>
-	 * Not run for OWNER (alice's own posts are excluded from "everyone but me" by design, and she
-	 * does not follow herself) or ANONYMOUS (all three are {@code isAuthenticated()}, so 401;
-	 * {@code SecurityAccessTest} pins that).
+	 * The logged-in feeds: only bob, the follower, gets alice's post. Catches a feed without the
+	 * visibility clause, or one that counts a PENDING request as a follow. Not run for OWNER (her
+	 * own posts are excluded by design) or ANONYMOUS (401, pinned in {@code SecurityAccessTest}).
 	 */
 	@ParameterizedTest
 	@EnumSource(names = {"FOLLOWER", "STRANGER", "PENDING"})
@@ -166,11 +133,9 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * The conversation under alice's post: the comment list and the reply list. Visible to owner
-	 * and follower, 403 for everyone else, including the anonymous visitor (both are public GETs,
-	 * so the 403 comes from {@code requireCanView} with a null viewer, not from security). Catches a
-	 * comment or reply endpoint that loads by post or comment id without checking the post's owner,
-	 * the leak B4 fixed.
+	 * The comments and replies under alice's post: visible to owner and follower, 403 for everyone
+	 * else. Anonymous gets the 403 too: both are public GETs, so it comes from
+	 * {@code requireCanView}.
 	 */
 	@ParameterizedTest
 	@EnumSource(Viewer.class)
@@ -190,12 +155,8 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * The six counts that hang off alice's post (likes, saves, comments, replies, comment likes,
-	 * reply likes): each is 1 for owner and follower, and 403 for everyone else. Counts leak too:
-	 * "this private post has 1 comment" tells a stranger the account is active and engaged with.
-	 * The service intent is explicit: {@code requireCanView}'s Javadoc lists counts with the other
-	 * reads. Catches a count endpoint that passes the viewer as null or skips the check, which the
-	 * mocked service tests can't see from the controller's side.
+	 * The six counts under alice's post: 1 for owner and follower, 403 for everyone else. Counts
+	 * leak too: "this private post has a comment" tells a stranger the account is active.
 	 */
 	@ParameterizedTest
 	@EnumSource(Viewer.class)
@@ -219,10 +180,8 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Who liked alice's post, and who follows her or whom she follows: lists of people, which for a
-	 * private account are as private as the posts. Owner and follower see bob; carol and dave get
-	 * 403; anonymous gets 401 (all three are {@code isAuthenticated()}). Catches the B5 leak
-	 * (follower lists of private accounts public) coming back, and a likers list that checks the
+	 * Who liked alice's post, her followers and her following: as private as the posts. Owner and
+	 * follower see bob, carol and dave get 403, anonymous 401. Catches a likers list that checks the
 	 * liker instead of the post's owner.
 	 */
 	@ParameterizedTest
@@ -244,11 +203,8 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * The profile header counts (posts, followers, following) are public even for a private
-	 * account: the stranger and the anonymous visitor read 1 / 1 / 1. That is the intended design,
-	 * not a leak: they are in {@code PUBLIC_GETS} and the services take no viewer, so a private
-	 * profile can still show its header, as on Instagram. Pinned so that closing them is a
-	 * decision, not an accident.
+	 * The profile header counts are public even for a private account, by design, as on Instagram.
+	 * Pinned so that closing them is a decision, not an accident.
 	 */
 	@Test
 	void profileHeaderCounts_arePublic_evenForPrivateAccount() throws Exception {
@@ -266,17 +222,8 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * The story the matrix starts from: erin is public, carol (a stranger) and bob (a follower)
-	 * both like and save her post, then erin switches to private over HTTP. From then on carol
-	 * gets 403 for the post and it drops out of her liked and saved tabs, while bob's tabs keep
-	 * it. Catches a toggle that doesn't commit, and liked/saved queries that join the like rows
-	 * without the visibility clause (the rows still exist; only the filter hides them).
-	 *
-	 * <p>
-	 * <b>Why the whole stack.</b> The repository test sets the status on an entity; here the
-	 * status comes from {@code toggle-account-status} in its own transaction, and the next requests
-	 * read it fresh. The like and save rows stay in the DB on purpose: if erin goes public again,
-	 * carol's likes are back.
+	 * erin goes private over HTTP after carol and bob liked and saved her post: carol loses the post
+	 * and both tabs, bob keeps them. The rows stay on purpose, so going public again restores them.
 	 */
 	@Test
 	void goingPrivate_dropsPostFromStrangersLikedAndSavedTabs_butNotFromFollowers() throws Exception {
@@ -314,12 +261,8 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Known decision, not a bug: the post image and the profile picture of a private account are
-	 * served to an anonymous visitor. {@code <img src>} sends no token, so these two routes are in
-	 * {@code PUBLIC_GETS} on purpose (see its Javadoc and B46), and the services take no viewer.
-	 * The ids are sequential, so the bytes are guessable; the posts, captions and comments around
-	 * them stay closed. Pinned so that closing them is a deliberate change (it needs signed or
-	 * cookie-authenticated image URLs on the frontend first).
+	 * Known decision: a private account's images are served anonymously, since {@code <img src>}
+	 * sends no token. Closing this needs signed or cookie-authed image URLs on the frontend first.
 	 */
 	@Test
 	void imagesOfPrivateAccount_areServedToAnonymous_byDesign() throws Exception {

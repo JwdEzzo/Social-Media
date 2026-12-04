@@ -25,25 +25,10 @@ import { useSearchParams } from "react-router-dom";
 const USER_SEARCH_DEBOUNCE_MS = 500;
 type SearchType = "posts" | "users";
 
-// The search page has three states, Instagram style:
-//   Idle      (no ?q, input not focused): search bar + explore grid, no tabs
-//   Panel     (input focused):            recent searches, or live user matches while typing
-//   Results   (?q set, input not focused): Posts/Users tabs for the committed query
-// The URL (?q=...&type=users) only changes when a search is committed (Enter or a
-// recent search), so the tabs are only ever shown with a query to fill them.
+// Three states: idle (no ?q: search bar + explore grid), panel (input focused: recent
+// searches, or live user matches while typing) and results (?q set: Posts/Users tabs).
+// The URL only changes when a search is committed, so the tabs always have a query.
 function SearchPage() {
-  // current URL is /search?q=cats&tab=people
-  // searchParams.get("q")      returns "cats"
-  // searchParams.get("tab")    returns "people"
-  // searchParams.get("sort")   returns null (not in the URL)
-  //
-  // setSearchParams({ q: "dogs" })  =>  URL becomes /search?q=dogs  (tab is gone!)
-  // setSearchParams({})             =>  URL becomes /search
-  //
-  // /search?q=cats	      get("q")= "cats"   	        ?.trim()="cats"	      searchQuery= "cats"
-  // /search?q=%20cats%20	get("q")= " cats "   	      ?.trim()="cats"	      searchQuery= "cats"
-  // /search?q=	          get("q")= ""            	  ?.trim()=""	          searchQuery= ""
-  // /search	            get("q")= null	            ?.trim()=undefined	  searchQuery= ""
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get("q")?.trim() || "";
   const searchType: SearchType =

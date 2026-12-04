@@ -6,10 +6,6 @@ function YourProfilePage() {
 
 export default YourProfilePage;
 
-//
-//
-//
-
 export function YourProfilePageRouted() {
   return <YourProfilePage />;
 }

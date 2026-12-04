@@ -24,16 +24,13 @@ public class PostSaveService {
 	private final PostRepository postRepository;
 	private final FollowService followService;
 
-	// Toggle PostSave
 	@Transactional
 	public void toggleSave(String username, Long postId) {
 		AppUser user = getUserOrThrow(username);
 		Post post = getPostOrThrow(postId);
 
-		// Unsave if saved, otherwise save. Both statements are safe under concurrent
-		// requests:
-		// a delete of 0 rows means it was not saved, and the insert skips a row that
-		// already exists.
+		// Unsave, or save if nothing was deleted. Both statements are safe under
+		// concurrent requests: the insert skips a row that already exists.
 		if (postSaveRepository.deleteByAppUserAndPost(user, post) == 0) {
 			// Unsaving stays allowed after losing access; saving needs it
 			followService.requireCanView(username, post.getAppUser());
@@ -41,24 +38,17 @@ public class PostSaveService {
 		}
 	}
 
-	// Get save count for a post
 	public Long getSaveCount(Long postId, String viewerUsername) {
 		Post post = getPostOrThrow(postId);
 		followService.requireCanView(viewerUsername, post.getAppUser());
 		return postSaveRepository.countByPost(post);
 	}
 
-	/**
-	 * Get a page of the posts a user has saved. The {@code Pageable} carries the
-	 * page number, size and sort, and the returned {@link Page} carries the total
-	 * count so the caller can render pagination controls.
-	 */
 	public Page<PostSave> getSavesByUser(String username, Pageable pageable) {
 		AppUser user = getUserOrThrow(username);
 		return postSaveRepository.findByAppUser(user, pageable);
 	}
 
-	// Check if a user saved a post
 	public boolean isSavedByUser(String username, Long postId) {
 		AppUser user = getUserOrThrow(username);
 		Post post = getPostOrThrow(postId);

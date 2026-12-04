@@ -23,10 +23,9 @@ describe("useCurrentUser", () => {
     expect(recorder.calls).toEqual(["GET /users/me"]);
   });
 
-  // A logged-out visitor on a public profile: /users/me would answer 401,
-  // which is noise at best. The check waits for the store to settle: a
-  // query that had been started would be pending in it, so "settled and
-  // nothing recorded" means nothing was started.
+  // A logged-out visitor: /users/me would answer 401. "Settled with
+  // nothing recorded" means nothing started, since a started query would
+  // be pending in the store.
   it("sends no request while logged out", async () => {
     const recorder = recordRequests();
 
@@ -38,11 +37,9 @@ describe("useCurrentUser", () => {
     expect(result.current.loggedInUsername).toBeNull();
   });
 
-  // isMe decides /me vs /users/<name> and whether a profile shows Edit or
-  // Follow. It compares against the auth slice, so it works before
-  // /users/me has loaded. A logged-out visitor is never "me", not even for
-  // a missing username: the rows with no viewer catch a comparison that
-  // would treat "no name" as a match.
+  // isMe decides /me vs /users/<name> and Edit vs Follow, from the auth
+  // slice, so it works before /users/me loads. The no-viewer rows catch a
+  // comparison treating "no name" as a match.
   it.each([
     ["alice001", "alice001", true],
     ["alice001", "bob002", false],

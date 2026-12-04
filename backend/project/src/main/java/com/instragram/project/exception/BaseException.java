@@ -1,12 +1,6 @@
 package com.instragram.project.exception;
 
-/**
- * The BaseException class serves as a foundational exception type for the
- * application. <br>
- * It extends {@link RuntimeException} and carries the message that is returned
- * to the client. <BR>
- * All custom exceptions extends BaseException.
- */
+/** Base of the app's exceptions. The message is sent to the client as is. */
 public class BaseException extends RuntimeException {
 
 	public BaseException(String message) {

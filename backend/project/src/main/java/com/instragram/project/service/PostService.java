@@ -35,7 +35,6 @@ public class PostService {
 	private final NotificationService notificationService;
 	private final ImageUploadValidator imageUploadValidator;
 
-	// Create Post with uploaded image
 	@Transactional
 	public void createPostWithUpload(String description, MultipartFile image, String username) {
 		AppUser appUser = getUserOrThrow(username);
@@ -61,12 +60,6 @@ public class PostService {
 		}
 	}
 
-	/**
-	 * Get a page of the posts of a private account that is followed by the current
-	 * user. The {@code Pageable} carries the page number, size and sort, and the
-	 * returned {@link Page} carries the total count so the caller can render
-	 * pagination controls.
-	 */
 	public Page<GetPostResponse> getPostsByPrivateAccountTheUserFollows(String followerUsername,
 	      String privateAccountUsername, Pageable pageable) {
 		return postRepository.findPrivateAccountPostsIfFollowing(followerUsername, privateAccountUsername, pageable)
@@ -74,9 +67,8 @@ public class PostService {
 	}
 
 	/**
-	 * Get a post by id, only if the viewer may see its owner's posts (see
-	 * {@link FollowService#canView}). A null viewer only sees posts from public
-	 * accounts.
+	 * Only if the viewer may see the owner's posts (see {@link FollowService#canView}).
+	 * A null viewer only sees posts from public accounts.
 	 */
 	public GetPostResponse getPostById(Long id, String viewerUsername) {
 		Post post = getPostOrThrow(id);
@@ -86,53 +78,39 @@ public class PostService {
 		return mappingMethods.convertPostEntityToGetPostResponse(post);
 	}
 
-	/**
-	 * Get a page of a user's posts.
-	 * <p>
-	 * Maps each post directly rather than going through the by-username list
-	 * mapper: the query already restricts to {@code username}, so that mapper's
-	 * extra filter is a no-op here — and filtering after the page is fetched would
-	 * make the page contents disagree with the count.
-	 */
 	public Page<GetPostResponse> getPostsByUsername(String ownerUsername, String viewerUsername, Pageable pageable) {
 		return postRepository.findVisibleByOwnerUsername(ownerUsername, viewerUsername, pageable)
 		      .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
-	// Get a page of all posts
 	public Page<GetPostResponse> getAllPosts(String viewerUsername, Pageable pageable) {
 		return postRepository.findAllVisibleTo(viewerUsername, pageable)
 		      .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
-	// Get a page of all posts excluding the given user's own
 	public Page<GetPostResponse> getAllPostsExcludingUser(String username, Pageable pageable) {
 		return postRepository.findAllPostsExceptByCurrentUser(username, pageable)
 		      .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
-	// Get a page of the posts liked by a specified user
 	public Page<GetPostResponse> getPostslikedByUser(String username, Pageable pageable) {
 		getUserOrThrow(username);
 		return postRepository.findPostsLikedByUser(username, pageable)
 		      .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
-	// Get a page of the posts saved by a specified user
 	public Page<GetPostResponse> getPostsSavedByUser(String username, Pageable pageable) {
 		getUserOrThrow(username);
 		return postRepository.findPostsSavedByUser(username, pageable)
 		      .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
-	// Get a page of the posts by the users that a user follows
 	public Page<GetPostResponse> getPostsByFollowings(Long id, Pageable pageable) {
 		getUserOrThrow(id);
 		return postRepository.findPostsByFollowing(id, pageable)
 		      .map(mappingMethods::convertPostEntityToGetPostResponse);
 	}
 
-	// Get posts count
 	public long getPostCount(String username) {
 
 		getUserOrThrow(username);
@@ -140,8 +118,6 @@ public class PostService {
 		return postRepository.countByAppUserUsername(username);
 	}
 
-	// Update/Edit a post; a new image is optional and replaces the stored one when
-	// provided
 	@Transactional
 	public void updatePostWithUpload(Long postId, EditPostWithUploadRequest requestDto, String username)
 	      throws IOException {
@@ -168,7 +144,6 @@ public class PostService {
 
 	}
 
-	// Delete Post by id
 	public void deletePost(Long postId) {
 
 		Post post = getPostOrThrow(postId);
@@ -176,34 +151,22 @@ public class PostService {
 		postRepository.delete(post);
 	}
 
-	// Delete Post By User
 	@Transactional
 	public void deletePostByUser(String username, Long postId) {
 		Post post = getPostOrThrow(postId);
 
-		// User2 : John logs in
-		// John tries to delete User1 Bob post
-		// post.getAppUser().getUsername() = User1.getUsername() : Bob
-		// bob!=John => Exception
-		// User2 cant delete User1 posts
 		if (!post.getAppUser().getUsername().equals(username)) {
 			throw new ForbiddenException("You do not have permission to delete this post.");
 		}
-		// 1. Authentication: Get logged-in user (user2)
-		// 2. Authorization: Check if post owner == logged-in user
-		// 3. If different → FORBIDDEN (403) response
-		// 4. If same → Delete the post
 		// Notifications first: the cleanup looks up the post's comments and replies
 		notificationService.deleteAllForPost(postId);
 		postRepository.delete(post);
 	}
 
-	// Delete all posts
 	public void deleteAllPosts() {
 		postRepository.deleteAll();
 	}
 
-	// Get a post's image (bytes and content type) in one query
 	public PostImage getPostImage(Long postId) {
 		return postImageRepository.findByPostId(postId)
 		      .orElseThrow(() -> new NotFoundException("No image is stored for post " + postId + "."));

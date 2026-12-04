@@ -31,7 +31,6 @@ public class CommentService {
 	private final FollowService followService;
 	private final PostRepository postRepository;
 
-	// Create Comment
 	@Transactional
 	public void createComment(WriteCommentRequest requestDto, String username) {
 		AppUser appUser = getUserOrThrow(username);
@@ -41,23 +40,17 @@ public class CommentService {
 		Comment savedComment = commentRepository.save(comment);
 
 		notificationService.createNotification(
-		      comment.getPost().getAppUser(), // recipient - the post owner
-		      appUser, // sender - the person commenting
+		      comment.getPost().getAppUser(),
+		      appUser,
 		      NotificationType.COMMENT, savedComment.getId() // entityId - this comment, so deleting it removes only its notification
 		);
 	}
 
-	/**
-	 * Get a page of the comments on a post. The {@code Pageable} carries the page
-	 * number, size and sort, and the returned {@link Page} carries the total count
-	 * so the caller can render pagination controls.
-	 */
 	public Page<Comment> findByPostId(Long postId, String viewerUsername, Pageable pageable) {
 		followService.requireCanView(viewerUsername, getPostOrThrow(postId).getAppUser());
 		return commentRepository.findByPostId(postId, pageable);
 	}
 
-	// Update a comment
 	@Transactional
 	public void editComment(Long commentId, EditCommentRequest requestDto, String username) {
 		Comment comment = getCommentOrThrow(commentId);
@@ -68,7 +61,6 @@ public class CommentService {
 		commentRepository.save(comment);
 	}
 
-	// Delete comment by Post/Comment Owner
 	@Transactional
 	public void deleteCommentByPostOrCommentOwner(Long commentId, String username) {
 		AppUser appUser = getUserOrThrow(username);
@@ -77,13 +69,11 @@ public class CommentService {
 		if (!canDeleteComment(appUser, comment)) {
 			throw new ForbiddenException("You do not have permission to delete this comment.");
 		}
-		// Its own COMMENT notification, likes on it, replies to it and likes on those
-		// replies
+		// Its own COMMENT notification, likes on it, replies to it and their likes
 		notificationService.deleteAllForComment(commentId);
 		commentRepository.deleteById(commentId);
 	}
 
-	// Get number of comments on a post
 	public long getCommentCount(Long postId, String viewerUsername) {
 		followService.requireCanView(viewerUsername, getPostOrThrow(postId).getAppUser());
 		return commentRepository.countByPostId(postId);

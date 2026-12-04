@@ -55,11 +55,9 @@ public class SecurityConfig {
 	}
 
 	/**
-	 * GET endpoints a logged-out visitor may call: public profiles, posts, comments
-	 * and their counts, and the images that {@code <img src>} loads without a
-	 * token. Everything not listed here (or in the chain below) needs a valid JWT,
-	 * so a new endpoint is closed until it is added on purpose. Method security
-	 * still applies on top: a listed path with {@code @PreAuthorize} keeps it.
+	 * GETs open to logged-out visitors, including images ({@code <img src>} sends
+	 * no token). Everything else needs a JWT, so a new endpoint stays closed until it
+	 * is listed here. {@code @PreAuthorize} on a listed path still applies.
 	 */
 	private static final String[] PUBLIC_GETS = {
 	      "/api/instagram/users/id/*/profile-image/preview",
@@ -93,8 +91,8 @@ public class SecurityConfig {
 		            .permitAll()
 		            .anyRequest()
 		            .authenticated())
-		      // No httpBasic: it accepted "Authorization: Basic user:pass" on every
-		      // endpoint, a way to guess passwords that skips the login rate limit
+		      // No httpBasic: it would accept a password on every endpoint, skipping the
+		      // login rate limit
 		      .exceptionHandling(ex -> ex.authenticationEntryPoint(this::rejectUnauthenticated))
 		      .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 		      .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
@@ -102,10 +100,9 @@ public class SecurityConfig {
 	}
 
 	/**
-	 * A request without a valid JWT reached a protected route. Answered through
-	 * GlobalExceptionHandler like JwtFilter's rejections, so it is the same 401
-	 * JSON (with {@code WWW-Authenticate: Bearer}) the frontend logs out on.
-	 * Without this, Spring's default would be a bare 403.
+	 * Routes a missing or invalid JWT through GlobalExceptionHandler, so it gets the
+	 * same 401 JSON (with {@code WWW-Authenticate: Bearer}) the frontend logs out on,
+	 * instead of Spring's default bare 403.
 	 */
 	private void rejectUnauthenticated(HttpServletRequest request, HttpServletResponse response,
 	      AuthenticationException ex) {

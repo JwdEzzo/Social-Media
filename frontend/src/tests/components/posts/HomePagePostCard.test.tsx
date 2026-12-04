@@ -9,10 +9,9 @@ import { gate } from "@/tests/support/gate";
 import { renderWithProviders } from "@/tests/support/render";
 import { api, recordRequests, server } from "@/tests/support/server";
 
-// The card shows what the stats endpoints answer: there are no optimistic
-// updates, so after a click the heart and the count change only when the
-// invalidated queries refetch. Each stat handler takes a list of answers,
-// one per call (the last repeats): the second answer is the refetch.
+// No optimistic updates: after a click the heart and count change only when
+// the invalidated queries refetch. Each stat handler takes one answer per
+// call (the last repeats); the second is the refetch.
 
 const post = aPost({ id: 5, username: "bob002", description: "Sunset" });
 
@@ -92,10 +91,9 @@ describe("HomePagePostCard", () => {
     );
   });
 
-  // Extended: the like handlers answer twice. The first answers are the
-  // initial load (not liked, 12); the second are the refetch the toggle's
-  // invalidation triggers (liked, 13). Seeing 13 proves the click both sent
-  // the toggle and invalidated this post's like queries.
+  // Extended: the like handlers answer the initial load (not liked, 12),
+  // then the toggle's refetch (liked, 13). Seeing 13 proves the click both
+  // sent the toggle and invalidated this post's like queries.
   it("Like sends one toggle, and the refetched count and state show", async () => {
     // Arrange
     serveCard({ liked: [false, true], likeCounts: [12, 13] });
@@ -134,12 +132,9 @@ describe("HomePagePostCard", () => {
     expect(toggles(recorder)).toEqual(["POST /post-saves/post/5"]);
   });
 
-  // Extended: usePostActions' guard reads isTogglingPostLike from the last
-  // render, so two calls in one render both send (usePostActions.test.ts).
-  // This is the UI question: does a real double-click on the heart get two
-  // toggles out (like, then instantly unlike)? The response is held, so the
-  // first toggle is still in flight when the second click lands. Counted in
-  // requests because the guard's job is to *not* send.
+  // Extended: two calls in one render both send (usePostActions.test.ts);
+  // this asks whether a real double-click does. The response is held so the
+  // first toggle is in flight. Counted in requests.
   it("a fast double-click on the heart sends one toggle", async () => {
     // Arrange
     serveCard();

@@ -148,7 +148,6 @@ function PostFormModal({
       fileInputRef.current.value = "";
     }
   }
-  // Random sentences generator
   const getRandomSentence = () => {
     const sentences = [
       "Just another beautiful day!",

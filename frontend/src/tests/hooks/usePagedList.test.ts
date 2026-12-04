@@ -57,7 +57,7 @@ function setup() {
   return { failing, initiate, state };
 }
 
-describe("pagedListErrors (B28)", () => {
+describe("pagedListErrors", () => {
   it("a failed load more keeps the loaded pages and is not a list error", async () => {
     const { failing, initiate, state } = setup();
     await initiate();
@@ -124,7 +124,7 @@ function pagesOf(...pages: number[][]): InfiniteData<PagedModel<Item>, number> {
   };
 }
 
-describe("flattenPages (B40)", () => {
+describe("flattenPages", () => {
   it("lists a row once when a new item pushed it onto the next page", () => {
     // Page 0 loaded [9, 8, 7]; then a new item 10 arrived, so page 1 starts at 7
     const items = flattenPages(pagesOf([9, 8, 7], [7, 6, 5]), "id");
@@ -145,11 +145,9 @@ describe("flattenPages (B40)", () => {
   });
 });
 
-// The hook over a real endpoint (a profile's posts), the way ProfileView uses
-// it. Each user has `totalPages` pages of one post each; the server reports
-// 15 posts in all, more than are ever loaded, so totalElements can't be
-// confused with items.length. A `held` page ("bob002 1") waits for its gate
-// before answering, so a test can act while that request is in flight.
+// The hook over a real endpoint (a profile's posts), as ProfileView uses it. The
+// server reports 15 posts in all, so totalElements can't pass for items.length; a
+// `held` page waits for its gate.
 function servePosts(
   totalPages: Record<string, number>,
   held: Record<string, Promise<void>> = {},
@@ -195,15 +193,9 @@ describe("usePagedList", () => {
     expect(result.current.list.hasNextPage).toBe(true);
   });
 
-  // Extended: Virtuoso's endReached and the IntersectionObserver both fire
-  // loadMore repeatedly while the user sits at the bottom of the list.
-  // Counted in requests because the point is to *not* send: a second page=1
-  // request is wasted work, and flattenPages would hide the duplicate rows,
-  // so the state alone wouldn't show it. Two things stop it today: the
-  // hook's `!isFetchingNextPage` guard, and RTK's own thunk `condition`,
-  // which drops a fetch for a cache entry that's already pending. Removing
-  // the hook's guard alone doesn't fail this test; it pins the outcome the
-  // list relies on, whichever layer provides it.
+  // Extended: endReached and the IntersectionObserver fire loadMore repeatedly at
+  // the bottom. The hook's !isFetchingNextPage guard and RTK's thunk condition both
+  // stop a second page=1; this pins the outcome.
   it("loads the next page once, however often loadMore is called while it loads", async () => {
     // Arrange: page 1 waits for the test
     const page1 = gate();
@@ -226,10 +218,9 @@ describe("usePagedList", () => {
     expect(result.current.list.hasNextPage).toBe(false);
   });
 
-  // Same reason as above, at the end of the list: loadMore keeps firing at
-  // the bottom, and asking for a page past the last one is a wasted request.
-  // Also doubly guarded: the hook checks hasNextPage, and RTK returns the
-  // loaded pages without a request when getNextPageParam gives undefined.
+  // Same at the end of the list: a page past the last one is a wasted request. Also
+  // doubly guarded: the hook checks hasNextPage, and RTK sends nothing when
+  // getNextPageParam gives undefined.
   it("sends nothing when there is no next page", async () => {
     servePosts({ bob002: 1 });
     const recorder = recordRequests();
@@ -293,11 +284,9 @@ describe("usePagedList", () => {
     await waitFor(() => expect(isSettled(store)).toBe(true));
   });
 
-  // Extended: opening another profile from a profile keeps the same hook
-  // mounted with a new username. RTK's `data` still holds bob's pages (the
-  // last successful result) until carol's arrive; only `currentData` is
-  // cleared. A flag built on `data` would stay false, and carol's profile
-  // would draw bob's posts instead of a spinner.
+  // Extended: a new username keeps the hook mounted. RTK's `data` still holds bob's
+  // pages until carol's arrive; only `currentData` clears, so a flag built on
+  // `data` would draw bob's posts on carol's profile.
   it("isLoadingFirstPage is true again when the username changes", async () => {
     // Arrange: bob's list is loaded; carol's first page waits for the test
     const carolPage0 = gate();

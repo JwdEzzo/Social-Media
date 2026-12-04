@@ -13,7 +13,7 @@ import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 
 /**
- * B9: the DB columns are varchar(255). Longer text must be a 400 from
+ * The DB columns are varchar(255). Longer text must be a 400 from
  * validation, not a 500 from Postgres.
  */
 class TextLimitsValidationTest {

@@ -87,8 +87,7 @@ describe("postApi request shape", () => {
   });
 
   // The multipart part names are the backend's @RequestParam names. A
-  // renamed part is a 400 on the server, and the upload fails for everyone
-  // (B48 was a renamed part).
+  // renamed part is a 400 on the server, and the upload fails for everyone.
   it("uploadPost sends the description and the image as multipart parts", async () => {
     const image = new File(["png"], "cat.png", { type: "image/png" });
 
@@ -122,10 +121,9 @@ describe("postApi request shape", () => {
     expect(body.get("image")).toBeInstanceOf(File);
   });
 
-  // Editing only the caption keeps the old image: PostService only replaces
-  // the image when the part is present and non-empty. Sending a part for an
-  // unpicked image (`undefined` appended as the string "undefined") would be
-  // a non-file value where the server binds a MultipartFile.
+  // Editing only the caption keeps the old image: PostService replaces it
+  // only when the part is present and non-empty, and an unpicked image would
+  // go out as the string "undefined".
   it("editPostWithUpload leaves out the image part when no new image is picked", async () => {
     const request = await requestSentBy(
       makeTestStore(),
@@ -149,10 +147,9 @@ describe("postApi cache invalidation", () => {
     postLikesApi.endpoints.getPostLikeCount.initiate(5),
   ];
 
-  // uploadPost invalidates the bare "Post" type, i.e. every entry with any
-  // Post tag: every list, every open post and every user's count. It doesn't
-  // know the uploader's username, so that's how it reaches their count. The
-  // like count (PostLike) stays.
+  // uploadPost invalidates the bare "Post" type (every list, open post and
+  // user count), since it doesn't know the uploader's username. The like
+  // count (PostLike) stays.
   it("uploadPost refetches every Post-tagged query, but not like counts", async () => {
     const { sent, refetched } = await refetchesAfter(
       makeTestStore(),

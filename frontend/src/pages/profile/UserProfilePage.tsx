@@ -8,10 +8,6 @@ function UserProfilePage() {
 
 export default UserProfilePage;
 
-//
-//
-//
-
 // A typed URL, bookmark or shared link can point /users/<username> at the logged-in
 // user. Send them to /me, which has the own-profile view, instead of showing them
 // the other-user view with a Follow button on themselves.

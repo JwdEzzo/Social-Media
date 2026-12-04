@@ -34,7 +34,6 @@ public class FollowService {
 	private final MappingMethods mappingMethods;
 	private final NotificationService notificationService;
 
-	// Toggle follow
 	@Transactional
 	public void toggleFollow(String followerUsername, String followingUsername) {
 		AppUser follower = getUserOrThrow(followerUsername);
@@ -44,54 +43,47 @@ public class FollowService {
 			throw new BadRequestException("You cannot follow yourself.");
 		}
 
-		// Step 1: Try to unfollow. A deleted row means they were following, so we're
-		// done.
-		// No exists-check first: two concurrent requests could both pass it.
+		// Step 1: Unfollow first: a deleted row means they were following. No
+		// exists-check before it, since two concurrent requests could both pass it.
 		if (followRepository.deleteByFollowerAndFollowing(follower, following) > 0) {
 			log.info("{} unfollowed {}", followerUsername, followingUsername);
 
-			// Delete the notification that was created when the follow was added
-			notificationService.deleteFollowNotification(following.getId(), // recipient — the user who was followed
-			      follower.getId(), // sender — the user who unfollowed
+			notificationService.deleteFollowNotification(following.getId(),
+			      follower.getId(),
 			      NotificationType.FOLLOW);
 
 			return;
 		}
 
 		// Step 2: Public account, so follow directly. 0 rows inserted means a
-		// concurrent request
-		// followed first, and only the request that actually inserted sends the
-		// notification.
+		// concurrent request followed first, and only the request that inserted
+		// notifies.
 		if (following.getAccountStatus() == AccountStatus.PUBLIC) {
 			if (followRepository.insertIfAbsent(follower.getId(), following.getId()) == 0) {
 				return;
 			}
 			log.info("{} followed {}", followerUsername, followingUsername);
 
-			// Notify the followed user
-			notificationService.createNotification(following, // recipient — the person being followed
-			      follower, // sender — the person following
-			      NotificationType.FOLLOW, null // no entityId — not tied to a post/comment
-			);
+			notificationService.createNotification(following,
+			      follower,
+			      NotificationType.FOLLOW, null);
 
 		} else {
 			// Step 3: Private account, so send a request. The partial unique index allows
-			// only one
-			// PENDING request per pair, so 0 rows inserted means one is already pending.
+			// one PENDING request per pair, so 0 rows inserted means one is already
+			// pending.
 			if (followRequestRepository.insertPendingIfAbsent(follower.getId(), following.getId()) == 0) {
 				throw new AlreadyExistsException(
 				      "You have already sent a follow request to '" + followingUsername + "'.");
 			}
 			log.info("{} sent a follow request to {}", followerUsername, followingUsername);
 
-			// Notify the private account owner of the incoming request
-			notificationService.createNotification(following, // recipient — the private account owner
-			      follower, // sender — the person requesting
+			notificationService.createNotification(following,
+			      follower,
 			      NotificationType.FOLLOW_REQUEST_SENT, null);
 		}
 	}
 
-	// Accept or deline an incoming follow request
 	@Transactional
 	public void respondToFollowRequest(Long requestId, String targetUsername, boolean accepted) {
 		FollowRequest followRequest = getFollowRequestOrThrow(requestId);
@@ -116,14 +108,11 @@ public class FollowService {
 		// No notification on decline, don't tell someone they were rejected
 	}
 
-	// Cancel an outgoing follow request (requester cancels)
 	@Transactional
 	public void cancelFollowRequest(Long requestId, String requesterUsername) {
 
-		// Find the followRequest
 		FollowRequest followRequest = getFollowRequestOrThrow(requestId);
 
-		// Only the requester can cancel the follow request
 		if (!followRequest.getRequester().getUsername().equals(requesterUsername)) {
 			throw new ForbiddenException("You cannot cancel this follow request.");
 		}
@@ -138,25 +127,16 @@ public class FollowService {
 		log.info("{} cancelled follow request to {}", requesterUsername, followRequest.getTarget().getUsername());
 	}
 
-	/**
-	 * Get a page of the pending incoming requests for a private account. The
-	 * {@code Pageable} carries the page number, size and sort, and the returned
-	 * {@link Page} carries the total count so the caller can render pagination
-	 * controls.
-	 */
 	public Page<FollowRequestResponse> getAllPendingIncomingRequests(String targetUsername, Pageable pageable) {
 
-		// Find the target User
 		AppUser targetUser = getUserOrThrow(targetUsername);
 
-		// Get the requests
 		return followRequestRepository
 		      .findAllByTargetIdAndStatus(targetUser.getId(), FollowRequestStatus.PENDING, pageable)
 		      .map(mappingMethods::convertFollowRequestToResponse);
 
 	}
 
-	// Get count of users that a user is following
 	public long getFollowingCount(String username) {
 		AppUser user = getUserOrThrow(username);
 		long count = followRepository.countByFollower(user);
@@ -176,16 +156,12 @@ public class FollowService {
 		}
 	}
 
-	// Get count of followers for a user
 	public long getFollowersCount(String username) {
 		AppUser user = getUserOrThrow(username);
 		long count = followRepository.countByFollowing(user);
 		return count;
 	}
 
-	/**
-	 * Check if a user already follows the other
-	 */
 	public boolean isFollowed(String followerUsername, String followingUsername) {
 		AppUser follower = getUserOrThrow(followerUsername);
 		AppUser following = getUserOrThrow(followingUsername);
@@ -195,11 +171,9 @@ public class FollowService {
 	}
 
 	/**
-	 * Whether {@code viewerUsername} may see {@code owner}'s posts and follow
-	 * lists: the account is public, the viewer is the owner, or the viewer follows
-	 * them. A null viewer (anonymous caller) only sees public accounts. The post
-	 * queries in {@code PostRepository} repeat this rule in JPQL; keep them in
-	 * sync.
+	 * Whether the viewer may see {@code owner}'s posts and follow lists: the account
+	 * is public, the viewer is the owner, or follows them. A null viewer only sees
+	 * public accounts. PostRepository repeats this rule in JPQL; keep them in sync.
 	 */
 	public boolean canView(String viewerUsername, AppUser owner) {
 		if (owner.getAccountStatus() == AccountStatus.PUBLIC || owner.getUsername().equals(viewerUsername)) {
@@ -231,8 +205,7 @@ public class FollowService {
 	}
 
 	/**
-	 * ONLY LOOK FOR PENDING REQUESTS, maybe we declined a previous one, it shouldnt
-	 * be the target of our response
+	 * Only a PENDING request, never an older declined one between the same users.
 	 */
 	public Long getPendingRequestId(String requesterUsername, String targetUsername) {
 		AppUser requester = getUserOrThrow(requesterUsername);
@@ -244,21 +217,12 @@ public class FollowService {
 		      .orElse(null);
 	}
 
-	/**
-	 * Get count of the requests that the user received
-	 */
 	public long getFollowRequestsCount(String targetUsername) {
 		AppUser user = getUserOrThrow(targetUsername);
 		long count = followRequestRepository.countByTargetIdAndStatus(user.getId(), FollowRequestStatus.PENDING);
 		return count;
 	}
 
-	/**
-	 * Get a page of the pending outgoing requests a user has sent. The
-	 * {@code Pageable} carries the page number, size and sort, and the returned
-	 * {@link Page} carries the total count so the caller can render pagination
-	 * controls.
-	 */
 	public Page<FollowRequestResponse> getAllOutgoingRequests(String requesterUsername, Pageable pageable) {
 
 		AppUser user = getUserOrThrow(requesterUsername);
@@ -267,9 +231,6 @@ public class FollowService {
 		      .map(mappingMethods::convertFollowRequestToResponse);
 	}
 
-	/**
-	 * Get count of the requests that the user sent
-	 */
 	public long getOutgoingRequestsCount(String requesterUsername) {
 		AppUser user = getUserOrThrow(requesterUsername);
 		long count = followRequestRepository.countByRequesterIdAndStatus(user.getId(), FollowRequestStatus.PENDING);
@@ -287,9 +248,8 @@ public class FollowService {
 	}
 
 	/**
-	 * Accept one pending request: create the follow and notify the requester.
-	 * Callers have already checked that the request is PENDING and belongs to its
-	 * target.
+	 * Creates the follow and notifies the requester. Callers have already checked
+	 * that the request is PENDING and belongs to its target.
 	 */
 	private void acceptRequest(FollowRequest followRequest) {
 		followRequest.setStatus(FollowRequestStatus.ACCEPTED);
@@ -301,10 +261,8 @@ public class FollowService {
 		log.info("{} accepted follow request from {}", followRequest.getTarget().getUsername(),
 		      followRequest.getRequester().getUsername());
 
-		// Notify the requester that their request was accepted
-		notificationService.createNotification(followRequest.getRequester(), // recipient — the person who sent the
-		      // request
-		      followRequest.getTarget(), // sender — the person who accepted
+		notificationService.createNotification(followRequest.getRequester(),
+		      followRequest.getTarget(),
 		      NotificationType.FOLLOW_REQUEST_ACCEPTED, null);
 	}
 
@@ -313,9 +271,8 @@ public class FollowService {
 	 * is no longer pending: accepted, declined or cancelled.
 	 */
 	private void deleteRequestSentNotification(FollowRequest followRequest) {
-		notificationService.deleteFollowNotification(followRequest.getTarget().getId(), // recipient — the private
-		      // account owner
-		      followRequest.getRequester().getId(), // sender — the person who requested
+		notificationService.deleteFollowNotification(followRequest.getTarget().getId(),
+		      followRequest.getRequester().getId(),
 		      NotificationType.FOLLOW_REQUEST_SENT);
 	}
 }

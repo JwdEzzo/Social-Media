@@ -39,20 +39,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 /**
- * Every collaborator is a mock; the privacy rule itself is
- * {@link FollowService#requireCanView}, tested in {@code FollowServiceTest}.
- * <p>
- * toggleLike decides like vs unlike from row counts, not from a prior exists
- * check: {@code deleteByAppUserAndCommentReply} returns how many likes it
- * removed and {@code insertIfAbsent} ({@code ON CONFLICT DO NOTHING}) how many
- * it added. The tests set those counts to replay each outcome, including the
- * ones only a concurrent request can cause.
- * <p>
- * The cast: ali (id 1) owns post 10, bob (id 2) wrote comment 50 on it, cara
- * (id 3) wrote reply 70 to that comment, dan (id 4) likes the reply. Privacy
- * follows the POST owner (ali, two hops up), the notification goes to the
- * REPLY author (cara); bob is the wrong answer for both, so stopping one hop
- * short (the comment's author) fails too.
+ * Every collaborator is a mock. toggleLike decides like vs unlike from row counts.
+ * Privacy follows post owner ali (two hops up), the notification goes to reply
+ * author cara; comment author bob is wrong for both.
  */
 @ExtendWith(MockitoExtension.class)
 class CommentReplyLikeServiceTest {
@@ -109,10 +98,9 @@ class CommentReplyLikeServiceTest {
 
 	// ---------------------------------------------------------------- toggle
 
-	// A removed row means it was liked: the like's notification goes with it,
-	// addressed (recipient cara, sender dan) so no one else's is touched. No
-	// privacy check on this path: someone who lost access may still take their
-	// like back, so followService must not even be asked.
+	// A removed row means it was liked: its notification goes too (recipient cara,
+	// sender dan). No privacy check: someone who lost access may still take their
+	// like back.
 	@Test
 	void toggleLike_unlikesAndDeletesNotification_whenAlreadyLiked() {
 		// Arrange
@@ -150,10 +138,9 @@ class CommentReplyLikeServiceTest {
 	}
 
 	/**
-	 * Replays a double-click: two like requests both find nothing to delete,
-	 * the other one inserts first, and this one's insert hits the unique
-	 * constraint and does nothing (0 rows). Only the request that inserted may
-	 * notify, or cara would get the same notification twice.
+	 * Replays a double-click: both requests find nothing to delete, the other
+	 * inserts first, and this insert does nothing (0 rows). Only the inserting
+	 * request may notify.
 	 */
 	@Test
 	void toggleLike_sendsNoNotification_whenConcurrentRequestLikedFirst() {

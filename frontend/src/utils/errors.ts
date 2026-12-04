@@ -23,43 +23,9 @@ export function getErrorMessage(
 }
 
 /**
- * Worked example - a 409 from POST /api/v1/users with two conflicts:
- * ```
- * fieldNames = ["username", "email", "password"]
- *
- * // already normalized by baseQueryWithReauth, so there is no envelope to unwrap
- * error = {
- *   status: 409,
- *   message: "Registration conflict",
- *   fieldErrors: {
- *     email:    ["An account with the email 'ezzjawad@hotmail.com' already exists."],
- *     username: ["The username 'admin123' is already taken."],
- *   },
- * }
- *
- * // 1. turn fieldErrors into [key, messages] pairs to loop over
- * Object.entries(fieldErrors) = [
- *   ["email",    ["An account with the email 'ezzjawad@hotmail.com' already exists."]],
- *   ["username", ["The username 'admin123' is already taken."]],
- * ]
- *
- * // 2. pass 1 - "email" is in fieldNames, so it goes on the input
- * form.setError("email", { message: "An account with the email 'ezzjawad@hotmail.com' already exists." })
- * leftover = []
- *
- * // 3. pass 2 - "username" is in fieldNames too
- * form.setError("username", { message: "The username 'admin123' is already taken." })
- * leftover = []
- *
- * // 4. nothing left over, and fieldErrors was not empty -> no banner
- * ```
- *
- * Had the response also carried `_form: ["Registration is closed."]`, that key is in no form,
- * so it would land in `leftover` and be set on `root.server` as the banner - while `email` and
- * `username` still show under their inputs.
- *
- * A failure with no fieldErrors at all (a 500, or the server being down) skips the loop and puts
- * `message` on the banner instead.
+ * Puts each field error from a failed `.unwrap()` under its input. Errors for fields the
+ * form doesn't register (e.g. `_form`), or a failure with no field errors at all, become
+ * the `root.server` banner.
  *
  * @param error      the rejected value from an RTK Query `.unwrap()`, already shaped as an `ApiError`.
  * @param form       the form's `useForm()` return; errors go on its fields and on `root.server`.

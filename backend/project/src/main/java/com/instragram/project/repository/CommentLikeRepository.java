@@ -14,9 +14,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> {
 
-	/**
-	 * Check if a user has liked a specific comment
-	 */
 	@Query("""
 	      SELECT cl
 	      FROM CommentLike cl
@@ -25,9 +22,6 @@ public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> 
 	      """)
 	Optional<CommentLike> findByAppUserAndComment(@Param("appUser") AppUser appUser, @Param("comment") Comment comment);
 
-	/**
-	 * Get all likes for a specific comment
-	 */
 	@Query("""
 	      SELECT cl
 	      FROM CommentLike cl
@@ -35,9 +29,6 @@ public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> 
 	      """)
 	List<CommentLike> findByComment(@Param("comment") Comment comment);
 
-	/**
-	 * Get all likes by a specific user, one page at a time
-	 */
 	@Query(value = """
 	      SELECT cl
 	      FROM CommentLike cl
@@ -49,9 +40,6 @@ public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> 
 	      """)
 	Page<CommentLike> findByAppUser(@Param("appUser") AppUser appUser, Pageable pageable);
 
-	/**
-	 * Count likes for a specific comment
-	 */
 	@Query("""
 	      SELECT COUNT(cl)
 	      FROM CommentLike cl
@@ -59,9 +47,6 @@ public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> 
 	      """)
 	long countByComment(@Param("comment") Comment comment);
 
-	/**
-	 * Check if a specific user has liked a specific comment
-	 */
 	@Query("""
 	      SELECT CASE WHEN COUNT(cl) > 0 THEN true ELSE false END
 	      FROM CommentLike cl

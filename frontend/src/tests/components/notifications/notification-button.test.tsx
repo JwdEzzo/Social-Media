@@ -7,8 +7,8 @@ import { isSettled } from "@/tests/support/cache";
 import { renderWithProviders } from "@/tests/support/render";
 import { api, server } from "@/tests/support/server";
 
-// The bell's badge: the server's unread count, which is independent of the
-// per-notification read flag (so B50 never showed here).
+// The bell's badge: the server's unread count, independent of the
+// per-notification read flag.
 
 function serveUnreadCount(count: number) {
   server.use(
@@ -21,10 +21,9 @@ function serveUnreadCount(count: number) {
 const loggedIn = { auth: { username: "alice001" } };
 
 describe("NotificationButton", () => {
-  // Extended: the bell has no accessible name of its own (its icon is
-  // aria-hidden), so the badge's number is the button's whole text; the
-  // test reads it from there. Above 99 the badge is capped so it fits the
-  // circle.
+  // Extended: the bell's icon is aria-hidden, so the badge's number is the
+  // button's whole text and the test reads it there. Above 99 the badge is
+  // capped to fit the circle.
   it.each([
     [3, "3"],
     [150, "99+"],

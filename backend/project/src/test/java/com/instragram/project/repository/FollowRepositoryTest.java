@@ -15,12 +15,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
 /**
- * Not tested (plain derived lookups): {@code findByFollowerAndFollowing},
- * {@code existsByFollowerAndFollowing}, {@code findByFollower}.
- *
- * <p>
- * All usernames are lowercase so that sorting by username does not depend on the database
- * collation.
+ * Not tested (plain derived): {@code findByFollowerAndFollowing},
+ * {@code existsByFollowerAndFollowing}, {@code findByFollower}. Usernames are lowercase so sorting
+ * ignores the DB collation.
  */
 class FollowRepositoryTest extends RepositoryTestBase {
 
@@ -57,13 +54,9 @@ class FollowRepositoryTest extends RepositoryTestBase {
 	}
 
 	/*
-	 * The point of ON CONFLICT DO NOTHING: a double-click sends two follow requests, and the second
-	 * must come back as 0 instead of an exception.
-	 *
-	 * The count afterwards is the real check. A plain INSERT that hit the unique constraint would
-	 * leave the Postgres transaction aborted ("current transaction is aborted, commands ignored
-	 * until end of transaction block"), so any later statement in the same @Transactional service
-	 * method would fail, even if the exception were caught.
+	 * A double-click sends two follows; the second must return 0, not throw. The count afterwards
+	 * is the real check: a plain INSERT hitting the constraint aborts the Postgres transaction,
+	 * failing every later statement in the service method.
 	 */
 	@Test
 	void insertIfAbsent_returnsZeroAndKeepsTransactionUsable_whenPairExists() {
@@ -186,11 +179,9 @@ class FollowRepositoryTest extends RepositoryTestBase {
 	// ---- findFollowersByUserId / findFollowingsByUserId ----
 
 	/*
-	 * Followers of alice are the users whose follow row points AT alice. bob is followed by alice
-	 * but does not follow her back, so he must not appear; dave is unrelated.
-	 *
-	 * Sorted by username on purpose: the query selects AppUser (not Follow) as the main alias so
-	 * that a client ?sort=username resolves. Selecting Follow would make this sort fail.
+	 * Followers of alice are users whose follow row points AT her; bob (followed by her) and dave
+	 * must not appear. Sorted by username because AppUser must stay the main alias for
+	 * ?sort=username.
 	 */
 	@Test
 	void findFollowersByUserId_returnsOnlyFollowers_sortedByUsername() {

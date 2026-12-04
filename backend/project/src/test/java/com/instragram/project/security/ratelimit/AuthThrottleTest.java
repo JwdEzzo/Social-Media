@@ -9,7 +9,7 @@ import io.github.bucket4j.TimeMeter;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
-/** Plain unit test (B21): no Spring context, no sleeping. */
+/** Plain unit test: no Spring context, no sleeping. */
 class AuthThrottleTest {
 
 	/** A Bucket4j clock the test moves by hand. */

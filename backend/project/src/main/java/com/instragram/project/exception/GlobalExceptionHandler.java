@@ -47,37 +47,18 @@ public class GlobalExceptionHandler {
 		this.maxFileSize = maxFileSize;
 	}
 
-	/**
-	 * The Client hits an endpoint to get a user. <br>
-	 * User doesn't exist in the database <br>
-	 * Throws a NotFoundException <br>
-	 * {@code 404} - client error.
-	 */
 	@ExceptionHandler(NotFoundException.class)
 	public ResponseEntity<ApiResponse<Void>> handleNotFound(NotFoundException ex) {
 		String msg = ex.getMessage();
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, msg));
 	}
 
-	/**
-	 * The Client hits an endpoint to create a user. <br>
-	 * User already exists in the database <br>
-	 * Throws a AlreadyExistsException <br>
-	 * {@code 409} - client error.
-	 */
 	@ExceptionHandler(AlreadyExistsException.class)
 	public ResponseEntity<ApiResponse<Void>> handleAlreadyExists(AlreadyExistsException ex) {
 		String msg = ex.getMessage();
 		return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error(409, msg));
 	}
 
-	/**
-	 * The Client hits an endpoint whose request collides with more than one
-	 * existing resource. <br>
-	 * Example: User signs up with a username and an email that are both taken <br>
-	 * Throws a ConflictException <br>
-	 * {@code 409} - client error.
-	 */
 	@ExceptionHandler(ConflictException.class)
 	public ResponseEntity<ApiResponse<Void>> handleConflict(ConflictException ex) {
 		// Step 1: Initialize the errors map to collect field-specific violations.
@@ -95,12 +76,6 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.withErrors(409, ex.getMessage(), errors));
 	}
 
-	/**
-	 * The Client hits an endpoint with values that cannot be acted on. <br>
-	 * Re-submitting the current email, username or password as a change <br>
-	 * Throws a BadRequestException <br>
-	 * {@code 400} - client error.
-	 */
 	@ExceptionHandler(BadRequestException.class)
 	public ResponseEntity<ApiResponse<Void>> handleBadRequest(BadRequestException ex) {
 		String msg = ex.getMessage();
@@ -111,24 +86,12 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, msg));
 	}
 
-	/**
-	 * The Client is authenticated, but acts on a resource they shouldn't <br>
-	 * Editing or deleting another user's account <br>
-	 * Throws a ForbiddenException <br>
-	 * {@code 403} - client error.
-	 */
 	@ExceptionHandler(ForbiddenException.class)
 	public ResponseEntity<ApiResponse<Void>> handleForbidden(ForbiddenException ex) {
 		String msg = ex.getMessage();
 		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403, msg));
 	}
 
-	/**
-	 * The Client has not proven who they are. <br>
-	 * Signing in with a wrong username or password <br>
-	 * Throws an UnauthorizedException <br>
-	 * {@code 401} - client error.
-	 */
 	@ExceptionHandler(UnauthorizedException.class)
 	public ResponseEntity<ApiResponse<Void>> handleUnauthorized(UnauthorizedException ex) {
 		String msg = ex.getMessage();
@@ -137,10 +100,6 @@ public class GlobalExceptionHandler {
 		      .body(ApiResponse.error(401, msg));
 	}
 
-	/**
-	 * The Client hit the login or sign-up rate limit. <br>
-	 * {@code 429} - client error, with {@code Retry-After} in seconds.
-	 */
 	@ExceptionHandler(TooManyRequestsException.class)
 	public ResponseEntity<ApiResponse<Void>> handleTooManyRequests(TooManyRequestsException ex) {
 		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
@@ -149,17 +108,9 @@ public class GlobalExceptionHandler {
 	}
 
 	/**
-	 * The Client is denied by method security, from a failed {@code @PreAuthorize}
-	 * check. <br>
-	 * This exception covers two different situations, so the status depends on who
-	 * is calling: 1) an anonymous caller was never authenticated ({@code 401}),
-	 * while a real one is authenticated but not permitted here ({@code 403}). <br>
-	 * 2) any other access denial not covered by the above. <br>
-	 * Caught as the parent {@code AccessDeniedException} so it also covers denials
-	 * that are not the {@code AuthorizationDeniedException} subtype. <br>
-	 * This reaches the advice at all, rather than Spring Security's
-	 * ExceptionTranslationFilter, because method security runs inside the
-	 * dispatcher - after the filter chain has already passed the request through.
+	 * A failed {@code @PreAuthorize}. Method security runs inside the dispatcher, so
+	 * this reaches the advice instead of ExceptionTranslationFilter. Anonymous
+	 * callers get 401, authenticated ones 403.
 	 */
 	@ExceptionHandler(AccessDeniedException.class)
 	public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
@@ -178,11 +129,6 @@ public class GlobalExceptionHandler {
 		      .body(ApiResponse.error(403, "You are not authorized to perform this action."));
 	}
 
-	/**
-	 * The Client sends a body Jackson cannot parse Example: malformed JSON, a
-	 * stray/missing comma, or a value of the wrong type. <br>
-	 * {@code 400} - client error.
-	 */
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<ApiResponse<Void>> handleUnreadableMessage(HttpMessageNotReadableException ex) {
 		log.warn("Malformed request body: {}", ex.getMostSpecificCause().getMessage());
@@ -190,15 +136,6 @@ public class GlobalExceptionHandler {
 		      .body(ApiResponse.error(400, "The request body could not be read. Please check the format and try again."));
 	}
 
-	/**
-	 * The Client sends a well-formed body that fails {@code @Valid} bean validation
-	 * <br>
-	 * Example: renaming {@code password} to {@code passwor}. <br>
-	 * This leaves the real field null and {@code @NotBlank} rejects it <br>
-	 * Every failed field's message is collected so the caller sees all problems at
-	 * once. <br>
-	 * {@code 400} - client error.
-	 */
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
 
@@ -223,12 +160,9 @@ public class GlobalExceptionHandler {
 	}
 
 	/**
-	 * A constraint on a plain controller parameter fails, e.g.
-	 * {@code @RequestParam @Size(max = 255) String description} on a multipart
-	 * upload. Spring's built-in method validation throws this instead of
-	 * {@link MethodArgumentNotValidException}. Same response shape as
-	 * {@link #handleValidation}, keyed by parameter name. <br>
-	 * {@code 400} - client error.
+	 * A constraint on a plain parameter (e.g. {@code @RequestParam @Size}) failed.
+	 * Spring throws this instead of {@link MethodArgumentNotValidException}; same
+	 * response shape as {@link #handleValidation}, keyed by parameter name.
 	 */
 	@ExceptionHandler(HandlerMethodValidationException.class)
 	public ResponseEntity<ApiResponse<Void>> handleParameterValidation(HandlerMethodValidationException ex) {
@@ -248,12 +182,6 @@ public class GlobalExceptionHandler {
 		      .body(ApiResponse.validationError("Validation failed for one or more fields.", errors));
 	}
 
-	/**
-	 * The Client omits a required query/form parameter entirely. <br>
-	 * Safe to tell the user the error that occured, it helps the user to send what
-	 * we need. <br>
-	 * {@code 400} - client error.
-	 */
 	@ExceptionHandler(MissingServletRequestParameterException.class)
 	public ResponseEntity<ApiResponse<Void>> handleMissingParam(MissingServletRequestParameterException ex) {
 		log.warn("Missing request parameter: {}", ex.getParameterName());
@@ -262,11 +190,8 @@ public class GlobalExceptionHandler {
 	}
 
 	/**
-	 * The Client sends a multipart request without a required part. <br>
-	 * Uploading a post with a description but no image. <br>
-	 * Not a MissingServletRequestParameterException, so it needs its own handler,
-	 * or it falls through to the generic 500. <br>
-	 * {@code 400} - client error.
+	 * A missing multipart part (e.g. a post with no image). It isn't a
+	 * MissingServletRequestParameterException, so without this it would be a 500.
 	 */
 	@ExceptionHandler(MissingServletRequestPartException.class)
 	public ResponseEntity<ApiResponse<Void>> handleMissingPart(MissingServletRequestPartException ex) {
@@ -275,12 +200,6 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, msg));
 	}
 
-	/**
-	 * The Client sends a parameter whose value cannot be converted to the expected
-	 * type. <br>
-	 * Example : {@code /users/abc} where a numeric id is required. <br>
-	 * {@code 400} - client error.
-	 */
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
 		log.warn("Type mismatch for parameter '{}': value [{}] could not be converted to {}", ex.getName(),
@@ -289,12 +208,6 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, msg));
 	}
 
-	/**
-	 * Handles the case when a URL is not found. <br>
-	 * User hits a URL that does not correspond to any defined controller endpoint.
-	 * <br>
-	 * {@code 404} - client error.
-	 */
 	@ExceptionHandler(NoResourceFoundException.class)
 	public ResponseEntity<ApiResponse<Void>> handleNoResourceFound(NoResourceFoundException ex) {
 		log.warn("Resource not found: {}", ex.getMessage());
@@ -302,11 +215,6 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, msg));
 	}
 
-	/**
-	 * Handles the case when an HTTP method is not supported for a given endpoint.
-	 * <br>
-	 * {@code 405} - client error.
-	 */
 	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
 	public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
 		log.warn("Http Method type not supported: {}", ex.getMethod());
@@ -315,12 +223,9 @@ public class GlobalExceptionHandler {
 	}
 
 	/**
-	 * The Client uploads an image over {@code max-file-size}, or a whole request
-	 * over {@code max-request-size}. <br>
-	 * Thrown while the multipart body is parsed, before any controller runs. <br>
-	 * Every upload endpoint carries a single image, so one message covers both
-	 * limits. <br>
-	 * {@code 413} - client error.
+	 * An image over {@code max-file-size} or a request over {@code max-request-size},
+	 * thrown before any controller runs. Every upload carries one image, so one
+	 * message covers both limits.
 	 */
 	@ExceptionHandler(MaxUploadSizeExceededException.class)
 	public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
@@ -330,16 +235,9 @@ public class GlobalExceptionHandler {
 	}
 
 	/**
-	 * The Client's write collides with a rule the database enforces, usually
-	 * because a concurrent request got there first. <br>
-	 * Unique violation (a username taken a moment ago, a double-submitted insert) →
-	 * {@code 409} <br>
-	 * Foreign key violation (commenting on a post that was just deleted) →
-	 * {@code 404} <br>
-	 * The raw database message names constraints and columns, so it is logged,
-	 * never returned. <br>
-	 * Any other violation is a bug rather than a client error, so it falls through
-	 * to {@code 500}.
+	 * A write broke a DB rule, usually because a concurrent request got there first:
+	 * unique → 409, foreign key → 404, anything else is a bug → 500. The raw DB
+	 * message names constraints and columns, so it is logged, never returned.
 	 */
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
@@ -356,12 +254,6 @@ public class GlobalExceptionHandler {
 		return handleGeneric(ex);
 	}
 
-	/**
-	 * Handle any unhandled exceptions that occur during request processing. <br>
-	 * Logs the exception and returns a generic 500 Internal Server Error response.
-	 * <br>
-	 * {@code 500} - server error.
-	 */
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
 		log.error("Unhandled exception", ex);

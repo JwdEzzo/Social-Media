@@ -35,15 +35,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 /**
- * Every collaborator is a mock; the privacy rule itself is
- * {@link FollowService#requireCanView}, tested in {@code FollowServiceTest}.
- * <p>
- * toggleSave works like toggleLike: {@code deleteByAppUserAndPost} returns how
- * many saves it removed, and only a 0 leads to the access check and
- * {@code insertIfAbsent} ({@code ON CONFLICT DO NOTHING}). Saves send no
- * notification, so a lost insert race has no visible effect to test.
- * <p>
- * The cast: ali (id 1) owns post 10, bob (id 2) saves it.
+ * Every collaborator is a mock. toggleSave works like toggleLike, but sends no
+ * notification, so a lost insert race has nothing to test. ali (id 1) owns post 10,
+ * bob (id 2) saves it.
  */
 @ExtendWith(MockitoExtension.class)
 class PostSaveServiceTest {

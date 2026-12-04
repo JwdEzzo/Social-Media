@@ -21,12 +21,10 @@ public class WriteCommentRequest {
 	@Size(max = TextLimits.MAX_TEXT, message = "Comment must be at most 255 characters")
 	private String content;
 
-	// @NotNull, not @NotBlank: @NotBlank only works on text and would crash on a
-	// Long
+	// @NotNull, not @NotBlank: @NotBlank only works on text and crashes on a Long
 	@NotNull(message = "Post ID is required")
 	private Long postId;
 
-	// VERY IMPORTANT !!!!!!!!!!!
-	// Regarding the appUser field:
-	// The authenticated user ID should come from security context
+	// No author field: the author always comes from the security context, never
+	// from the request body.
 }

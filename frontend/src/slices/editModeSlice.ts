@@ -45,7 +45,6 @@ export const {
   enterEditCommentMode,
   closeEditMode,
   enterEditReplyMode,
-  //
 } = editModeSlice.actions;
 
 export default editModeSlice.reducer;

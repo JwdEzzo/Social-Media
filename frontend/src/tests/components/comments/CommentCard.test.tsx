@@ -12,10 +12,9 @@ import { api, recordRequests, server } from "@/tests/support/server";
 function handleNothing() {}
 
 describe("CommentCard", () => {
-  // Extended: the like handlers answer twice: the initial load (not liked,
-  // 21), then the refetch after the toggle invalidates this comment's like
-  // tag (liked, 22). The heart is the shared LikeButton, so this checks the
-  // card passes it this comment's state and toggle, not another's.
+  // Extended: the like handlers answer the initial load (not liked, 21),
+  // then the refetch after the toggle (liked, 22), so the card must pass
+  // LikeButton this comment's state and toggle.
   it("the heart sends one like for this comment, and the refetched count shows", async () => {
     // Arrange
     let likeCalls = 0;

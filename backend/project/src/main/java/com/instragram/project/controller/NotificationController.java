@@ -32,8 +32,6 @@ public class NotificationController {
 		this.appUserService = appUserService;
 	}
 
-	// GET: All notifications for the logged in user, paginated —
-	// ?page=0&size=20&sort=createdAt,desc
 	@GetMapping
 	public ResponseEntity<PagedModel<NotificationResponse>> getNotifications(
 	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
@@ -45,7 +43,6 @@ public class NotificationController {
 		return ResponseEntity.ok(new PagedModel<>(notifications));
 	}
 
-	// GET: 3 latest notifications for the logged in user
 	@GetMapping("/latest-3")
 	public ResponseEntity<List<NotificationResponse>> getLatest3Notifications(Authentication authentication) {
 		Long userId = getAuthenticatedUserId(authentication);
@@ -53,7 +50,6 @@ public class NotificationController {
 		return ResponseEntity.ok(notifications);
 	}
 
-	// GET: Unread notification count (for bell icon badge)
 	@GetMapping("/unread-count")
 	public ResponseEntity<Long> getUnreadCount(Authentication authentication) {
 		Long userId = getAuthenticatedUserId(authentication);
@@ -61,7 +57,6 @@ public class NotificationController {
 		return ResponseEntity.ok(count);
 	}
 
-	// PUT: Mark a single notification as read
 	@PutMapping("/mark-as-read/{notificationId}")
 	public ResponseEntity<Void> markAsRead(@PathVariable Long notificationId, Authentication authentication) {
 
@@ -70,7 +65,6 @@ public class NotificationController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// PUT: Mark all notifications as read
 	@PutMapping("/mark-all-as-read")
 	public ResponseEntity<Void> markAllAsRead(Authentication authentication) {
 		Long userId = getAuthenticatedUserId(authentication);
@@ -78,7 +72,6 @@ public class NotificationController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// Helper : resolves authenticated username to userId once per request
 	private Long getAuthenticatedUserId(Authentication authentication) {
 		return appUserService.getUserByUsername(authentication.getName()).getId();
 	}

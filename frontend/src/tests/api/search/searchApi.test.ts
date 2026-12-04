@@ -67,11 +67,9 @@ describe("searchApi request shape", () => {
     expect(request).toMatchObject(expected);
   });
 
-  // Each of these characters breaks the request a different way if the term
-  // isn't encoded: # ends the URL (the server would search "sun"), & starts a
-  // new param, / and ? change the path, and a bare % is a malformed escape.
-  // The term arriving whole in `q`, with the path untouched, shows it was
-  // encoded. Both searches put the term in the same place.
+  // Unencoded, each character breaks the request differently: # ends the URL,
+  // & starts a param, / and ? change the path, a bare % is a malformed
+  // escape. The term arriving whole in `q` shows it was encoded.
   it.each([
     [
       "searchUsersByUsername",

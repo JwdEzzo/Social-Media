@@ -37,10 +37,9 @@ describe("useCommentLike", () => {
     expect(result.current.isCommentLiked).toBe(true);
   });
 
-  // The hook takes undefined the way usePostStats does for ViewPostModal's
-  // loading post. CommentCard always has an id today, so this guards the
-  // next caller: no queries for comment "undefined" (skipToken), and no
-  // toggle either.
+  // Takes undefined the way usePostStats does for ViewPostModal's loading
+  // post. CommentCard always has an id, so this guards the next caller: no
+  // queries for "undefined", no toggle.
   it("sends nothing at all without a comment id", async () => {
     const recorder = recordRequests();
     const { result } = renderHookWithProviders(

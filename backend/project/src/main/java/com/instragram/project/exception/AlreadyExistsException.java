@@ -1,20 +1,13 @@
 package com.instragram.project.exception;
 
-/**
- * Throw when a requested resource already exists in the db <br>
- * 409 - Coflict
- */
+/** A resource already exists. Answers 409. */
 public class AlreadyExistsException extends BaseException {
 
 	public AlreadyExistsException(String message) {
 		super(message);
 	}
 
-	/**
-	 * Re-declares {@link BaseException}'s cause-carrying constructor so callers can
-	 * reach it. Constructors are not inherited, so without this the
-	 * {@code Throwable} could not be passed through — losing the stack trace.
-	 */
+	/** Keeps the cause, so its stack trace isn't lost. */
 	public AlreadyExistsException(String message, Throwable cause) {
 		super(message, cause);
 	}

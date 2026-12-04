@@ -13,19 +13,13 @@ import org.springframework.data.repository.query.Param;
 
 public interface FollowRequestRepository extends JpaRepository<FollowRequest, Long> {
 
-	/**
-	 * Check if a pending request already exists between two users
-	 */
 	boolean existsByRequesterIdAndTargetIdAndStatus(Long requesterId, Long targetId, FollowRequestStatus status);
 
 	/**
-	 * Insert a PENDING request unless one is already pending between the two users;
-	 * returns the rows inserted. <br>
-	 * The ON CONFLICT target repeats the WHERE of the partial index
-	 * uq_pending_follow_request, so declined/accepted history never blocks a new
-	 * request. <br>
-	 * Native because JPQL has no ON CONFLICT; {@code @PrePersist} does not run
-	 * here, so status and created_at are set in SQL.
+	 * Inserts a PENDING request unless one is pending; returns the rows inserted. The
+	 * ON CONFLICT target repeats uq_pending_follow_request's WHERE, so old requests
+	 * never block a new one. Native (no ON CONFLICT in JPQL), so status and
+	 * created_at are set in SQL.
 	 */
 	@Modifying
 	@Query(value = """
@@ -37,52 +31,29 @@ public interface FollowRequestRepository extends JpaRepository<FollowRequest, Lo
 	int insertPendingIfAbsent(@Param("requesterId") Long requesterId, @Param("targetId") Long targetId);
 
 	/**
-	 * Delete a request only while it is still PENDING; returns the rows deleted.
-	 * <br>
-	 * One conditional statement rather than a status check followed by a delete,
-	 * so a target accepting or declining in between can't be undone: the row is
-	 * then no longer PENDING and nothing is deleted.
+	 * Deletes the request only while it is PENDING; returns the rows deleted. One
+	 * statement, so an accept or decline in between can't be undone.
 	 */
 	@Modifying
 	@Query("DELETE FROM FollowRequest fr WHERE fr.id = :id AND fr.status = :status")
 	int deleteByIdAndStatus(@Param("id") Long id, @Param("status") FollowRequestStatus status);
 
-	/**
-	 * Get all incoming requests for a private account owner, one page at a time
-	 */
 	Page<FollowRequest> findAllByTargetIdAndStatus(Long targetId, FollowRequestStatus status, Pageable pageable);
 
-	/**
-	 * Unpaged variant: acceptAllPendingRequests has to walk every pending request,
-	 * not one page
-	 */
+	/** Unpaged: acceptAllPendingRequests needs every pending request. */
 	List<FollowRequest> findAllByTargetIdAndStatus(Long targetId, FollowRequestStatus status);
 
-	/**
-	 * Get all outgoing requests made by a user, one page at a time
-	 */
 	Page<FollowRequest> findAllByRequesterIdAndStatus(Long requesterId, FollowRequestStatus status, Pageable pageable);
 
-	/**
-	 * Used when cancelling a request or checking before following
-	 */
 	Optional<FollowRequest> findByRequesterIdAndTargetId(Long requesterId, Long targetId);
 
 	/**
-	 * If a user makes a request and gets accepted, then unfollows, then requests
-	 * again, we use this in order to respond to the request that is pending, not
-	 * the old one that was declined
+	 * Only the PENDING request, not an older declined one between the same users.
 	 */
 	Optional<FollowRequest> findByRequesterIdAndTargetIdAndStatus(Long requesterId, Long targetId,
 	      FollowRequestStatus status);
 
-	/**
-	 * Count all incoming requests for a private account owner
-	 */
 	long countByTargetIdAndStatus(Long targetId, FollowRequestStatus status);
 
-	/**
-	 * Count all outgoing requests for a user
-	 */
 	long countByRequesterIdAndStatus(Long requesterId, FollowRequestStatus status);
 }

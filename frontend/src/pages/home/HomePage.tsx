@@ -18,7 +18,6 @@ import { ModeToggle } from "@/components/theme/ModeToggle";
 import { ErrorState, FullPageLoading } from "@/components/common/status-card";
 
 function HomePage() {
-  //
   const [viewMode, setViewMode] = useState<"For You" | "Following">("For You");
   const dispatch = useDispatch();
   const mainRef = useRef<HTMLDivElement>(null);
@@ -149,7 +148,6 @@ function HomePage() {
         className="flex flex-1 flex-col items-center bg-background py-0 sm:py-8"
       >
         <div className="flex w-full max-w-[470px] flex-col items-center justify-center">
-          {/* Map over posts - now using HomePagePostCard component */}
           {isActiveFeedError ? (
             <ErrorState
               className="py-16"

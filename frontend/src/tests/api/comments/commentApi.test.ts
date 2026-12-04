@@ -83,11 +83,9 @@ describe("commentApi cache invalidation", () => {
     commentRepliesApi.endpoints.getCommentReplyCount.initiate(10),
   ];
 
-  // Every comment query also provides { Comment, LIST }, and every comment
-  // mutation invalidates it, so all three refetch every comment section and
-  // count on screen, post 6's included. Comment likes and replies are other
-  // tag types and must stay: a refetched reply thread would collapse the
-  // pages the user had loaded.
+  // Every comment query provides { Comment, LIST } and every comment mutation
+  // invalidates it, so all comment sections and counts refetch. Likes and
+  // replies stay: a refetched thread would collapse its loaded pages.
   it.each([
     [
       "createComment",

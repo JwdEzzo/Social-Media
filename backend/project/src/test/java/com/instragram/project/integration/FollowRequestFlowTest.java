@@ -18,19 +18,8 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * Follow requests to a private account from start to finish: request, accept, decline, cancel,
- * and who may do which.
- *
- * <p>
- * <b>Why the whole stack.</b> {@code FollowServiceTest} checks each branch with mocked
- * repositories, and {@code FollowRequestRepositoryTest} proves the partial unique index and
- * {@code insertPendingIfAbsent} on their own. Neither shows the steps chained through real
- * transactions: that an accept's follow row is what the next request's visibility check finds, or
- * that the notification a request created is the one its cancel removes.
- *
- * <p>
- * Every request is arranged over HTTP ({@code POST /follows/following/alice001} as carol), not
- * with a fixture, because the request and its notification are created together and the later
- * steps depend on both. Request ids are read from {@code /follows/pending-request/{target}}.
+ * and who may do which. Requests are made over HTTP, not fixtures, because each comes with a
+ * notification the later steps depend on.
  */
 class FollowRequestFlowTest extends IntegrationTestBase {
 
@@ -48,11 +37,9 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Following a private account creates a pending request, not a follow: alice sees one
-	 * incoming, carol one outgoing, no follow row exists, and alice gets a
-	 * {@code FOLLOW_REQUEST_SENT} notification from carol. Catches a toggle that checks the status
-	 * of the wrong user (it would follow at once) or forgets the notification. The DB checks follow
-	 * because no endpoint carol can call shows the follow table or alice's notifications.
+	 * Following a private account creates a pending request and a {@code FOLLOW_REQUEST_SENT}
+	 * notification, not a follow. Catches a status check on the wrong user (it would follow at
+	 * once).
 	 */
 	@Test
 	void followingPrivateAccount_createsRequestNotFollow_andNotifiesOwner() throws Exception {
@@ -72,16 +59,8 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * A second follow click while the request is pending is refused with 409 "You have already sent
-	 * a follow request..." and leaves exactly one request and one notification. Catches a second
-	 * PENDING row (the partial unique index would turn that into a 500) and a duplicate
-	 * notification.
-	 *
-	 * <p>
-	 * Designed status: {@code FollowService.toggleFollow} throws {@code AlreadyExistsException}
-	 * when {@code insertPendingIfAbsent} inserts nothing, and the handler maps it to 409. The
-	 * frontend shows "Requested" and sends a cancel instead, so a second POST only comes from a
-	 * double-click or a stale page.
+	 * A second follow click while pending is a 409 and leaves one request and one notification.
+	 * Catches a second PENDING row (the partial unique index would make it a 500).
 	 */
 	@Test
 	void secondFollowClickWhilePending_is409_andLeavesOneRequest() throws Exception {
@@ -95,15 +74,9 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice accepts: the follow exists, the request is no longer pending, her "request sent"
-	 * notification is replaced by a {@code FOLLOW_REQUEST_ACCEPTED} one for carol, and carol can
-	 * now open alice's post. Catches an accept that marks the request without inserting the follow
-	 * (carol would stay locked out), or that leaves the stale request notification behind.
-	 *
-	 * <p>
-	 * <b>Why the whole stack.</b> The service test sees {@code insertIfAbsent} called on a mock.
-	 * Here the post by id is answered by {@code canView}'s {@code existsByFollowerAndFollowing}
-	 * in a new transaction, so it only turns 200 if the accept's native insert really committed.
+	 * alice accepts: the follow exists, the notification becomes {@code FOLLOW_REQUEST_ACCEPTED} for
+	 * carol, and carol can open the post, which only works if the accept's native insert really
+	 * committed.
 	 */
 	@Test
 	void accept_createsFollow_notifiesRequester_andOpensThePosts() throws Exception {
@@ -133,11 +106,9 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * After an accept, unfollowing hides the posts again, and following again starts a new request
-	 * instead of re-following. Catches an unfollow that leaves the follow row (the posts would stay
-	 * open) and a re-follow that treats the old ACCEPTED request as permission. The last step works
-	 * only because {@code uq_pending_follow_request} is partial: the ACCEPTED row does not block a new
-	 * PENDING one.
+	 * After an accept, unfollowing hides the posts again and following again starts a new request.
+	 * Works only because {@code uq_pending_follow_request} is partial: an ACCEPTED row doesn't block
+	 * a new PENDING one.
 	 */
 	@Test
 	void unfollowAfterAccept_hidesPostsAgain_andAReFollowIsANewRequest() throws Exception {
@@ -159,12 +130,8 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice declines: no follow, the request is DECLINED, the "request sent" notification goes and
-	 * carol is told nothing. carol may then ask again, which gives a fresh PENDING request next to
-	 * the DECLINED one. Catches a decline that deletes the request (there would be no history) or
-	 * notifies the requester, and a full unique index on the pair (the second ask would fail).
-	 * The row checks follow because carol's view of a decline is deliberately the same as "no
-	 * answer yet": nothing in her responses says it happened.
+	 * alice declines: no follow, the request is DECLINED (kept as history), the notification goes
+	 * and carol is told nothing. carol may ask again, which needs the unique index to be partial.
 	 */
 	@Test
 	void decline_leavesNoFollow_tellsRequesterNothing_andAllowsANewRequest() throws Exception {
@@ -206,17 +173,9 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Only the target may accept or decline, and only the requester may cancel. dave (a third
-	 * party), carol answering her own request, and alice cancelling carol's all get 403, and
-	 * afterwards the request is still PENDING with its notification and no follow. Catches a
-	 * check against the wrong side of the request (requester vs target), which would let carol
-	 * accept herself into a private account.
-	 *
-	 * <p>
-	 * Designed status 403: {@code respondToFollowRequest} throws "You cannot respond to this follow
-	 * request." and {@code cancelFollowRequest} "You cannot cancel this follow request.", both
-	 * {@code ForbiddenException}, before anything is written. The DB checks follow because a 403
-	 * alone can't show that nothing was written before the check ran.
+	 * Only the target may accept or decline, and only the requester may cancel; anyone else gets 403
+	 * and nothing changes. Catches a check against the wrong side, which would let carol accept
+	 * herself into a private account.
 	 */
 	@Test
 	void onlyTargetResponds_andOnlyRequesterCancels_othersGet403AndNothingChanges() throws Exception {
@@ -245,19 +204,9 @@ class FollowRequestFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice has two pending requests (carol, dave) and switches to public: the response says
-	 * PUBLIC, both now follow her and see her post, both requests are ACCEPTED, each requester has a
-	 * {@code FOLLOW_REQUEST_ACCEPTED}, and alice's two "requested to follow you" notifications are
-	 * gone. Catches an auto-accept that stops after the first request, that flips the status
-	 * without inserting the follows, or that leaves stale request notifications in alice's bell.
-	 *
-	 * <p>
-	 * <b>Why the whole stack.</b> {@code FollowServiceTest} checks the loop against mocks.
-	 * Here one {@code toggleAccountStatus} transaction loads the pending list, then for each request
-	 * runs a native {@code insertIfAbsent}, saves the request and swaps notifications, all without
-	 * {@code clearAutomatically}. The stale-context audit found no read after those writes in the
-	 * method (the returned status is the in-memory one it just set); this test pins that every write
-	 * in the loop really commits, read fresh by the following requests.
+	 * alice goes public with two pending requests: both requesters now follow her and get
+	 * {@code FOLLOW_REQUEST_ACCEPTED}, and her request notifications go. Catches an auto-accept that
+	 * stops after the first request or flips the status without inserting the follows.
 	 */
 	@Test
 	void goingPublic_acceptsEveryPendingRequest_inOneTransaction() throws Exception {

@@ -7,10 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * The logged-in user's own account, returned only by {@code GET /users/me}.
- * Unlike {@link GetUserResponse}, it carries private fields such as the email,
- * so never use it to describe another user. <br>
- * <br>
+ * The caller's own account, returned only by {@code GET /users/me}. It carries
+ * private fields such as the email, so never use it for another user.
+ * <p>
  * {@code Long} id <br>
  * {@code String} email <br>
  * {@code String} username <br>

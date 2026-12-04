@@ -22,7 +22,7 @@ class JwtServiceTest {
 	private static final String VALID_SECRET = Base64.getEncoder()
 	      .encodeToString("0123456789abcdef0123456789abcdef".getBytes());
 
-	// The key that used to be hardcoded in JwtService (and is in git history).
+	// Public in git history, so a token signed with it must never be accepted.
 	private static final String LEAKED_LITERAL = "oOH5jWkeT6vxI1BOz3CH6pM4xyWNjfs6hsCFSveApo8=";
 
 	private static AppUser user(long id, String username, int tokenVersion) {
@@ -44,7 +44,7 @@ class JwtServiceTest {
 		assertTrue(service.validateToken(token, new AppUserPrincipal(alice)));
 	}
 
-	// B19: a password change bumps the version, so older tokens stop working.
+	// A password change bumps the version, so older tokens stop working.
 	@Test
 	void tokenFromBeforePasswordChangeIsRejected() {
 		JwtService service = new JwtService(VALID_SECRET);
@@ -55,7 +55,7 @@ class JwtServiceTest {
 		assertTrue(service.validateToken(service.generateToken(alice), new AppUserPrincipal(alice)));
 	}
 
-	// B19: after a rename, someone else can register the old name. A token for
+	// After a rename, someone else can register the old name. A token for
 	// the old owner must not log in as the new one.
 	@Test
 	void tokenForReusedUsernameIsRejected() {
@@ -64,7 +64,7 @@ class JwtServiceTest {
 		assertFalse(service.validateToken(oldOwners, new AppUserPrincipal(user(8, "alice", 0))));
 	}
 
-	// Tokens issued before the uid/ver claims existed are not accepted.
+	// Tokens without the uid/ver claims are not accepted.
 	@Test
 	void tokenWithoutIdAndVersionClaimsIsRejected() {
 		JwtService service = new JwtService(VALID_SECRET);
@@ -78,11 +78,10 @@ class JwtServiceTest {
 	}
 
 	// A token signed with the key that is public in git history must not parse.
-	// Catches a regression back to the hardcoded literal as the signing key.
 	@Test
 	void tokenForgedWithLeakedKeyIsRejected() {
 		JwtService service = new JwtService(VALID_SECRET);
-		// Exactly how the old code signed: the literal's ASCII bytes as an HMAC key.
+		// The literal's ASCII bytes as the HMAC key, as anyone with the repo could sign.
 		String forged = Jwts.builder()
 		      .subject("victim")
 		      .expiration(new Date(System.currentTimeMillis() + 60_000))
@@ -149,16 +148,9 @@ class JwtServiceTest {
 	}
 
 	/*
-	 * An expired token never reaches validateToken's own expiry comparison: jjwt
-	 * checks "exp" inside parseSignedClaims and throws ExpiredJwtException first.
-	 * So the "!claims.getExpiration().before(new Date())" clause in validateToken
-	 * cannot be the thing that rejects it. The test pins the real behaviour, the
-	 * exception, because JwtFilter catches exactly that type to send "session
-	 * expired". If a parser change ever stopped throwing, the clause would take
-	 * over and this test would fail on the missing exception.
-	 *
-	 * The token is built by hand with the test's own key and every claim a real
-	 * token has, so expiry is the only reason it can be rejected.
+	 * jjwt checks "exp" inside parseSignedClaims and throws ExpiredJwtException, so
+	 * validateToken's own expiry clause never runs. Pinned because JwtFilter catches
+	 * exactly that type for "session expired".
 	 */
 	@Test
 	void validateToken_throwsExpiredJwt_whenTokenExpired() {

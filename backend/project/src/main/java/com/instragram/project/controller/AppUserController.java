@@ -58,7 +58,7 @@ public class AppUserController {
 		this.authThrottle = authThrottle;
 	}
 
-	// POST: Login (rate-limited per IP and per IP + username, see AuthThrottle)
+	// Rate-limited per IP and per IP + username, see AuthThrottle
 	@PostMapping("/login")
 	public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest,
 	      HttpServletRequest httpRequest) {
@@ -76,7 +76,7 @@ public class AppUserController {
 		return ResponseEntity.ok(response);
 	}
 
-	// POST: Sign Up (rate-limited per IP, see AuthThrottle)
+	// Rate-limited per IP, see AuthThrottle
 	@PostMapping("/sign-up")
 	public ResponseEntity<SignUpResponse> signUp(@Valid @RequestBody SignUpRequest request,
 	      HttpServletRequest httpRequest) {
@@ -85,7 +85,6 @@ public class AppUserController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 
-	// PATCH: Toggle the caller's own account status
 	@PatchMapping("/toggle-account-status")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<AccountStatus> toggleAccountStatus(Authentication authentication) {
@@ -93,7 +92,6 @@ public class AppUserController {
 		return ResponseEntity.ok(newStatus);
 	}
 
-	// GET: All users, paginated — ?page=0&size=20&sort=username,asc
 	@GetMapping
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllUsers(
@@ -102,8 +100,7 @@ public class AppUserController {
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
 
-	// GET: The caller's own account (includes email). The token decides who "me" is,
-	// so there's no username in the path for someone to swap out.
+	// The token decides who "me" is, so there's no username in the path to swap.
 	@GetMapping("/me")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<GetCurrentUserResponse> getCurrentUser(Authentication authentication) {
@@ -111,7 +108,6 @@ public class AppUserController {
 		return ResponseEntity.ok(response);
 	}
 
-	// GET: User by username
 	@GetMapping("/username/{username}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<GetUserResponse> getUserByUsername(@PathVariable String username) {
@@ -119,7 +115,6 @@ public class AppUserController {
 		return ResponseEntity.ok(response);
 	}
 
-	// GET: User by ID
 	@GetMapping("/id/{id}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<GetUserResponse> getUserById(@PathVariable Long id) {
@@ -127,8 +122,6 @@ public class AppUserController {
 		return ResponseEntity.ok(response);
 	}
 
-	// GET: All users except the currently logged in user, paginated —
-	// ?page=0&size=20&sort=username,asc
 	@GetMapping("/excluded")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllUsersExcludingCurrentUser(
@@ -138,7 +131,6 @@ public class AppUserController {
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
 
-	// GET: All followers of a user, paginated — ?page=0&size=20&sort=username,asc
 	@GetMapping("/followers/{userId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllFollowers(@PathVariable Long userId,
@@ -148,8 +140,6 @@ public class AppUserController {
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
 
-	// GET: All users that a user follows, paginated —
-	// ?page=0&size=20&sort=username,asc
 	@GetMapping("/followings/{userId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetUserResponse>> getAllFollowings(@PathVariable Long userId,
@@ -159,7 +149,6 @@ public class AppUserController {
 		return ResponseEntity.ok(new PagedModel<>(page));
 	}
 
-	// GET : Users who liked a post, most recent like first, paginated
 	@GetMapping("/liked-post/{postId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<SearchUserResponse>> getUsersWhoLikedPost(@PathVariable Long postId,
@@ -170,7 +159,6 @@ public class AppUserController {
 		      new PagedModel<>(appUserService.getUsersWhoLikedPost(postId, authentication.getName(), pageable)));
 	}
 
-	// GET: serve image bytes for a post
 	@GetMapping(value = "/id/{id}/profile-image/preview")
 	public ResponseEntity<Resource> getProfileImage(@PathVariable Long id) {
 		byte[] bytes = appUserService.getProfileImageBytes(id);
@@ -183,7 +171,7 @@ public class AppUserController {
 		      .body(resource);
 	}
 
-	// PUT: Update credentials (email, username, password); returns a new token
+	// Returns a new token, since a rename or password change voids the old one
 	@PutMapping("/username/{username}/update-credentials")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<LoginResponse> updateUserCredentials(@PathVariable String username,
@@ -197,7 +185,6 @@ public class AppUserController {
 		return ResponseEntity.ok(response);
 	}
 
-	// PUT: Update profile with image upload
 	@PutMapping(value = "/username/{username}/update-profile-upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> updateUserProfileWithUpload(@PathVariable String username,
@@ -217,7 +204,6 @@ public class AppUserController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// DELETE: Delete own account
 	@DeleteMapping("/username/{username}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> deleteUser(@PathVariable String username,

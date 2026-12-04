@@ -13,8 +13,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.web.method.HandlerMethod;
 
 /**
- * B18: a client sort may only name fields the endpoint allows, so no list can
- * be ordered by email, password or a nested path such as appUser.email.
+ * A client sort may only name fields the endpoint allows, so no list can be
+ * ordered by email, password or a nested path such as appUser.email.
  */
 class SortWhitelistInterceptorTest {
 

@@ -29,9 +29,8 @@ public class NotificationResponse {
 	private Long entityId;
 
 	/*
-	 * Named "read" so the Lombok getter isRead() and this field form one
-	 * property; @JsonProperty sends it as "isRead", the key the frontend reads.
-	 * A field named isRead would go out as "read" (B50).
+	 * A field named isRead would be serialized as "read". Named "read", it forms
+	 * one property with Lombok's isRead(), and @JsonProperty sends "isRead".
 	 */
 	@JsonProperty("isRead")
 	private boolean read;

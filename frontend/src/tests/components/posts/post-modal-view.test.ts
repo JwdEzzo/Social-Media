@@ -15,7 +15,7 @@ const loaded: PostModalViewInput = {
 };
 
 describe("getPostModalView", () => {
-  // B6: a 404/403 leaves no post for this id, so a "ready" check that runs
+  // A 404/403 leaves no post for this id, so a "ready" check that runs
   // first shows "Loading post..." forever
   it("shows the error when the post fails to load", () => {
     expect(

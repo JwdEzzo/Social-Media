@@ -1,4 +1,3 @@
-// useProfileLogic.ts
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useDispatch } from "react-redux";

@@ -35,7 +35,6 @@ public class CommentReplyController {
 		this.commentReplyService = commentReplyService;
 	}
 
-	// Create Comment Reply
 	@PostMapping("/create-reply")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> createCommentReply(@Valid @RequestBody WriteReplyRequest requestDto,
@@ -45,7 +44,6 @@ public class CommentReplyController {
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
 
-	// GET: Reply Count on a Comment
 	@GetMapping("/comment/{commentId}/reply-count")
 	public ResponseEntity<Long> getReplyCount(@PathVariable Long commentId, Authentication authentication) {
 		Long count = commentReplyService.getReplyCount(commentId,
@@ -53,7 +51,6 @@ public class CommentReplyController {
 		return ResponseEntity.ok(count);
 	}
 
-	// Get Replies By CommentId, paginated — ?page=0&size=20&sort=createdAt,desc
 	@GetMapping("/comment/{commentId}")
 	public ResponseEntity<PagedModel<GetReplyResponse>> getRepliesByCommentId(@PathVariable Long commentId,
 	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
@@ -63,7 +60,6 @@ public class CommentReplyController {
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(commentReplies));
 	}
 
-	// Update Comment
 	@PutMapping("/edit-reply/{commentReplyId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> editCommentReply(@PathVariable Long commentReplyId,

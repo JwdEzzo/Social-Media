@@ -11,11 +11,9 @@ import { api, recordRequests, server } from "@/tests/support/server";
 function handleNothing() {}
 
 describe("ReplyCard", () => {
-  // Extended: as in CommentCard.test.tsx, the like handlers answer the
-  // initial load (not liked, 31) and then the refetch after the toggle
-  // (liked, 32). The reply-like endpoints are under /comment-reply-likes,
-  // not /comment-likes: wiring the reply's heart to the comment hook would
-  // like the parent comment instead.
+  // Extended: as in CommentCard.test.tsx (not liked, 31; then liked, 32).
+  // Reply likes live under /comment-reply-likes: wiring the comment hook
+  // would like the parent comment instead.
   it("the heart sends one like for this reply, and the refetched count shows", async () => {
     // Arrange
     let likeCalls = 0;

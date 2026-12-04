@@ -22,14 +22,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
 /**
- * Not tested:
- * <ul>
- * <li>{@code existsByRequesterIdAndTargetIdAndStatus} and {@code findByRequesterIdAndTargetId}: no
- * callers. (The second would also throw once a pair has history, since the partial index allows
- * several rows per pair.)</li>
- * <li>The unpaged {@code findAllByTargetIdAndStatus}: the same derived filter as the paged one
- * tested below.</li>
- * </ul>
+ * Not tested: {@code existsByRequesterIdAndTargetIdAndStatus} and
+ * {@code findByRequesterIdAndTargetId} (no callers), and the unpaged
+ * {@code findAllByTargetIdAndStatus} (same filter as the paged one).
  */
 class FollowRequestRepositoryTest extends RepositoryTestBase {
 
@@ -50,10 +45,8 @@ class FollowRequestRepositoryTest extends RepositoryTestBase {
 	// ---- insertPendingIfAbsent ----
 
 	/*
-	 * Native SQL skips FollowRequest's @PrePersist, which is what normally sets status and
-	 * createdAt, so the INSERT sets both. A null status would match none of the status-filtered
-	 * queries (the request would vanish from the target's inbox), and the requests page sorts on
-	 * created_at.
+	 * Native SQL skips @PrePersist, so the INSERT sets status and createdAt. A null status would
+	 * match no status-filtered query, so the request would vanish from the inbox.
 	 */
 	@Test
 	void insertPendingIfAbsent_insertsPendingRowWithCreatedAt_whenNoRequestYet() {
@@ -75,10 +68,8 @@ class FollowRequestRepositoryTest extends RepositoryTestBase {
 	}
 
 	/*
-	 * Two clicks on "Follow" for a private account: the second request is skipped (0), not an
-	 * error. The count afterwards checks the transaction is still usable: had the insert hit the
-	 * partial index without ON CONFLICT, Postgres would have aborted the transaction and this
-	 * query would fail.
+	 * Two clicks on "Follow" for a private account: the second is skipped (0), not an error. The
+	 * count afterwards proves the transaction was not aborted.
 	 */
 	@Test
 	void insertPendingIfAbsent_returnsZeroAndKeepsTransactionUsable_whenAlreadyPending() {

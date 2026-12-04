@@ -14,10 +14,9 @@ import { api, recordRequests, server } from "@/tests/support/server";
 // for anyone else.
 
 describe("FollowList on a private account you don't follow", () => {
-  // Extended: alice doesn't follow bob, who is private. The page must
-  // show the private notice and never ask for the list (user id 2's
-  // followers or followings): that request is a 403, and the page would
-  // show "Could not load profile" instead of the notice.
+  // Extended: alice doesn't follow private bob. The page must show the
+  // notice and never request the list: that's a 403, which would replace
+  // the notice with "Could not load profile".
   it.each([
     ["followers", "Follow bob002 to see their followers."],
     ["following", "Follow bob002 to see their following."],

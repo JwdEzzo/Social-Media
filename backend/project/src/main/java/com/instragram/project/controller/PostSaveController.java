@@ -22,7 +22,6 @@ public class PostSaveController {
 		this.postSaveService = postSaveService;
 	}
 
-	// POST : Toggle Save
 	@PostMapping("/post/{postId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> toggleSave(@PathVariable Long postId, Authentication authentication) {
@@ -33,14 +32,12 @@ public class PostSaveController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// GET : Get a Post's save count
 	@GetMapping("/post/{postId}/save-count")
 	public ResponseEntity<Long> getSaveCount(@PathVariable Long postId, Authentication authentication) {
 		long count = postSaveService.getSaveCount(postId, authentication == null ? null : authentication.getName());
 		return ResponseEntity.ok(count);
 	}
 
-	// GET boolean : Check if a user saved a post
 	@GetMapping("/post/{postId}/is-saved")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Boolean> isSavedByCurrentUser(@PathVariable Long postId, Authentication authentication) {

@@ -17,10 +17,9 @@ beforeEach(() => {
   vi.mocked(toast.error).mockClear();
 });
 
-// There are no optimistic updates: a toggle only sends the mutation, and the
-// heart and counts change when the invalidated queries refetch (the API
-// tests pin those). So the hook's own job is: one request per click, to the
-// right endpoint, no second one while it's in flight, and a toast on failure.
+// No optimistic updates: the heart and counts change when invalidated queries
+// refetch (the API tests pin those). The hook's job: one request per click,
+// none while in flight, a toast on failure.
 describe("usePostActions", () => {
   it.each([
     ["handleTogglePostLike", "POST /post-likes/post/5"],
@@ -60,10 +59,9 @@ describe("usePostActions", () => {
     await waitFor(() => expect(result.current.isTogglingPostLike).toBe(false));
   });
 
-  // A second click on the heart is a new event, and the hook has re-rendered
-  // with isTogglingPostLike true in between, so the guard drops it. Counted
-  // in requests because the guard's whole job is to *not* send: two toggles
-  // would like and immediately unlike.
+  // A second click is a new event, and the hook has re-rendered with
+  // isTogglingPostLike true, so the guard drops it. Counted in requests: two
+  // toggles would like and immediately unlike.
   it("a second click while the like is in flight sends nothing", async () => {
     // Arrange
     const response = gate();
@@ -90,11 +88,9 @@ describe("usePostActions", () => {
     expect(recorder.calls).toEqual(["POST /post-likes/post/5"]);
   });
 
-  // Pinned as it is: the guard reads isTogglingPostLike from the last
-  // render, so two calls before React re-renders both go out (usePendingIds
-  // guards with a ref for exactly this). Not reachable from the cards today:
-  // each click is its own browser event and the store update from the first
-  // re-renders the hook before the second (previous test).
+  // Pinned as it is: the guard reads isTogglingPostLike from the last render,
+  // so two calls before a re-render both go out (usePendingIds uses a ref for
+  // this). Not reachable from the cards.
   it("two calls in the same render both send", async () => {
     server.use(http.post(api("/*"), () => HttpResponse.json(null)));
     const recorder = recordRequests();

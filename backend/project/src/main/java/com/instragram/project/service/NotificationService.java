@@ -23,12 +23,9 @@ public class NotificationService {
 	private final NotificationRepository notificationRepository;
 	private final MappingMethods mappingMethods;
 
-	// Create notification by recepient, sender, type and entityId
-	// Internal — called in follow service , comment service , comment reply service
-	// and like service
 	public void createNotification(AppUser recipient, AppUser sender, NotificationType type, Long entityId) {
 
-		// Entities are already loaded by the calling service, no extra DB call needed
+		// Never notify users about their own actions
 		if (recipient.getId().equals(sender.getId()))
 			return;
 
@@ -41,14 +38,6 @@ public class NotificationService {
 		notificationRepository.save(notification);
 	}
 
-	/**
-	 * Get a page of a user's notifications. The {@code Pageable} carries the page
-	 * number, size and sort, and the returned {@link Page} carries the total count
-	 * so the caller can render pagination controls.
-	 * <p>
-	 * Read operations query by id directly, no AppUser fetch needed, to avoid heavy
-	 * DB calls.
-	 */
 	public Page<NotificationResponse> getNotificationsForUser(Long recipientId, Long requestingUserId,
 	      Pageable pageable) {
 		verifyOwnership(recipientId, requestingUserId);
@@ -62,12 +51,7 @@ public class NotificationService {
 		return notificationRepository.countByRecipientIdAndIsRead(recipientId, false);
 	}
 
-	/**
-	 * The notification bell dropdown: a fixed top-3, so it stays a {@code List}.
-	 * The query is already bounded, and a page number/size would have no meaning
-	 * here. Callers that need to walk the whole inbox use
-	 * {@link #getNotificationsForUser} instead.
-	 */
+	/** The bell dropdown's fixed top 3, so a List rather than a Page. */
 	public List<NotificationResponse> getLatest3Notifications(Long recipientId, Long requestingUserId) {
 		verifyOwnership(recipientId, requestingUserId);
 		List<Notification> notifications = notificationRepository
@@ -75,7 +59,6 @@ public class NotificationService {
 		return mappingMethods.convertListNotificationToListNotificationResponse(notifications);
 	}
 
-	// Mark as read operations
 	public void markAsRead(Long notificationId, Long requestingUserId) {
 		// Single query — checks existence and ownership together
 		if (!notificationRepository.existsByIdAndRecipientId(notificationId, requestingUserId)) {
@@ -104,15 +87,12 @@ public class NotificationService {
 		log.info("Successfully marked all notifications as read for user: {}", recipientId);
 	}
 
-	// Helper Method
 	private void verifyOwnership(Long recipientId, Long requestingUserId) {
 		if (!recipientId.equals(requestingUserId)) {
 			throw new ForbiddenException("You do not have permission to access these notifications.");
 		}
 	}
 
-	// Called when a like is removed : entityId identifies which post/comment was
-	// unliked
 	public void deleteEntityNotification(Long recipientId, Long senderId, NotificationType type, Long entityId) {
 		notificationRepository.deleteByRecipientIdAndSenderIdAndNotificationTypeAndEntityId(recipientId, senderId, type,
 		      entityId);

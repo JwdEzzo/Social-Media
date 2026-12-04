@@ -29,10 +29,9 @@ class FollowControllerTest extends WebLayerTestBase {
 	private FollowService followService;
 
 	/*
-	 * The follower is the caller and the account to follow is the path. Both are
-	 * Strings, so swapping them compiles and would make bobby123 follow
-	 * alice001 (or send bobby123 a request on alice001's behalf). The exact
-	 * verify is what catches that. 204 with no body.
+	 * The follower is the caller and the account is the path. Both are Strings,
+	 * so a swap compiles and would make bobby123 follow alice001; the exact
+	 * verify catches it.
 	 */
 	@Test
 	void toggleFollow_returns204AndPassesCallerAsFollowerAndPathAsTarget() throws Exception {
@@ -115,9 +114,8 @@ class FollowControllerTest extends WebLayerTestBase {
 
 	/*
 	 * Controller-only logic: the service answers null when nothing is pending,
-	 * and the controller turns that into 0 so the frontend always gets a number
-	 * ("0 means no request"). Without the fallback the body would be empty, and
-	 * the client's JSON parse of the response would fail.
+	 * and the controller sends 0 instead, so the response always parses as a
+	 * number.
 	 */
 	@Test
 	void pendingRequest_returnsZero_whenNoneIsPending() throws Exception {

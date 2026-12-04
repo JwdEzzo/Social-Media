@@ -12,18 +12,12 @@ import org.springframework.data.repository.query.Param;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
-	/**
-	 * Ordering comes from the Pageable so the caller can sort, hence no OrderBy in
-	 * the name
-	 */
+	/** Ordered by the Pageable, so the caller picks the sort. */
 	Page<Notification> findByRecipientId(Long recipientId, Pageable pageable);
 	List<Notification> findByRecipientIdAndIsRead(Long recipientId, boolean isRead);
 	long countByRecipientIdAndIsRead(Long recipientId, boolean isRead);
 	boolean existsByIdAndRecipientId(Long notificationId, Long recipientId);
 
-	/**
-	 * Delete by all three fields — uniquely identifies the notification
-	 */
 	void deleteByRecipientIdAndSenderIdAndNotificationTypeAndEntityId(Long recipientId, Long senderId,
 	      NotificationType type, Long entityId);
 
@@ -71,11 +65,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 	void deleteAllForReply(@Param("replyId") Long replyId, @Param("replyIdTypes") List<NotificationType> replyIdTypes);
 
 	/**
-	 * Notifications about everything deleting this account removes: its posts,
-	 * the comments on them or by it, and the replies under those comments or by
-	 * it. The FK cascades already take the ones it sent or received; this is for
-	 * the ones between two other users, like a like on someone else's reply under
-	 * one of its comments.
+	 * Notifications about everything this account's deletion removes. The FK
+	 * cascades take those it sent or received; this catches ones between two other
+	 * users, like a like on someone else's reply under one of its comments.
 	 */
 	@Modifying
 	@Query("""
@@ -95,8 +87,5 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 	      @Param("commentIdTypes") List<NotificationType> commentIdTypes,
 	      @Param("replyIdTypes") List<NotificationType> replyIdTypes);
 
-	/**
-	 * Get the first 3 notifications
-	 */
 	List<Notification> findFirst3ByRecipientIdOrderByCreatedAtDesc(Long recipientId);
 }

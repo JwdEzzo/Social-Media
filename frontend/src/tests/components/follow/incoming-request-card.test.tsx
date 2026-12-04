@@ -59,12 +59,9 @@ describe("IncomingRequestsCard", () => {
     expect(screen.queryByText("bob002")).toBeNull();
   });
 
-  // Extended: the rows have no accessible name of their own (a UserRow is
-  // plain divs), so a row's buttons are picked by position: the card keeps
-  // the server's order, so the first Accept is bob's (request 42) and the
-  // second is carol's (43). The response is held by a gate, so the test can
-  // look at the buttons while the accept is in flight: only bob's row is
-  // locked (both its buttons, they share one guard), carol's stays usable.
+  // Extended: rows have no accessible name, so buttons go by position
+  // (bob's request 42 first, carol's 43). The held response lets the test
+  // check that only bob's row is locked while the accept runs.
   it("Accept sends that request's accept and disables only that row while it runs", async () => {
     // Arrange
     const response = gate();

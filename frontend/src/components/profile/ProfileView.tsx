@@ -173,7 +173,6 @@ function ProfileView({ isOwnProfile }: ProfileViewProps) {
                   {isOwnProfile ? (
                     // Own Profile: Home Page button + Settings dropdown
                     <div>
-                      {/* Home Page Button */}
                       <Button
                         onClick={() =>
                           actions.navigate(`/home/${state.loggedInUsername}`)
@@ -204,7 +203,6 @@ function ProfileView({ isOwnProfile }: ProfileViewProps) {
                           </DropdownMenuLabel>
                           <DropdownMenuSeparator className="my-1" />
                           <DropdownMenuGroup>
-                            {/* Edit Profile */}
                             <DropdownMenuItem
                               className="cursor-pointer"
                               onClick={() =>
@@ -214,7 +212,6 @@ function ProfileView({ isOwnProfile }: ProfileViewProps) {
                               Edit Profile
                             </DropdownMenuItem>
 
-                            {/* Edit Credentials */}
                             <DropdownMenuItem
                               onClick={() =>
                                 actions.navigate("/me/edit-credentials")
@@ -242,7 +239,6 @@ function ProfileView({ isOwnProfile }: ProfileViewProps) {
                           </DropdownMenuGroup>
                           <DropdownMenuSeparator className="my-1" />
 
-                          {/* Log Out */}
                           <DropdownMenuItem
                             onClick={actions.handleLogout}
                             className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
@@ -266,7 +262,6 @@ function ProfileView({ isOwnProfile }: ProfileViewProps) {
                     </Button>
                   )}
 
-                  {/* Light / Dark Mode Toggle */}
                   <ModeToggle />
                 </div>
               </div>
@@ -388,10 +383,3 @@ function ProfileView({ isOwnProfile }: ProfileViewProps) {
 }
 
 export default ProfileView;
-
-// const activePosts =
-//   viewMode === "posts"            // Question 1: is the Posts tab active?
-//     ? state.sortedPosts           //   yes → use the user's own posts
-//     : viewMode === "liked"        //   no  → Question 2: is the Liked tab active?
-//       ? state.sortedLikedPosts    //           yes → use liked posts
-//       : state.sortedSavedPosts;   //           no  → only "saved" is left

@@ -88,7 +88,7 @@ class PostControllerTest extends WebLayerTestBase {
 		assertArrayEquals(new byte[]{4, 5, 6}, file.getValue().getBytes());
 	}
 
-	// B48: a post without its image is a 400 naming the part, not a 500, and the
+	// A post without its image is a 400 naming the part, not a 500, and the
 	// service is never asked to create an image-less post.
 	@Test
 	void uploadPost_returns400AndSkipsService_whenImagePartMissing() throws Exception {
@@ -134,12 +134,9 @@ class PostControllerTest extends WebLayerTestBase {
 	// ------------------------------------------------- public reads (viewer hand-off)
 
 	/*
-	 * Viewer hand-off, anonymous row. getPostById is a public GET, and the
-	 * service's privacy check treats a null viewer as "logged out" (private
-	 * accounts hidden). Catches getViewerUsername returning something else for an
-	 * anonymous caller, e.g. "anonymousUser" from an AnonymousAuthenticationToken,
-	 * which the service would look up as a real username. The response is checked
-	 * for imageData: the post's bytes are served by /image/{id}, never inlined.
+	 * Anonymous row: a null viewer reads as "logged out". Catches getViewerUsername
+	 * passing "anonymousUser", which the service would look up as a real user. The
+	 * bytes are never inlined.
 	 */
 	@Test
 	void getPostById_passesNullViewer_whenAnonymous() throws Exception {
@@ -408,10 +405,9 @@ class PostControllerTest extends WebLayerTestBase {
 	// ------------------------------------------------------------ edit / delete
 
 	/*
-	 * Edit is a multipart PUT bound to EditPostWithUploadRequest (a
-	 * @ModelAttribute, not a JSON body). Both form fields land on the DTO, and the
-	 * post id and the caller's name reach the service, which does the ownership
-	 * check. 204.
+	 * Edit is a multipart PUT bound to EditPostWithUploadRequest (@ModelAttribute, not
+	 * JSON): both form fields land on the DTO, and the post id and caller reach the
+	 * service. 204.
 	 */
 	@Test
 	void editPost_returns204AndBindsFormToRequest() throws Exception {

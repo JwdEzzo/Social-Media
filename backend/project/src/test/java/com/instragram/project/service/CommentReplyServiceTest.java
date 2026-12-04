@@ -41,20 +41,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 /**
- * Every collaborator is a mock. {@link MappingMethods} is mocked, so its real
- * code (including the comment lookup inside the request converter) is tested
- * in {@code MappingMethodsTest}. The privacy rule itself is
- * {@link FollowService#requireCanView}, tested in {@code FollowServiceTest}.
- * <p>
- * The cast: ali (id 1001) owns post 10, bob (id 1002) wrote comment 50 on it,
- * cara (id 1003) wrote reply 70 to bob's comment, dan (id 1004) is unrelated.
- * Three different people own the post, the comment and the reply, so every
- * rule has to pick the right one: privacy follows the POST owner, the
- * notification goes to the COMMENT owner, editing is for the REPLY owner.
- * <p>
- * The ids are above 127 on purpose: Java caches boxed {@code Long}s only up to
- * 127, so an ownership check that compares ids with {@code ==} fails here
- * instead of passing by luck.
+ * Every collaborator is a mock. Post, comment and reply have different owners,
+ * so each rule must pick the right one. Ids are above 127: Java caches boxed
+ * Longs only up to 127, so an {@code ==} id check fails here.
  */
 @ExtendWith(MockitoExtension.class)
 class CommentReplyServiceTest {
@@ -112,9 +101,8 @@ class CommentReplyServiceTest {
 	}
 
 	// A second object for the same row, as a separate query would load it.
-	// AppUser has no equals, so only an id comparison can tell these are the
-	// same user. Long.valueOf above 127 builds a new Long, so the copy's id is
-	// a different object too and an `==` comparison of the ids fails.
+	// AppUser has no equals and ids above 127 are distinct Longs, so only a
+	// real id comparison matches.
 	private static AppUser loadedAgain(AppUser original) {
 		return user(Long.valueOf(original.getId().longValue()), original.getUsername());
 	}
@@ -122,11 +110,9 @@ class CommentReplyServiceTest {
 	// ---------------------------------------------------------------- create
 
 	/**
-	 * Privacy is checked against the POST owner (ali) and the notification goes
-	 * to the COMMENT owner (bob); with one person in both roles either mix-up
-	 * would pass. The save stub returns a different object with id 88, so
-	 * notifying with the pre-save reply (id null) would fail the exact-argument
-	 * verify: deleting a reply removes only the notifications carrying its id.
+	 * Privacy is checked against the post owner, the notification goes to the
+	 * comment owner. The save returns id 88, so notifying with the pre-save
+	 * reply (id null) fails the verify.
 	 */
 	@Test
 	void createCommentReply_savesAndNotifiesCommentOwner_whenViewerCanSeePost() {
@@ -221,11 +207,9 @@ class CommentReplyServiceTest {
 	// ---------------------------------------------------------------- read
 
 	/**
-	 * The service maps the page itself, and the total must survive the mapping
-	 * for pagination. Page size 1 with total 5 on purpose: PageImpl resets the
-	 * total to the content size when a first page isn't full, so with size 10 a
-	 * rewrite to {@code new PageImpl<>(list)} would also report 1 and this test
-	 * couldn't tell.
+	 * The total must survive the mapping. Size 1, total 5: PageImpl resets the
+	 * total when a first page isn't full, which would hide a
+	 * {@code new PageImpl<>(list)} rewrite.
 	 */
 	@Test
 	void findByCommentId_returnsMappedPageWithTotal_whenViewerCanSeePost() {
@@ -317,10 +301,8 @@ class CommentReplyServiceTest {
 	// ---------------------------------------------------------------- edit
 
 	/**
-	 * editCommentReply never calls save: the reply was loaded inside the
-	 * transaction, so JPA writes the change at commit (dirty checking). With a
-	 * mocked repository there is nothing to verify, so this test can only prove
-	 * the loaded entity got the new text; that the flush happens is JPA's job.
+	 * editCommentReply relies on dirty checking (no save), so with a mocked
+	 * repository this can only prove the loaded entity got the new text.
 	 */
 	@Test
 	void editCommentReply_updatesContent_whenCallerIsReplyAuthor() {

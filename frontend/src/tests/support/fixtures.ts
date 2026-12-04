@@ -11,12 +11,9 @@ import type {
   NotificationResponse,
 } from "@/types/response-types";
 
-// Response bodies as the backend sends them, typed with the frontend's own
-// types. Each builder names the backend test that pins its JSON keys: the
-// frontend type, the backend DTO and that test must agree, or the UI is being
-// tested against a payload the server never sends (B50 was exactly that).
-// Pass overrides for the fields a test cares about; the rest are plausible
-// defaults.
+// Response bodies as the backend sends them, typed with the frontend's types. Each
+// builder names the backend test that pins its JSON keys; all three must agree.
+// Pass overrides for the fields a test cares about.
 
 // POST /users/login. Backend: AppUserControllerTest (token, username, and
 // that password is absent); fields match
@@ -98,8 +95,7 @@ export function aReply(overrides: Partial<GetReplyResponse> = {}) {
 }
 
 // Backend: NotificationControllerTest (id, sender.username, notificationType,
-// entityId, createdAt, and isRead: notifications_serialiseReadFlagAsIsRead,
-// B50).
+// entityId, createdAt, and isRead: notifications_serialiseReadFlagAsIsRead).
 export function aNotification(overrides: Partial<NotificationResponse> = {}) {
   return {
     id: 1,
@@ -112,10 +108,9 @@ export function aNotification(overrides: Partial<NotificationResponse> = {}) {
   } satisfies NotificationResponse;
 }
 
-// Backend: FollowRequestControllerTest (content[0].requestId,
-// requesterUsername, targetUsername, status, createdAt); fields match
-// dto/follow/response/FollowRequestResponse.java. Defaults to bob002 asking
-// alice001.
+// Backend: FollowRequestControllerTest (content[0].requestId, requesterUsername,
+// targetUsername, status, createdAt); fields match
+// dto/follow/response/FollowRequestResponse.java. bob002 asks alice001.
 export function aFollowRequest(overrides: Partial<FollowRequestResponse> = {}) {
   return {
     requestId: 42,

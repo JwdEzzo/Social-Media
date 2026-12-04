@@ -39,18 +39,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 /**
- * Every collaborator is a mock. {@link MappingMethods} is mocked, so its real
- * code (including the post lookup inside the request converter) is tested in
- * {@code MappingMethodsTest}. The privacy rule itself is
- * {@link FollowService#requireCanView}, tested in {@code FollowServiceTest};
- * here it is only checked that the right owner is passed to it and that a
- * refusal stops the method.
- * <p>
- * The cast: ali (id 1001) owns post 10, bob (id 1002) commented on it (comment
- * 50), cara (id 1003) is unrelated. The ids are above 127 on purpose: Java
- * caches boxed {@code Long}s only up to 127, so ids this large make an
- * ownership check that compares {@code Long}s with {@code ==} fail instead of
- * passing by luck.
+ * Every collaborator is a mock. Ids are above 127 on purpose: Java caches boxed
+ * Longs only up to 127, so an ownership check comparing ids with {@code ==}
+ * fails here instead of passing by luck.
  */
 @ExtendWith(MockitoExtension.class)
 class CommentServiceTest {
@@ -102,9 +93,8 @@ class CommentServiceTest {
 	}
 
 	// A second object for the same row, as a separate query would load it.
-	// AppUser has no equals, so only an id comparison can tell these are the
-	// same user. Long.valueOf above 127 builds a new Long, so the copy's id is
-	// a different object too and an `==` comparison of the ids fails.
+	// AppUser has no equals and ids above 127 are distinct Longs, so only a real
+	// id comparison matches.
 	private static AppUser loadedAgain(AppUser original) {
 		return user(Long.valueOf(original.getId().longValue()), original.getUsername());
 	}
@@ -112,11 +102,9 @@ class CommentServiceTest {
 	// ---------------------------------------------------------------- create
 
 	/**
-	 * The notification must carry the SAVED comment's id: deleting a comment
-	 * removes only the notifications whose entityId is its id. The
-	 * mapper's output has no id yet, so the save stub returns a different object
-	 * with id 77; notifying with the pre-save entity would send entityId null and
-	 * fail the exact-argument verify.
+	 * The notification must carry the SAVED comment's id, since deletes match on
+	 * it. The save stub returns id 77, so notifying with the pre-save entity
+	 * fails the verify.
 	 */
 	@Test
 	void createComment_savesAndNotifiesPostOwner_whenViewerCanSeePost() {
@@ -355,12 +343,9 @@ class CommentServiceTest {
 	// ---------------------------------------------------------------- delete
 
 	/**
-	 * The notifications (the comment's own, its likes, its replies and their
-	 * likes) must go first. The reply notifications are found through a subquery
-	 * on the comment's replies, and deleting the comment cascades to those
-	 * replies in the database, so deleting the comment first would leave the
-	 * reply notifications behind for good. The caller is {@link #loadedAgain} so
-	 * the check has to compare ids, not instances.
+	 * Notifications go first: the reply ones are found through the comment's
+	 * replies, which the DB cascade removes with the comment. The caller is
+	 * {@link #loadedAgain}, so ids are compared.
 	 */
 	@Test
 	void deleteCommentByPostOrCommentOwner_deletesNotificationsThenComment_whenCallerIsAuthor() {

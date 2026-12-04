@@ -274,17 +274,10 @@ describe("userApi cache invalidation", () => {
     expect(refetched).toEqual([]);
   });
 
-  // B54. A password change bumps tokenVersion, so the old token dies just
-  // like after a rename, but the username stays the same and /users/me
-  // refetches. It used to refetch at once, with the old token, through
-  // invalidatesTags; EditCredentials swapped in the new token right after
-  // unwrap() resolved, before that 401 came back, so baseQueryWithReauth saw
-  // a token in the store and logged the user out. The mutation now stores
-  // the new session itself and only then invalidates.
-  //
-  // The /users/me handler stands for the server: it accepts the old token
-  // until the password changes, and only the new one after.
-  it("B54: a password-only change keeps the user logged in", async () => {
+  // A password change kills the old token but keeps the username, so /users/me
+  // refetches. The mutation must store the new session before invalidating, or that
+  // refetch 401s and logs the user out.
+  it("a password-only change keeps the user logged in", async () => {
     // Arrange
     let passwordChanged = false;
     server.use(
@@ -347,13 +340,10 @@ describe("userApi cache invalidation", () => {
     expect(refetched).toEqual(["GET /users/username/alice001"]);
   });
 
-  // B55. Going public makes the server accept every pending request
-  // (AppUserService.toggleAccountStatus -> followService.acceptAllPendingRequests),
-  // exactly what acceptFollowRequest does one at a time. The toggle used not
-  // to invalidate what accepting changes, so alice's own profile kept the
-  // old follower count, followers list, request count and the "sent you a
-  // follow request" notifications until a reload.
-  it("B55: going public refetches the follower count, followers, requests and notifications", async () => {
+  // Going public makes the server accept every pending request
+  // (AppUserService.toggleAccountStatus), so the toggle must refetch what
+  // acceptFollowRequest does: follower count and list, requests, notifications.
+  it("going public refetches the follower count, followers, requests and notifications", async () => {
     answerUsers();
     server.use(
       http.patch(api("/users/toggle-account-status"), () =>

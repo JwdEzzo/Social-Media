@@ -25,21 +25,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * <b>Why ids collide on purpose.</b> {@code entity_id} has no FK and holds a post, comment or
- * reply id depending on the type. Posts, comments and replies have separate sequences, so in a
- * real database "post 7", "comment 7" and "reply 7" all exist. A delete that matched
- * {@code entity_id} without its type would wipe notifications about unrelated content. With
- * non-colliding test ids such a bug would pass, so {@link #alignIdSequences()} moves the three
- * sequences to the same value and each test persists in an order that makes the ids it cares
- * about equal. Each such test asserts the collision first, so it cannot pass vacuously.
- *
- * <p>
- * The type lists passed in are copied from {@code NotificationService} (which entityId each type
- * holds); the query is only correct together with them.
- *
- * <p>
- * Not tested (plain derived): {@code findByRecipientId} (sorting comes from the Pageable),
- * {@code deleteByRecipientIdAndSenderIdAndNotificationType}.
+ * {@code entity_id} has no FK and holds a post, comment or reply id, whose sequences overlap in a
+ * real DB. {@link #alignIdSequences()} makes the ids collide on purpose, and each test asserts
+ * the collision first, so a delete that ignored the type fails.
  */
 class NotificationRepositoryTest extends RepositoryTestBase {
 
@@ -99,10 +87,9 @@ class NotificationRepositoryTest extends RepositoryTestBase {
 	// ---- deleteAllForPost ----
 
 	/*
-	 * Deleting post P must drop the notifications about P, its comments and their replies, and
-	 * nothing else. Collisions (persist order sets them): P, the other post's comment and that
-	 * comment's reply all share id N; P's comment and reply share id N + 1 with the other post.
-	 * So each surviving row has the same entity_id as a deleted one and differs only by type.
+	 * Deleting post P drops notifications about P, its comments and their replies, nothing else.
+	 * The persist order makes each surviving row share an entity_id with a deleted one, so only
+	 * the type tells them apart.
 	 */
 	@Test
 	void deleteAllForPost_deletesOnlyThatPostsTree_whenIdsCollideAcrossTypes() {
@@ -142,10 +129,8 @@ class NotificationRepositoryTest extends RepositoryTestBase {
 	// ---- deleteAllForComment ----
 
 	/*
-	 * Deleting comment C drops C's own notifications and those of its replies. Collisions: C, the
-	 * post and the sibling comment's reply share id N; C's reply and the sibling comment share
-	 * N + 1. The sibling is on the same post, so a reply subquery that filtered by post instead of
-	 * by comment would also take the sibling's reply.
+	 * Deleting comment C drops its own and its replies' notifications. The sibling comment is on
+	 * the same post, so a reply subquery filtered by post would also take the sibling's reply.
 	 */
 	@Test
 	void deleteAllForComment_deletesOnlyThatCommentsTree_whenIdsCollideAcrossTypes() {
@@ -181,9 +166,7 @@ class NotificationRepositoryTest extends RepositoryTestBase {
 
 	/*
 	 * Why CommentService deletes notifications before the comment: the replies cascade away with
-	 * the comment (@OnDelete), so the reply subquery then finds nothing and the reply
-	 * notifications are orphaned. This pins the hazard; reordering the service calls would bring
-	 * it back.
+	 * it (@OnDelete), so the reply subquery would find nothing. This pins the hazard.
 	 */
 	@Test
 	void deleteAllForComment_leavesReplyNotifications_whenCommentAlreadyDeleted() {

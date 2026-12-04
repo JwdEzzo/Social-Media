@@ -40,7 +40,6 @@ const CommentCard = memo(
     focusRef,
   }: CommentCardProps) => {
     const { isMe } = useCurrentUser();
-    // Each comment now has its own showReplies state
     const [showReplies, setShowReplies] = useState(false);
 
     const {
@@ -58,10 +57,6 @@ const CommentCard = memo(
     );
 
     const [deleteComment] = useDeleteCommentMutation();
-
-    // // highlight the comment being edited
-    // const isCommentBeingEdited =
-    //   editMode.isEditing && editMode.commentId === comment.id;
 
     const handleDeleteComment = useCallback(async () => {
       try {
@@ -100,7 +95,6 @@ const CommentCard = memo(
     return (
       <div className={`py-2.5`}>
         <div className="flex items-start gap-3">
-          {/* Profile Picture */}
           <UserAvatar
             src={comment.appUser.profilePictureUrl}
             alt={comment.appUser.username}
@@ -206,7 +200,6 @@ const CommentCard = memo(
                         postUsername={postUsername}
                         comment={comment}
                         onEditReply={onEditReply}
-                        //
                       />
                     ))}
                     {hasMoreReplies && (

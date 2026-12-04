@@ -20,7 +20,6 @@ public class CommentReplyLikeController {
 		this.commentReplyLikeService = commentReplyLikeService;
 	}
 
-	// POST : Toggle Like
 	@PostMapping("/comment-reply/{commentReplyId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> toggleLike(@PathVariable Long commentReplyId, Authentication authentication) {
@@ -29,7 +28,6 @@ public class CommentReplyLikeController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// GET : Get a Comment Reply's like count
 	@GetMapping("/comment-reply/{commentReplyId}/like-count")
 	public ResponseEntity<Long> getLikeCount(@PathVariable Long commentReplyId, Authentication authentication) {
 		long count = commentReplyLikeService.getLikeCount(commentReplyId,
@@ -37,7 +35,6 @@ public class CommentReplyLikeController {
 		return ResponseEntity.ok(count);
 	}
 
-	// GET boolean : Check if a user liked a comment reply
 	@GetMapping("/comment-reply/{commentReplyId}/is-liked")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Boolean> isLikedByCurrentUser(@PathVariable Long commentReplyId,

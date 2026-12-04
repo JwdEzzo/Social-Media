@@ -8,10 +8,9 @@ import { gate } from "@/tests/support/gate";
 import { renderWithProviders } from "@/tests/support/render";
 import { api, recordRequests, server } from "@/tests/support/server";
 
-// Which label shows for which status is getFollowButtonState's job (pinned
-// in follow-button-state.test.ts). These tests check the wiring: the status
-// comes from the two queries, a click sends the request the state names,
-// and hovering a pending request turns it into Cancel.
+// Labels per status are pinned in follow-button-state.test.ts. These tests
+// check the wiring: status from the two queries, the request a click sends,
+// and hover turning Pending into Cancel.
 
 const loggedIn = { auth: { username: "alice001" } };
 
@@ -38,11 +37,9 @@ function serveStatus({
 }
 
 describe("FollowButton", () => {
-  // Extended: bob is private, so following him creates a request rather
-  // than a follow. The pending-request handler answers 0 on its first call
-  // and 42 on the second: the second call is the refetch that the toggle's
-  // invalidation triggers, and it's the only way the button learns about
-  // the request (there's no optimistic update).
+  // Extended: bob is private, so Follow creates a request. The
+  // pending-request handler answers 0, then 42: the second call is the
+  // toggle's refetch, the button's only way to learn about the request.
   it("Follow sends the toggle, and the refetched pending request shows Pending", async () => {
     // Arrange
     serveStatus({ pendingIds: [0, 42] });

@@ -1,13 +1,8 @@
 import { setupServer } from "msw/node";
 
-// One msw server for the whole suite, started in setup.ts. It has no default
-// handlers: each test declares the responses it needs with `server.use(...)`,
-// and setup.ts resets them after every test. A request nothing answers fails
-// the test (see setup.ts), so a test can't quietly depend on an endpoint it
-// never mocked.
-//
-// msw patches the global `fetch`, which is what RTK Query's `fetchBaseQuery`
-// calls, so the real api slices, base query and middleware all run.
+// One msw server for the suite, with no default handlers: each test declares its
+// responses with `server.use(...)`, and an unanswered request fails the test. It
+// patches fetch, so the real api slices run.
 export const server = setupServer();
 
 // Requests no handler answered, as "GET http://...". setup.ts fails the test in
@@ -37,11 +32,9 @@ export interface RecordedRequest {
   body: unknown;
 }
 
-// Records every request the server sees, in the order they were sent, the
-// way followApi.test.ts records paths with its fetch stub. Call it before the
-// code under test runs; `clear()` drops what the initial loads sent, so a test
-// can look at only what a mutation refetched. setup.ts stops every recorder
-// after each test.
+// Records every request in order. Call it before the code under test; `clear()`
+// drops the initial loads, so a test sees only what a mutation refetched. setup.ts
+// stops every recorder after each test.
 type StartListener = Parameters<typeof server.events.on<"request:start">>[1];
 const activeRecorders = new Set<StartListener>();
 

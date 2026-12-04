@@ -70,22 +70,17 @@ export function flattenPages<T>(
 
 /**
  * Turns an infinite query result into what a list renders:
- * - items: every loaded page flattened into one array, memoized so its identity only
- *   changes when a page is added or refetched
- * - loadMore: fetches the next page; the guards stop duplicate requests when it's
- *   called repeatedly (Virtuoso's endReached, an IntersectionObserver, ...)
- * - isLoadingFirstPage: true while the first page for the current arg is loading,
- *   including when the arg changes (e.g. a new search); false during loadMore and refetches
+ * - items: every loaded page in one array, de-duplicated; identity only changes when a
+ *   page is added or refetched
+ * - loadMore: fetches the next page; guarded against repeated calls (endReached, observers)
+ * - isLoadingFirstPage: also true when the arg changes (a new search); false on loadMore
  * - totalElements: the server-side total, not just what's loaded
- * - isListError: the list itself failed (first page or a refetch) - show a full error.
- *   Use this instead of the query's isError, which is also true when only "load more"
- *   failed and would throw away the pages already on screen.
- * - isLoadMoreError: only the next page failed - keep the list and offer an inline
- *   retry (LoadMoreTrigger's isError) instead of re-requesting it automatically
+ * - isListError: the list itself failed; use it instead of isError, which is also true
+ *   when only "load more" failed
+ * - isLoadMoreError: only the next page failed; keep the list and offer a retry
  *
- * Rows are de-duplicated by `id`. Rows without one name their id field instead,
- * e.g. usePagedList(requestsQuery, "requestId"); a field name, not a function, so
- * passing it inline doesn't change `items` on every render.
+ * Rows without an `id` name their id field, e.g. usePagedList(query, "requestId"):
+ * a field name, not a function, so passing it inline keeps `items` stable.
  */
 export function usePagedList<T extends { id: number | string }>(
   query: PagedQueryResult<T>,
@@ -124,11 +119,3 @@ export function usePagedList<T>(
     totalElements: data?.pages[0]?.page.totalElements ?? 0,
   };
 }
-
-// data = {
-//   pages: [
-//     { content: [post1, ...post10],  page: { number: 0, totalPages: 4, totalElements: 37 } },
-//     { content: [post11, ...post20], page: { number: 1, ... } },
-//   ],
-//   pageParams: [0, 1],
-// }

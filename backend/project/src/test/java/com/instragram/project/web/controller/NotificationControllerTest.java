@@ -35,11 +35,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * The controller resolves the caller's username to an id once per request
- * ({@code appUserService.getUserByUsername(name).getId()}) and passes that id to
- * the service, as the recipient and as the requesting user. The caller here is
- * alice001 with id 1; notification ids are kept different (77) so a swapped
- * pair of Long arguments shows up in the verify.
+ * The controller resolves the caller's name to an id and passes it as recipient
+ * and requester. The caller is alice001 (id 1); notification ids differ (77), so
+ * swapped Longs show in the verify.
  */
 @WebMvcTest(NotificationController.class)
 class NotificationControllerTest extends WebLayerTestBase {
@@ -68,12 +66,9 @@ class NotificationControllerTest extends WebLayerTestBase {
 	// ------------------------------------------------------------------- lists
 
 	/*
-	 * The full list: the caller's id (not their name) is passed as both
-	 * recipient and requester, with the @PageableDefault (size 10, newest
-	 * first). The response is checked key by key against what the frontend
-	 * reads (types/response-types.ts); the read flag has its own test below
-	 * (B50). The sender is a GetUserResponse, so its email, password and
-	 * tokenVersion must not appear.
+	 * The full list: the caller's id as recipient and requester, with the
+	 * @PageableDefault. Checked key by key against types/response-types.ts; the
+	 * sender's private fields must not appear.
 	 */
 	@Test
 	void getNotifications_passesCallerIdTwiceAndDefaultPageable() throws Exception {
@@ -159,13 +154,9 @@ class NotificationControllerTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * The read flag must reach the client under the key the frontend reads:
-	 * isRead (types/response-types.ts; the dropdown and the notification page
-	 * highlight entries with !notification.isRead). Lombok's getter for a
-	 * boolean field named isRead is isRead(), from which Jackson derives the
-	 * property "read", so the JSON had "read" and no "isRead", and every
-	 * notification looked unread on the frontend (B50). Asserting "read" absent
-	 * as well catches a fix that adds the right key but leaves the old one.
+	 * The read flag must reach the client as isRead, the key the frontend reads.
+	 * Lombok's isRead() getter makes Jackson call it "read" by default, so "read"
+	 * is asserted absent too.
 	 */
 	@Test
 	void notifications_serialiseReadFlagAsIsRead() throws Exception {
@@ -194,10 +185,9 @@ class NotificationControllerTest extends WebLayerTestBase {
 	// ---------------------------------------------------------------- mark read
 
 	/*
-	 * markAsRead takes (notificationId, requestingUserId), two Longs. Swapped,
-	 * it would mark notification 1 as read on behalf of user 77, and the
-	 * service's ownership check would compare the wrong ids. The distinct values
-	 * (77 and 1) make the order observable. 204 with no body.
+	 * markAsRead takes (notificationId, requestingUserId), two Longs; swapped, the
+	 * ownership check compares the wrong ids. The distinct values 77 and 1 make
+	 * the order observable.
 	 */
 	@Test
 	void markAsRead_returns204AndPassesNotificationIdThenCallerId() throws Exception {

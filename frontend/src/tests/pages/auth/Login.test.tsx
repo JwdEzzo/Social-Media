@@ -9,11 +9,9 @@ import { startAt } from "@/tests/support/location-probe";
 import { renderWithProviders } from "@/tests/support/render";
 import { api, recordRequests, server } from "@/tests/support/server";
 
-// Where a failed login's message goes is describeLoginError's decision
-// (login-error.test.ts); these tests check the form shows it there. A
-// field's error is found as that input's accessible description (the form
-// links the message to the input with aria-describedby), the banner by its
-// alert role.
+// Where a login error goes is describeLoginError's call
+// (login-error.test.ts); these check the form shows it there: a field error
+// as its input's accessible description, the banner by its alert role.
 
 afterEach(() => localStorage.clear());
 
@@ -54,9 +52,9 @@ describe("Login", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  // The login throttle (429) isn't a wrong password: telling the user so
-  // would send them retyping a correct password into a lockout. It goes in
-  // the banner (which text it shows is the B56 test below).
+  // The login throttle (429) isn't a wrong password: saying so would send
+  // the user retyping a correct password into a lockout. It goes in the
+  // banner (the next test pins its text).
   it("puts a 429 in the banner and leaves the password alone", async () => {
     // Arrange
     serveLogin(() =>
@@ -80,13 +78,9 @@ describe("Login", () => {
   });
 
   // The banner carries the server's own message ("try again in a minute" is
-  // the useful part). It used to show "Couldn't log in. Please try again.":
-  // authApi's plain fetchBaseQuery handed the component RTK's raw error,
-  // `{ status, data: { message } }`, and describeLoginError's
-  // getErrorMessage reads a top-level `message`, which only the normalised
-  // ApiError has (B56). This goes through the real endpoint, so it catches
-  // the shape login-error.test.ts can only assume.
-  it("B56: a 429 shows the server's throttle message, not the generic fallback", async () => {
+  // the useful part). Through the real endpoint, so it catches an error
+  // shape that login-error.test.ts can only assume.
+  it("a 429 shows the server's throttle message, not the generic fallback", async () => {
     // Arrange
     serveLogin(() =>
       HttpResponse.json(
@@ -128,12 +122,9 @@ describe("Login", () => {
     expect(recorder.calls).toEqual(["POST /users/login"]);
   });
 
-  // Extended: the login form's only client-side check is "both filled in"
-  // (a username of spaces counts as empty), and it works by disabling the
-  // submit button, not through the schema. Pressing Enter in the password
-  // field submits the form through that button, so a disabled button must
-  // mean no request at all. Counted on the request log, since sending
-  // nothing is the whole point.
+  // Extended: the only client-side check is "both filled in" (spaces count
+  // as empty), done by disabling the submit button. Enter in the password
+  // field submits through it, so no request may go out.
   it("sends nothing while the username is blank, even on Enter", async () => {
     // Arrange
     const recorder = recordRequests();

@@ -148,10 +148,9 @@ export const userApi = api.injectEndpoints({
         method: "PUT",
         body: newCredentials,
       }),
-      // No invalidatesTags: those refetch as soon as the response lands, still
-      // carrying the old token, which a rename or a password change has just
-      // killed. That 401 logged the user out (B54). The new session goes into the
-      // store first, then the profile and lists refetch with it.
+      // No invalidatesTags: they would refetch at once with the old token, which a
+      // rename or password change has just killed, and that 401 logs the user out.
+      // The new session goes into the store first, then the profile and lists refetch.
       async onQueryStarted({ currentUsername }, { dispatch, queryFulfilled }) {
         let session: LoginResponse;
         try {
@@ -183,10 +182,8 @@ export const userApi = api.injectEndpoints({
         { type: "User", id: username },
         { type: "UserList", id: "ALL" },
         { type: "UserList", id: "EXCLUDED" },
-        // Going public makes the server accept every pending request at once
-        // (B55): the same tags acceptFollowRequest invalidates for one, so the
-        // follower count and list, the incoming requests and the "requested to
-        // follow you" notifications refresh. Harmless on a switch to private.
+        // Going public makes the server accept every pending request at once, so
+        // refresh what acceptFollowRequest refreshes for one. Harmless on a switch to private.
         { type: "Follow", id: "REQUESTS" },
         { type: "Follow", id: "COUNT" },
         { type: "User", id: "LIST" },

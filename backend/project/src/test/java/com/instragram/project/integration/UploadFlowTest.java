@@ -21,25 +21,9 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Post images and profile pictures from upload to the bytes the image endpoints serve.
- *
- * <p>
- * <b>Why the whole stack.</b> {@code ImageUploadValidatorTest} proves Tika's detection on byte
- * arrays and {@code PostServiceTest} / {@code AppUserServiceTest} see the validator and
- * repositories as mocks. Neither shows the bytes surviving the multipart parse, the
- * {@code bytea} column and the {@code Resource} response unchanged, or a rejected file rolling
- * back what the same transaction already changed.
- *
- * <p>
- * Every file is sent with the client content type {@code application/octet-stream}, so a stored
- * {@code image/png} can only have come from the bytes (B23: the type is detected, never taken
- * from the client). The images are real ones written by {@code ImageIO}, a few dozen bytes each.
- *
- * <p>
- * <b>Not here:</b> the 413 for a file over {@code max-file-size}. MockMvc builds the multipart
- * request itself and never runs the container's size check, and a {@code RANDOM_PORT} test would
- * start a second context. {@code GlobalExceptionHandlerTest.maxUploadSize_returns413NamingConfiguredLimit}
- * covers the mapping.
+ * Images from upload to the bytes the image endpoints serve. Files are sent as
+ * {@code application/octet-stream}, so a stored {@code image/png} can only come from the bytes.
+ * The 413 lives in {@code GlobalExceptionHandlerTest}: MockMvc skips the container's size check.
  */
 class UploadFlowTest extends IntegrationTestBase {
 
@@ -89,10 +73,8 @@ class UploadFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice edits her post with a GIF: the caption changes, the image endpoint now serves the GIF
-	 * as {@code image/gif}, and the post still has one {@code post_images} row, the same one,
-	 * updated in place. Catches an edit that inserts a second row (the unique {@code post_id} would
-	 * turn it into a 500) or keeps serving the old bytes.
+	 * An edit with a GIF serves the GIF and updates the same {@code post_images} row in place.
+	 * Catches an insert (the unique {@code post_id} would make it a 500) or stale bytes.
 	 */
 	@Test
 	void editWithNewImage_replacesItInPlace() throws Exception {
@@ -114,15 +96,8 @@ class UploadFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * An edit with a new caption and a rejected file is refused with 400, and the caption is
-	 * <b>not</b> changed either. Catches a caption change that commits even though its request
-	 * failed.
-	 *
-	 * <p>
-	 * <b>Why the whole stack.</b> {@code updatePostWithUpload} sets the new description on the
-	 * managed post before {@code applyImage} rejects the file. Only the rollback of the
-	 * {@code @Transactional} method (the {@code BadRequestException} is unchecked) stops that change
-	 * from being flushed. The service test with mocked repositories has no transaction to roll back.
+	 * An edit with a new caption and a rejected file is a 400 and the caption does not change: the
+	 * description is set before the file is checked, so only the transaction rollback undoes it.
 	 */
 	@Test
 	void editWithRejectedImage_rollsBackTheCaptionToo() throws Exception {
@@ -141,11 +116,8 @@ class UploadFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice uploads a profile picture, then replaces it: the preview serves the new bytes and type,
-	 * she has exactly one {@code profile_pictures} row, and her account is flagged as having one.
-	 * Catches a replace that adds a row (the unique {@code app_user_id} would make it a 500), a
-	 * preview still serving the first picture, and a missing flag (the frontend shows the default
-	 * avatar without it).
+	 * Uploading then replacing a profile picture serves the new bytes, keeps one row and sets the
+	 * account's flag (without it the frontend shows the default avatar).
 	 */
 	@Test
 	void profilePicture_uploadThenReplace_keepsOneRow_andThePreviewServesTheNewOne() throws Exception {

@@ -5,15 +5,9 @@
 export type FieldErrors = Record<string, string[]>;
 
 /**
- * The body of any failed request, as `GlobalExceptionHandler` renders it. Reach it through
- * a hook's `error.data`, or the `error` of a `catch` around `.unwrap()`.
- *
- * There is deliberately no success counterpart: successful responses are not enveloped, so
- * an endpoint's result type is its payload (`LoginResponse`, `PagedModel<GetUserResponse>`)
- * and needs no `transformResponse`.
- *
- * Note that a failure is not guaranteed to take this shape - a backend that never answered
- * yields `{ status: "FETCH_ERROR" }` with no `data` at all, so guard before reading `message`.
+ * The body of any failed request, as `GlobalExceptionHandler` renders it. Successes
+ * aren't enveloped, so an endpoint's result type is its payload. A request that never
+ * reached the backend (`FETCH_ERROR`) has no `data`, so guard before reading `message`.
  */
 export interface ApiErrorResponse {
   success: false;

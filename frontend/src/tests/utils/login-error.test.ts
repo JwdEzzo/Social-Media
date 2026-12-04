@@ -5,8 +5,8 @@ import {
 } from "@/utils/login-error";
 
 // Errors as toApiError normalizes them (ApiError: status + message). authApi's
-// base query does that too since B56 (authApi.test.ts pins it).
-describe("describeLoginError (B31)", () => {
+// base query does that too (authApi.test.ts pins it).
+describe("describeLoginError", () => {
   it("a 401 is a wrong username or password, shown under the password", () => {
     expect(
       describeLoginError({

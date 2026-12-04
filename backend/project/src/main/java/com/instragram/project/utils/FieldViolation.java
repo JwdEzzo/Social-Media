@@ -6,8 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Used when the user violates one or more fields in a request body. <br>
- * Carries the error message for a single violated field. <br>
+ * The error message for one request field.
+ * <p>
  * {@code String} field <br>
  * {@code String} message
  */

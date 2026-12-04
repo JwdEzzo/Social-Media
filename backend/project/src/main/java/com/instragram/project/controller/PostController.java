@@ -49,7 +49,6 @@ public class PostController {
 		this.appUserRepository = appUserRepository;
 	}
 
-	// POST: create post with image upload
 	@PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> uploadPost(
@@ -60,9 +59,6 @@ public class PostController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// GET : Get posts of a private account followed by the current user , show null
-	// to non-followers
-	// paginated — ?page=0&size=20&sort=createdAt,desc
 	@GetMapping("/private-account/{privateAccountUsername}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsByPrivateAccountTheUserFollows(
@@ -75,7 +71,6 @@ public class PostController {
 		return ResponseEntity.ok(new PagedModel<>(posts));
 	}
 
-	// GET : Get post by id
 	@GetMapping("/get-by-id/{postId}")
 	public ResponseEntity<GetPostResponse> getPostById(@PathVariable Long postId, Authentication authentication) {
 		String viewerUsername = getViewerUsername(authentication);
@@ -83,8 +78,6 @@ public class PostController {
 		return ResponseEntity.status(HttpStatus.OK).body(responseDto);
 	}
 
-	// GET : Get all posts the caller may see, paginated —
-	// ?page=0&size=20&sort=createdAt,desc
 	@GetMapping
 	public ResponseEntity<PagedModel<GetPostResponse>> getAllPosts(
 	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
@@ -94,8 +87,6 @@ public class PostController {
 		return ResponseEntity.ok(new PagedModel<>(posts));
 	}
 
-	// GET : Get a user's posts if the caller may see them, paginated —
-	// ?page=0&size=20&sort=createdAt,desc
 	@GetMapping("/user/{username}")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsByUsername(@PathVariable String username,
 	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
@@ -105,7 +96,6 @@ public class PostController {
 		return ResponseEntity.status(HttpStatus.OK).body(new PagedModel<>(responseDtos));
 	}
 
-	// GET : Get posts excluding the current logged in user, paginated
 	@GetMapping("/excluded")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getAllPostsExcludingTheCurrentUser(
@@ -116,7 +106,6 @@ public class PostController {
 		return ResponseEntity.ok(new PagedModel<>(posts));
 	}
 
-	// GET : Get all Posts liked by the logged in user, paginated
 	@GetMapping("/liked-by-me")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsLikedByCurrentUser(
@@ -127,7 +116,6 @@ public class PostController {
 		return ResponseEntity.ok(new PagedModel<>(likedPosts));
 	}
 
-	// GET : Get all Posts saved by the logged in user, paginated
 	@GetMapping("/saved-by-me")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getPostsSavedByCurrentUser(
@@ -138,18 +126,14 @@ public class PostController {
 		return ResponseEntity.ok(new PagedModel<>(savedPosts));
 	}
 
-	// GET : Get the feed of posts by the users the logged in user follows,
-	// paginated
 	@GetMapping("/my-followers")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<PagedModel<GetPostResponse>> getFollowingPosts(
 	      @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
 	      Authentication authentication) {
 		String username = authentication.getName();
-		// Deliberately not the fetch-or-throw-NotFound pattern: an authenticated
-		// principal whose
-		// row is gone means a stale token, which this endpoint answers with 401, not
-		// 404.
+		// Not fetch-or-throw: a principal whose row is gone means a stale token,
+		// which this endpoint answers with 401, not 404.
 		Optional<AppUser> user = appUserRepository.findByUsername(username);
 		if (user.isEmpty()) {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -158,14 +142,12 @@ public class PostController {
 		return ResponseEntity.ok().body(new PagedModel<>(followingPosts));
 	}
 
-	// GET : Get post count of a user
 	@GetMapping("/user/{username}/count")
 	public ResponseEntity<Long> getPostCount(@PathVariable String username) {
 		long count = postService.getPostCount(username);
 		return ResponseEntity.ok(count);
 	}
 
-	// GET : serve image bytes for a post
 	@GetMapping(value = "/image/{postId}")
 	public ResponseEntity<Resource> getPostImage(@PathVariable Long postId) {
 		PostImage postImage = postService.getPostImage(postId);
@@ -179,8 +161,6 @@ public class PostController {
 		      .body(resource);
 	}
 
-	// PUT : Update/Edit a post; the image part is optional and replaces the current
-	// image when present
 	@PutMapping(value = "/edit-with-upload/{postId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> editPostWithUpload(@PathVariable Long postId,
@@ -191,7 +171,6 @@ public class PostController {
 		return ResponseEntity.noContent().build();
 	}
 
-	// Delete Post By Id
 	@DeleteMapping("/delete/{postId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<Void> deletePost(@PathVariable Long postId, Authentication authentication) {

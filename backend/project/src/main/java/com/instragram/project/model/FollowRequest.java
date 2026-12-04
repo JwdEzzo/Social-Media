@@ -32,12 +32,12 @@ public class FollowRequest {
 	@ManyToOne
 	@JoinColumn(name = "requester_user_id", nullable = false)
 	@OnDelete(action = OnDeleteAction.CASCADE)
-	private AppUser requester; // The user who sent the follow request
+	private AppUser requester;
 
 	@ManyToOne
 	@JoinColumn(name = "receiver_user_id", nullable = false)
 	@OnDelete(action = OnDeleteAction.CASCADE)
-	private AppUser target; // The user who received the follow request, the private account being requested
+	private AppUser target; // the private account being requested
 
 	@Enumerated(EnumType.STRING)
 	private FollowRequestStatus status;

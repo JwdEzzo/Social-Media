@@ -12,7 +12,6 @@ import viewPostModalReducer from "@/slices/viewPostSlice";
 import { replyModeSlice } from "@/slices/replyModeSlice";
 import { editModeSlice } from "@/slices/editModeSlice";
 
-// Combine all reducers
 const appReducer = combineReducers({
   auth: authSlice,
   viewPostModal: viewPostModalReducer,

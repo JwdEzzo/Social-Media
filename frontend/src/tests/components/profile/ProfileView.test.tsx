@@ -12,14 +12,9 @@ import {
 } from "@/tests/support/render";
 import { api, recordRequests, server } from "@/tests/support/server";
 
-// What the profile page draws for each privacy row. Which posts query runs
-// for which viewer is useProfileLogic's job (useProfilePageHook.test.ts pins
-// the whole request log per row); these tests check what the page shows for
-// it, and that no posts request goes out where the notice is shown.
-//
-// These tests live here rather than in UserProfilePage.test.tsx: that file
-// mocks ProfileView (and Navigate) at module level to server-render the
-// route's choice, and vi.mock applies to the whole file.
+// What the profile page shows per privacy row; which posts query runs is
+// pinned in useProfilePageHook.test.ts. Not in UserProfilePage.test.tsx,
+// whose module-level vi.mock of ProfileView covers the file.
 
 interface Profile {
   // What /users/username/<name> answers on each call; the last one repeats
@@ -105,10 +100,9 @@ function postsListCalls(calls: string[]) {
 }
 
 describe("ProfileView: another user's private account", () => {
-  // Extended: alice doesn't follow bob, who is private. She must see the
-  // notice in place of the grid, and the page must not ask for bob's posts
-  // at all: the server answers either posts endpoint with a 403 for her,
-  // which would turn the notice into "Could not load profile".
+  // Extended: alice doesn't follow private bob. She sees the notice instead
+  // of the grid, and no posts request goes out: either endpoint answers her
+  // 403, turning the notice into "Could not load profile".
   it("shows the private notice and requests no posts when you don't follow them", async () => {
     // Arrange
     serveProfiles({
@@ -156,10 +150,9 @@ describe("ProfileView: another user's private account", () => {
     ]);
   });
 
-  // Extended: a logged-out visitor can open /users/<name> (the route is
-  // public), but has no follow status to check (nobody is asking), so the
-  // page can't wait for one: it must go straight to the notice. A page
-  // that waited would show the loading tiles forever.
+  // Extended: a logged-out visitor may open /users/<name>, but has no follow
+  // status to wait for, so the page must go straight to the notice instead
+  // of showing loading tiles forever.
   it("shows the private notice to a logged-out visitor, without requesting posts", async () => {
     // Arrange
     serveProfiles({ bob002: { accountStatus: [AccountStatus.PRIVATE] } });
@@ -181,10 +174,9 @@ describe("ProfileView: another user's private account", () => {
 });
 
 describe("ProfileView: your own account status toggle", () => {
-  // Extended: the Settings item's label names the status you'd switch *to*.
-  // The profile handler answers PRIVATE first and PUBLIC on its second call:
-  // the second call is the refetch the toggle's invalidation triggers, and
-  // the only way the page learns the new status (no optimistic update).
+  // Extended: the Settings item names the status you'd switch *to*. The
+  // profile answers PRIVATE, then PUBLIC: the second call is the toggle's
+  // refetch, the page's only way to learn the new status.
   it("offers 'Set Account to Public' on a private account, sends the toggle, and shows the new status", async () => {
     // Arrange
     serveProfiles({

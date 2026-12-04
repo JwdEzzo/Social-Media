@@ -19,8 +19,7 @@ export const commentRepliesApi = api.injectEndpoints({
         body: requestDto,
         method: "POST",
       }),
-      // FIXED: Only invalidate the specific comment's reply count and list
-      // Don't invalidate the generic "CommentReply" tag
+      // Only this comment's reply count and list, not the generic CommentReply tag
       invalidatesTags: (result, error, arg) => [
         { type: "CommentReply", id: `COMMENT_${arg.commentId}` },
         { type: "CommentReply", id: `COUNT_${arg.commentId}` },
@@ -39,7 +38,6 @@ export const commentRepliesApi = api.injectEndpoints({
         method: "GET",
         params: pageParams(pageParam, "createdAt,asc"),
       }),
-      // FIXED: Tag with the specific comment ID
       providesTags: (result, _error, { commentId }) =>
         providePagedTags(result, "CommentReply", [
           { type: "CommentReply", id: `COMMENT_${commentId}` },
@@ -50,7 +48,6 @@ export const commentRepliesApi = api.injectEndpoints({
         url: `/comment-replies/comment/${commentId}/reply-count`,
         method: "GET",
       }),
-      // FIXED: Tag with the specific comment ID
       providesTags: (result, error, commentId) => [
         { type: "CommentReply", id: `COUNT_${commentId}` },
       ],

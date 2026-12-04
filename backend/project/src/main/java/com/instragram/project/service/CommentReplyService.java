@@ -32,7 +32,6 @@ public class CommentReplyService {
 	private final FollowService followService;
 	private final CommentRepository commentRepository;
 
-	// Create Comment Reply
 	@Transactional
 	public void createCommentReply(WriteReplyRequest requestDto, String username) {
 		AppUser appUser = getUserOrThrow(username);
@@ -40,25 +39,18 @@ public class CommentReplyService {
 		if (requestDto.getCommentId() == null) {
 			throw new NotFoundException("Comment with id " + requestDto.getCommentId() + " was not found.");
 		}
-		// Create reply
 		CommentReply commentReply = mappingMethods.convertWriteReplyRequestToCommentReplyEntity(appUser, requestDto);
 		followService.requireCanView(username, commentReply.getComment().getPost().getAppUser());
 		CommentReply savedReply = commentReplyRepository.save(commentReply);
 
-		// Notify the comment owner
 		notificationService.createNotification(
-		      commentReply.getComment().getAppUser(), // recipient - the comment owner
-		      appUser, // sender - the person replying
+		      commentReply.getComment().getAppUser(),
+		      appUser,
 		      NotificationType.REPLY, //
 		      savedReply.getId() // entityId - this reply, so deleting it removes only its notification
 		);
 	}
 
-	/**
-	 * Get a page of the replies to a comment. The {@code Pageable} carries the page
-	 * number, size and sort, and the returned {@link Page} carries the total count
-	 * so the caller can render pagination controls.
-	 */
 	public Page<GetReplyResponse> findByCommentId(Long commentId, String viewerUsername, Pageable pageable) {
 		followService.requireCanView(viewerUsername, getCommentOrThrow(commentId).getPost().getAppUser());
 		return commentReplyRepository.findByCommentId(commentId, pageable)
@@ -75,7 +67,6 @@ public class CommentReplyService {
 		commentReply.setContent(requestDto.getContent());
 	}
 
-	// Delete Reply by Post/Comment/Reply Owner
 	@Transactional
 	public void deleteCommentReplyByPostOrCommentOrReplyOwner(Long commentReplyId, String username) {
 		AppUser appUser = getUserOrThrow(username);
@@ -89,7 +80,6 @@ public class CommentReplyService {
 		commentReplyRepository.deleteById(commentReplyId);
 	}
 
-	// Get number of replies to a comment
 	public long getReplyCount(Long commentId, String viewerUsername) {
 		followService.requireCanView(viewerUsername, getCommentOrThrow(commentId).getPost().getAppUser());
 		return commentReplyRepository.countByCommentId(commentId);

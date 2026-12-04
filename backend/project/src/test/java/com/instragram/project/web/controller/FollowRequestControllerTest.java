@@ -33,10 +33,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * Every endpoint here is the caller's own inbox or outbox, so the caller's name
- * is the only identity the service gets. None is a public GET, so there is no
- * anonymous row: the security chain answers those (see
- * {@code SecurityAccessTest}).
+ * Every endpoint is the caller's own inbox or outbox, so the caller's name is the
+ * only identity passed on. No anonymous rows: {@code SecurityAccessTest} covers
+ * those.
  */
 @WebMvcTest(FollowRequestController.class)
 class FollowRequestControllerTest extends WebLayerTestBase {
@@ -152,11 +151,9 @@ class FollowRequestControllerTest extends WebLayerTestBase {
 	// ----------------------------------------------------------- respond / cancel
 
 	/*
-	 * Accept and decline share one service method and differ only in the
-	 * boolean the controller hard-codes. A copy-paste slip (decline passing
-	 * true) would silently let a declined requester in to a private account.
-	 * The caller is passed as the target: the service checks the request was
-	 * addressed to them.
+	 * Accept and decline share one service method and differ only in a hard-coded
+	 * boolean; decline passing true would let a declined requester in. The caller
+	 * is passed as the target.
 	 */
 	@Test
 	void accept_returns204AndRespondsWithTrue() throws Exception {

@@ -1,11 +1,8 @@
 import { Route, useLocation } from "react-router-dom";
 
-// For hooks that navigate. Instead of mocking useNavigate, the hook runs in a
-// real MemoryRouter at START (pass `startAt` to renderHookWithProviders), and
-// any navigation away from it lands on the probe, which prints where it
-// landed: "at /users/bob002", plus " with {...}" when the navigation carried
-// router state. Tests find it with `findByText`, since the probe is test-only
-// markup with no role of its own.
+// For hooks that navigate: the hook runs in a real MemoryRouter at START, and
+// a navigation lands on the probe, which prints "at /users/bob002" (plus "
+// with {...}" for router state). Find it by text.
 export const START = "/start";
 
 export const startAt = {

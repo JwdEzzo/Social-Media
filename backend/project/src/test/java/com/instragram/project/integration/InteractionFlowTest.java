@@ -18,23 +18,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * The like, save and follow toggles as a user clicks them: the count, the "is it mine" flag, the
- * tab, and the notification each click creates or removes.
- *
- * <p>
- * <b>Why the whole stack.</b> Each toggle creates a notification on one path and deletes it on
- * the other, and the two calls take their arguments separately ({@code createNotification(owner,
- * liker, type, id)} versus {@code deleteEntityNotification(ownerId, likerId, type, id)}). The
- * service tests verify each call against a mock, so a mismatch between them (another recipient,
- * type or entity id on the delete) passes both and leaves the notification behind for good. Only
- * real rows show that the unlike removes exactly the row the like created. The repository tests
- * cover {@code insertIfAbsent} and the derived deletes on their own.
- *
- * <p>
- * Cast: alice owns the post (public account), carol commented on it, dave replied to carol, and
- * bob does the clicking. Every toggle returns 204 ({@code ResponseEntity.noContent()} in each
- * toggle controller). A toggle has no "like" or "unlike" body, so a double-submit is just a
- * second toggle.
+ * The like, save and follow toggles as a user clicks them. Create and delete take their
+ * notification arguments separately, so a mismatch passes both mocked service tests; only real
+ * rows show the unlike removes exactly the row the like created.
  */
 class InteractionFlowTest extends IntegrationTestBase {
 
@@ -56,16 +42,9 @@ class InteractionFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * bob likes alice's post, clicks again, then clicks a third time. First click: count 1,
-	 * is-liked true, the post in his liked tab, one {@code POST_LIKE} for alice pointing at the
-	 * post. Second click: back to 0 with the notification gone (the double-submit case: toggle
-	 * semantics, not 409 or 500). Third click: count 1 again and still exactly <b>one</b>
-	 * notification. Catches an unlike whose delete misses the notification (the third step would
-	 * leave two), and a like that skips the notification.
-	 *
-	 * <p>
-	 * The DB checks follow the HTTP ones because no endpoint bob can call shows alice's
-	 * notifications, and {@code entity_id} is what the frontend links to the post.
+	 * Like, unlike, like again: count, flag and liked tab follow each click, and alice ends with
+	 * exactly one {@code POST_LIKE}. Catches an unlike that misses the notification (two at the
+	 * end).
 	 */
 	@Test
 	void postLike_clickedThreeTimes_endsLikedWithOneNotification() throws Exception {
@@ -95,10 +74,8 @@ class InteractionFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * bob likes carol's comment on alice's post: carol gets the {@code COMMENT_LIKE}, alice (the
-	 * post owner) gets nothing; unliking removes it. Catches a like notification sent to the post
-	 * owner, and an unlike that looks for the notification under a different recipient than the
-	 * like used (the row would stay).
+	 * bob likes carol's comment on alice's post: carol gets the {@code COMMENT_LIKE}, alice gets
+	 * nothing, and unliking removes it. Catches the wrong recipient on either side.
 	 */
 	@Test
 	void commentLike_notifiesTheCommentAuthor_andUnlikeRemovesIt() throws Exception {
@@ -144,10 +121,8 @@ class InteractionFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice likes her own post and her own comment: both count, and no notification is created.
-	 * Catches a self-like that notifies (a "you liked your post" bell entry). Designed in
-	 * {@code NotificationService.createNotification}, which returns early when recipient and sender
-	 * are the same user; every like service goes through it.
+	 * alice likes her own post and comment: both count, and no notification is created. Catches a
+	 * "you liked your post" bell entry.
 	 */
 	@Test
 	void likingOwnContent_counts_butSendsNoNotification() throws Exception {
@@ -164,10 +139,8 @@ class InteractionFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * bob saves alice's post and unsaves it: the save count, is-saved and his saved tab follow
-	 * each click, and no notification is ever created (there is no save type in
-	 * {@code NotificationType}). Catches an unsave that leaves the row (the tab would keep the
-	 * post) and a toggle that saves twice instead of unsaving.
+	 * bob saves and unsaves: count, flag and saved tab follow each click, and no notification is
+	 * ever created. Catches an unsave that leaves the row.
 	 */
 	@Test
 	void saveToggle_drivesTheSavedTab_andNeverNotifies() throws Exception {
@@ -189,11 +162,8 @@ class InteractionFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * bob follows public alice, then clicks again: the first click follows at once (no request),
-	 * both counts move, and alice gets a {@code FOLLOW}; the second unfollows, both counts go back
-	 * and the notification is removed. Catches a public account treated as private (a request
-	 * instead of a follow), and an unfollow that leaves "bob started following you" in alice's
-	 * bell. The {@code follow_requests} check is the part no follow endpoint shows bob.
+	 * bob follows public alice at once (no request) and she gets a {@code FOLLOW}; the second click
+	 * unfollows and removes it. Catches a public account treated as private.
 	 */
 	@Test
 	void followPublicAccount_followsAndNotifies_andUnfollowUndoesBoth() throws Exception {

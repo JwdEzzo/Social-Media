@@ -21,8 +21,7 @@ public class WriteReplyRequest {
 	@Size(max = TextLimits.MAX_TEXT, message = "Reply must be at most 255 characters")
 	private String content;
 
-	// @NotNull, not @NotBlank: @NotBlank only works on text and would crash on a
-	// Long
+	// @NotNull, not @NotBlank: @NotBlank only works on text and crashes on a Long
 	@NotNull(message = "Comment ID is required")
 	private Long commentId;
 }

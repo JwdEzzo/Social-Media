@@ -11,7 +11,7 @@ import editModeReducer, {
 } from "@/slices/editModeSlice";
 import { closePostModal, openPostModal } from "@/slices/viewPostSlice";
 
-// B8: reply/edit mode belongs to one viewing of one post. If it survives the
+// Reply/edit mode belongs to one viewing of one post. If it survives the
 // modal closing, a reply typed on post B lands on post A's comment.
 describe("reply/edit mode resets with the post modal", () => {
   const replying = replyModeReducer(

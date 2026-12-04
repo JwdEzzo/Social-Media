@@ -19,13 +19,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 /**
- * Every method here is a hand-written @Query (even the ones named like derived queries), so all
- * of them are tested.
- *
- * <p>
- * Shared cast: alice and bob both like {@code comment}; alice also likes {@code otherComment}
- * (same post). carol likes nothing. Each test picks the pair it needs and relies on the others as
- * the rows that must not match.
+ * Every method here is a hand-written @Query, so all are tested. Cast: alice and bob like
+ * {@code comment}, alice also likes {@code otherComment} (same post), carol likes nothing.
  */
 class CommentLikeRepositoryTest extends RepositoryTestBase {
 

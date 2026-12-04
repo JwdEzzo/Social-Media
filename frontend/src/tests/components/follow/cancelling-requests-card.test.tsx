@@ -46,11 +46,9 @@ describe("CancellingRequestsCard", () => {
     expect(screen.queryByText("Outgoing Requests")).toBeNull();
   });
 
-  // Extended: the list handler answers bob's request first and an empty
-  // list on its second call: the second call is the refetch the cancel's
-  // invalidation triggers, and the only way the card learns the request is
-  // gone (there's no optimistic update). Cancel must send this request's
-  // id: the endpoint is by request id, not by username.
+  // Extended: the list answers bob's request, then empty: the second call
+  // is the refetch the cancel triggers, the card's only way to learn it's
+  // gone. Cancel goes by request id, not username.
   it("Cancel sends the cancel for that request, and the card goes once the list refetches empty", async () => {
     // Arrange
     serveOutgoing([[toBob], []]);

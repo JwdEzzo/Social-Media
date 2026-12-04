@@ -28,10 +28,9 @@ class WebLayerSmokeTest extends WebLayerTestBase {
 	@MockitoBean
 	private AppUserService appUserService;
 
-	// The app's entry point answers an anonymous caller with 401 + "Bearer" and
-	// the ApiResponse JSON. Spring Boot's default chain would give a bare 403 (or
-	// a Basic challenge), so this fails if SecurityConfig is not loaded, e.g. if
-	// the base's @Import stopped being inherited.
+	// The app's entry point answers anonymous callers with 401 + Bearer and the
+	// ApiResponse JSON; Boot's default chain gives a bare 403. Fails if the
+	// base's @Import stops being inherited.
 	@Test
 	void protectedPath_returns401WithBearerChallenge_whenAnonymous() throws Exception {
 		// Act + Assert
@@ -43,11 +42,9 @@ class WebLayerSmokeTest extends WebLayerTestBase {
 		      .andExpect(jsonPath("$.message").value("Authentication is required to access this resource."));
 	}
 
-	// A disallowed ?sort= is refused before the handler runs. Catches the slice
-	// (or WebMvcConfig) not registering SortWhitelistInterceptor, which would let
-	// every controller test's sort-whitelist case silently test nothing.
-	// verifyNoInteractions: the 400 must come before the controller looks up the
-	// caller's id.
+	// A disallowed ?sort= is a 400 before the handler runs. Catches the slice not
+	// registering SortWhitelistInterceptor, which would make every controller's
+	// sort case test nothing.
 	@Test
 	void sortWhitelist_returns400_whenSortFieldIsNotAllowed() throws Exception {
 		// Act + Assert

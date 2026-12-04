@@ -7,20 +7,10 @@ import java.util.Locale;
 import org.springframework.stereotype.Component;
 
 /**
- * Throttles login and sign-up per client IP with Bucket4j token buckets. Each
- * limit below is "N per 15 minutes", refilled gradually (one token every
- * 15/N minutes), so a blocked client waits minutes, not the whole window.
- * <ul>
- * <li>Login failures: 5 per (IP, username). Someone on another IP can't lock a
- * user out, and a successful login clears the count.</li>
- * <li>Login attempts: 30 per IP. Stops one client from trying a common
- * password against many usernames.</li>
- * <li>Sign-up attempts: 10 per IP. Sign-up says whether an email already has
- * an account, so this keeps that check from being used to test email
- * addresses in bulk.</li>
- * </ul>
- * The IP is the TCP peer address. Behind a reverse proxy this would be the
- * proxy, and the forwarded header would have to be trusted first.
+ * Bucket4j limits on login and sign-up, refilled gradually over 15 minutes.
+ * Login failures count per (IP, username), so another IP can't lock a user out.
+ * Sign-up is limited because it reveals whether an email is registered. The IP
+ * is the TCP peer; behind a proxy, the forwarded header must be trusted first.
  */
 @Component
 public class AuthThrottle {

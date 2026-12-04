@@ -18,16 +18,9 @@ import {
 } from "@/tests/support/render";
 import { api, recordRequests, server } from "@/tests/support/server";
 
-// Which posts endpoint the profile page loads depends on who is looking at
-// whom. Every row below is a privacy rule: a private account's posts may be
-// requested only by a follower, through the follower-only endpoint
-// (/posts/private-account/<name>); the standard /posts/user/<name> is for
-// your own profile and public ones. A request the rule forbids is a 403 on
-// the server and an error screen in place of the "This account is private"
-// notice.
-//
-// The tests assert on the whole request log, sorted and listed by hand, so a
-// request that shouldn't go out shows up as an extra line.
+// Each row is a privacy rule: a private account's posts only for a follower,
+// via /posts/private-account/<name>; otherwise 403. Asserts on the whole
+// sorted request log, so an extra request shows.
 
 interface Profile {
   accountStatus: AccountStatus;
@@ -86,13 +79,9 @@ const profileOf = (
   auth: loggedOut ? undefined : alice,
 });
 
-// Extended: the queries form a chain (user → follow status → posts), and
-// each link starts in an effect after the render that saw the previous one
-// land. So "no request pending" can be true for a moment between two links.
-// The test first waits for the state the row ends in, then flushes React's
-// pending effects with an empty act (a query they start is pending in the
-// store at once), then waits for the store to settle. Only then is the
-// request log complete, and a missing line means the request was never made.
+// Extended: the queries chain (user, follow status, posts), each starting in
+// an effect, so "nothing pending" can be briefly true. Wait for the end
+// state, flush effects with an empty act, then settle.
 async function untilQuiet(store: TestStore) {
   await act(async () => {});
   await waitFor(() => expect(isSettled(store)).toBe(true));
@@ -158,8 +147,7 @@ describe("useProfileLogic: which posts query runs for which viewer", () => {
 
   // Extended: alice doesn't follow private bob. She may see his counts but
   // not his posts, so no posts request at all, on either endpoint: the
-  // follower-only one would 403, and the standard one would leak them if the
-  // server ever forgot to check.
+  // follower-only one would 403, and the standard one would leak them.
   it("another private profile, not followed: follow status, and no posts request", async () => {
     // Arrange
     serveProfiles({
@@ -220,10 +208,9 @@ describe("useProfileLogic: which posts query runs for which viewer", () => {
     expect(result.current.state.isFollowed).toBe(true);
   });
 
-  // Extended: a logged-out visitor on private bob (/users/:username is a
-  // public route). There's nobody to follow with, so no follow-status
-  // request (it would 401), isFollowed stays undefined, and no posts
-  // request. Nor /users/me: there is no "me".
+  // Extended: a logged-out visitor on private bob (/users/:username is
+  // public). Nobody to follow with, so no follow-status request (it would
+  // 401), no posts request, and no /users/me.
   it("a private profile viewed logged out: no follow status, no posts", async () => {
     // Arrange
     serveProfiles({ bob002: { accountStatus: AccountStatus.PRIVATE } });
@@ -282,11 +269,8 @@ describe("useProfileLogic: which posts query runs for which viewer", () => {
   });
 
   // Extended: alice is on bob's private profile (followed), then opens
-  // carol's private profile (not followed) without leaving the page. RTK's
-  // `data` for the follow status still says true (bob's answer) while
-  // carol's loads; only `currentData` is cleared on the new username. A hook
-  // that read `data` would request carol's follower-only posts on bob's
-  // stale true, and get a 403.
+  // carol's (not followed). RTK's `data` still says true from bob while
+  // carol's loads; a hook reading it would request her posts and get a 403.
   it("switching from a followed private profile to another private one doesn't request the new one's posts", async () => {
     // Arrange: bob's posts are on screen
     serveProfiles({

@@ -9,14 +9,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Smoke test for the test schema itself: every unique rule a native {@code ON CONFLICT} relies
- * on must exist. Without one, Postgres rejects the insert with "there is no unique or exclusion
- * constraint matching the ON CONFLICT specification", and every downstream toggle test would fail
- * with that misleading error instead of pointing here.
- *
- * <p>
- * Columns are compared as an alphabetically sorted list because {@code ON CONFLICT (a, b)} matches
- * an index on {@code (b, a)} too; the order is irrelevant to the inference.
+ * Every unique rule a native {@code ON CONFLICT} relies on must exist, or every toggle test fails
+ * with a misleading "no unique or exclusion constraint" error. Columns are compared sorted:
+ * {@code ON CONFLICT (a, b)} also matches {@code (b, a)}.
  */
 class SchemaParityTest extends RepositoryTestBase {
 
@@ -41,14 +36,10 @@ class SchemaParityTest extends RepositoryTestBase {
 	}
 
 	/*
-	 * One row per plain ON CONFLICT (cols) DO NOTHING / DO UPDATE in the repositories. The index
-	 * must be non-partial: an ON CONFLICT without a WHERE cannot use a partial index.
-	 *
-	 * An empty name means the entity leaves the constraint unnamed (follows, post_likes) and
-	 * Hibernate generates one, so only the columns can be checked.
+	 * One row per plain ON CONFLICT in the repositories. Catches an entity losing the
+	 * @UniqueConstraint it needs; the index must be non-partial. An empty name means Hibernate
+	 * names it, so only columns are checked.
 	 */
-	// Catches an entity losing (or renaming) the @UniqueConstraint that a toggle's
-	// ON CONFLICT depends on.
 	@ParameterizedTest(name = "{0} ({2}) {1}")
 	@CsvSource({ //
 	      "comment_likes,       uq_comment_like,       'app_user_id,comment_id'", //
@@ -69,10 +60,8 @@ class SchemaParityTest extends RepositoryTestBase {
 		      + "); found " + indexes);
 	}
 
-	// The follow-request ON CONFLICT repeats "WHERE status = 'PENDING'", so it needs this exact
-	// partial index from schema-extras.sql. Catches the script not running (wrong location, or run
-	// before Hibernate created the table) or losing its WHERE, which would turn the index into a
-	// plain unique one and block a new request after a declined one.
+	// The follow-request ON CONFLICT repeats "WHERE status = 'PENDING'", so it needs this partial
+	// index from schema-extras.sql. Catches the script not running, or losing its WHERE.
 	@Test
 	void pendingFollowRequestIndex_isPartialOnPending() {
 		// Act

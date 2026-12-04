@@ -103,7 +103,6 @@ function AppSidebar() {
             <Instagram className="size-6" />
           </button>
         </SidebarHeader>
-        {/* End of Header - Start of Content */}
         <SidebarContent>
           <SidebarGroup className="my-auto">
             <SidebarGroupContent>
@@ -185,7 +184,6 @@ function AppSidebar() {
                     <span>Profile</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-                {/* End of Sidebar icons */}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

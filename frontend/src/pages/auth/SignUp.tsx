@@ -89,7 +89,7 @@ function SignUp() {
       return;
     }
 
-    // Step 4: Auto log them in
+    // Step 4: Log the new user straight in
     try {
       const response = await login({
         username: signUpRequest.username,

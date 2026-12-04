@@ -50,61 +50,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * Shared setup for the flow tests: the whole application ({@code @SpringBootTest}), real HTTP
- * requests through {@link MockMvc} with real JWTs, and the shared Postgres from
- * {@link SharedPostgres}. Each layer already has its own tests with the layers below it mocked;
- * these cover only what happens where the layers meet (transactions, the security chain against
- * real accounts, privacy through the real endpoints, delete ordering, multi-step stories).
- *
- * <p>
- * <b>One context for every class.</b> Every subclass must run with exactly this configuration. A
- * per-class {@code @MockitoBean}, {@code @TestPropertySource} or extra property builds a second
- * application context and pays a second startup. Nothing is mocked here; a case that needs a mock
- * belongs in a lower layer.
- *
- * <p>
- * <b>Properties.</b> The schema properties come from {@code schema-test.properties}, shared with
- * {@code RepositoryTestBase}: both contexts run {@code create-drop} against the same database, so
- * they must build the same schema. On top of that: a fixed {@code jwt.secret}, so the tests don't
- * depend on the {@code JWT_SECRET} env var; Spring Security logging at INFO (the main properties
- * set DEBUG, which logs every filter of every request); and the {@code test} profile, so a
- * {@code SPRING_PROFILES_ACTIVE=dev} or {@code prod} left in the shell or IDE can't switch on
- * {@code DataInitialization}'s seed data ({@code @Profile("dev")}) or the prod overrides.
- *
- * <p>
- * <b>No {@code @Transactional} on the tests.</b> A test transaction would wrap the services' own
- * transactions, so their commits and persistence-context behaviour (the very thing these tests
- * exist to see) would be hidden by a rollback at the end. Instead {@link #truncateAllTables()}
- * empties every table <i>before</i> each test, so a crashed test can't leak rows into the next
- * one. The table list is read from {@code information_schema}, so a new entity is covered without
- * touching this class. {@code RESTART IDENTITY} makes ids repeatable, but tests still read ids from
- * responses or fixtures and never assume a value.
- *
- * <p>
- * <b>Writes through {@link #jdbc} need a transaction.</b> The main properties set
- * {@code spring.datasource.hikari.auto-commit=false}. A bare {@code JdbcTemplate} statement then
- * runs in a transaction nobody commits, and Hikari rolls it back when the connection goes back to
- * the pool. Reads are fine; writes go through {@link #tx}.
- *
- * <p>
- * <b>The login throttle.</b> {@code AuthThrottle} is an in-memory singleton that lives as long as
- * the cached context: 10 sign-ups and 30 login attempts per IP per 15 minutes, and 5 failures per
- * IP + username. MockMvc sends every request from {@code 127.0.0.1}, so signing users up over HTTP
- * across the suite would start answering 429 after the tenth. So:
- * <ul>
- * <li>fixture users ({@link #givenUser}, {@link #givenPrivateUser}) are saved through
- * {@link AppUserRepository} with an encoded password, and their token comes straight from
- * {@link JwtService#generateToken}. Most flows start this way;</li>
- * <li>tests that are <i>about</i> sign-up or login go over HTTP from their own address,
- * {@code .with(fromIp(nextIp()))}, so no two tests share a throttle bucket.</li>
- * </ul>
- *
- * <p>
- * <b>Content fixtures</b> ({@link #givenPost}, {@link #givenComment}, {@link #givenFollow}, ...)
- * save rows straight through the repositories, with no visibility or ownership checks and no
- * notifications. They set up the state a flow starts from; the flow itself then acts over HTTP.
- * A fixture like on a private post is fine as an arrangement ("liked while the account was
- * public").
+ * The whole application, real JWTs and the shared Postgres. Keep every subclass on exactly this
+ * config: a per-class mock or property starts a second context. No {@code @Transactional}, as it
+ * would hide the services' commits, so tables are truncated before each test instead.
  */
 @SpringBootTest(properties = { //
       // base64 of 32 fixed bytes; test-only, signs nothing outside this JVM
@@ -138,7 +86,7 @@ public abstract class IntegrationTestBase {
 	@Autowired
 	protected JdbcTemplate jdbc;
 
-	/** For the few test-side writes; see the class Javadoc on auto-commit. */
+	/** Writes need this: auto-commit is off, so a bare {@link #jdbc} write is rolled back. */
 	@Autowired
 	protected TransactionTemplate tx;
 
@@ -336,7 +284,7 @@ public abstract class IntegrationTestBase {
 		return notificationRepository.save(notification);
 	}
 
-	/** Saves a recent search by {@code user} (in a transaction; see the class Javadoc). */
+	/** Saves a recent search by {@code user}, through {@link #tx}. */
 	protected void givenRecentSearch(AppUser user, String term) {
 		tx.executeWithoutResult(status -> jdbc.update(
 		      "INSERT INTO recent_searches (app_user_id, search_term, created_at) VALUES (?, ?, now())", user.getId(),
@@ -372,7 +320,7 @@ public abstract class IntegrationTestBase {
 		return user == null ? request : request.header(HttpHeaders.AUTHORIZATION, bearer(user));
 	}
 
-	/** A remote address no other request in this JVM has used, for a fresh throttle bucket. */
+	/** A remote address no other request has used: the login throttle outlives single tests. */
 	protected static String nextIp() {
 		int n = IP_COUNTER.incrementAndGet();
 		return "10.0." + (n / 250) + "." + (n % 250 + 1);

@@ -93,11 +93,9 @@ class SearchControllerTest extends WebLayerTestBase {
 	}
 
 	/*
-	 * The term is a query parameter, not a path segment, so that it can carry
-	 * the characters people type into a search box: a path cannot hold # or ?
-	 * unencoded, and Spring's firewall rejects an encoded / or %. A term with
-	 * all four reaches the service verbatim. Catches the term being moved back
-	 * into the path (this request would 400 or 404) or trimmed/decoded twice.
+	 * The term is a query parameter so it can carry what people type: a path
+	 * can't hold # or ? and Spring's firewall rejects an encoded / or %. A term
+	 * with all four reaches the service verbatim.
 	 */
 	@Test
 	void searchPosts_passesSpecialCharactersThroughVerbatim() throws Exception {

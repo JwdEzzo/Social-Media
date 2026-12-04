@@ -15,8 +15,8 @@ const known: FollowButtonInput = {
 };
 
 describe("getFollowButtonState", () => {
-  // B7: the backend endpoint is a toggle, so a click while the status is unknown
-  // can unfollow someone the button claimed you weren't following.
+  // The backend endpoint is a toggle, so a click while the status is unknown can
+  // unfollow someone the button claimed you weren't following.
   it("is not clickable while the follow status is still loading", () => {
     const s = getFollowButtonState({
       ...known,

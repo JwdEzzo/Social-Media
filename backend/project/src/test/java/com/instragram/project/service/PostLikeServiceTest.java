@@ -37,16 +37,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 /**
- * Every collaborator is a mock; the privacy rule itself is
- * {@link FollowService#requireCanView}, tested in {@code FollowServiceTest}.
- * <p>
- * toggleLike decides like vs unlike from row counts, not from a prior exists
- * check: {@code deleteByAppUserAndPost} returns how many likes it removed and
- * {@code insertIfAbsent} ({@code ON CONFLICT DO NOTHING}) how many it added.
- * The tests set those counts to replay each outcome, including the ones only a
- * concurrent request can cause.
- * <p>
- * The cast: ali (id 1) owns post 10, bob (id 2) likes it.
+ * Every collaborator is a mock. toggleLike decides like vs unlike from row counts
+ * (delete, then insert-if-absent), stubbed to replay each outcome. ali (id 1) owns
+ * post 10, bob (id 2) likes it.
  */
 @ExtendWith(MockitoExtension.class)
 class PostLikeServiceTest {
@@ -92,10 +85,9 @@ class PostLikeServiceTest {
 
 	// ---------------------------------------------------------------- toggle
 
-	// A removed row means it was liked: the like's notification goes with it,
-	// addressed (recipient ali, sender bob) so no one else's is touched. No
-	// privacy check on this path: someone who lost access may still take their
-	// like back, so followService must not even be asked.
+	// A removed row means it was liked: its notification goes too (recipient ali,
+	// sender bob). No privacy check: someone who lost access may still take their
+	// like back.
 	@Test
 	void toggleLike_unlikesAndDeletesNotification_whenAlreadyLiked() {
 		// Arrange
@@ -133,10 +125,9 @@ class PostLikeServiceTest {
 	}
 
 	/**
-	 * Replays a double-click: two like requests both find nothing to delete,
-	 * the other one inserts first, and this one's insert hits the unique
-	 * constraint and does nothing (0 rows). Only the request that inserted may
-	 * notify, or ali would get two "bob liked your post" notifications.
+	 * Replays a double-click: both requests find nothing to delete, the other
+	 * inserts first, and this insert does nothing (0 rows). Only the inserting
+	 * request may notify.
 	 */
 	@Test
 	void toggleLike_sendsNoNotification_whenConcurrentRequestLikedFirst() {

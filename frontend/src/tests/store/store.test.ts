@@ -4,16 +4,9 @@ import { aCurrentUser } from "@/tests/support/fixtures";
 import { api, server } from "@/tests/support/server";
 import { memoryStorage } from "@/tests/support/storage";
 
-// These tests use the app's real store singleton, the one main.tsx
-// provides, not makeTestStore: what's under test is store.ts's own wiring
-// (the root reducer's reset and the resetApisOnLogout middleware), which the
-// test store leaves out.
-//
-// authSlice reads localStorage when it's imported, and the store imports
-// it, so each test installs a logged-in alice001 first and then imports
-// fresh copies of the store and everything that dispatches into it (the
-// same module generation; a statically imported userApi would be a
-// different instance from the fresh store's).
+// Uses the real store singleton: store.ts's own wiring (root reducer reset,
+// resetApisOnLogout) is under test. authSlice reads localStorage at import,
+// so each test logs in alice001, then imports fresh modules.
 async function loadApp() {
   vi.stubGlobal(
     "localStorage",
@@ -90,15 +83,9 @@ describe("store logout reset", () => {
     });
   });
 
-  // The "nothing from the previous user survives" guarantee. The root
-  // reducer alone already empties state.api, so checking only the cache
-  // would pass without resetApisOnLogout. What only the middleware's
-  // resetApiState clears is RTK Query's subscription registry, which lives
-  // inside the API middleware, not in state. RTK's hooks read it to decide
-  // whether a cache entry is in use. There is no public selector for it, so
-  // the test asks the middleware the same way the hooks do
-  // (internal_getRTKQSubscriptions). A count left at 1 would keep a dead
-  // entry for alice's /users/me alive in the registry after she's gone.
+  // The root reducer alone empties state.api, so only RTK's subscription
+  // registry (inside the middleware) shows whether resetApiState ran. Read
+  // via internal_getRTKQSubscriptions, as RTK's hooks do.
   it("logout drops the previous user's cached queries and their subscriptions", async () => {
     // Arrange: alice's own profile is loaded and still mounted
     const { store, userApi, sharedApi, auth } = await loadApp();

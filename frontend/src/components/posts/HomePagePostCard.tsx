@@ -51,7 +51,6 @@ const HomePagePostCard = memo(
             <CardTitle className="px-3 py-3 text-sm">
               <div className="flex items-center gap-3 justify-between">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  {/* Profile Picture with lazy loading */}
                   <UserAvatar
                     src={post.profilePictureUrl}
                     alt={post.description}
@@ -68,12 +67,10 @@ const HomePagePostCard = memo(
                   </h1>
                   <FollowButton username={post.username} />
                 </div>
-                {/* <MoreHorizontal className="h-6 w-6 cursor-pointer" /> */}
               </div>
             </CardTitle>
             <CardDescription className="text-foreground">
               <div className="aspect-square w-full overflow-hidden bg-muted">
-                {/* Post image with lazy loading and async decoding */}
                 <img
                   src={post.imageUrl}
                   alt={post.description}
@@ -154,21 +151,13 @@ const HomePagePostCard = memo(
     );
   },
   (prevProps, nextProps) => {
-    // This function determines if the component should re-render
-    // Return TRUE = skip re-render (props are the same)
-    // Return FALSE = do re-render (props changed)
-
-    // Check if the post itself changed
-    // We only compare the post ID because the hooks inside will handle
-    // fetching the latest like/save/comment counts and the toggling state
+    // Only the id: the hooks inside fetch the latest counts and toggle state
     const postUnchanged = prevProps.post.id === nextProps.post.id;
 
-    // Check if the callback is the same reference
-    // (it will be, since HomePage wraps it in useCallback)
+    // Stable: HomePage wraps it in useCallback
     const callbackUnchanged =
       prevProps.onViewComments === nextProps.onViewComments;
 
-    // Only re-render if the post ID or the callback changed
     return postUnchanged && callbackUnchanged;
   },
 );

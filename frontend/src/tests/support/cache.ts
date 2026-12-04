@@ -5,12 +5,9 @@ import type { TestStore } from "@/tests/support/render";
 import { api, recordRequests, server } from "@/tests/support/server";
 import { aPage } from "@/tests/support/fixtures";
 
-// Helpers for cache-invalidation tests, the technique followApi.test.ts uses
-// with its fetch stub: subscribe to the queries a mounted page would have,
-// run a mutation, and look at exactly which of them refetched.
-//
-// The thing under test is each endpoint's providesTags / invalidatesTags, so
-// the response bodies don't matter: every request gets an empty page.
+// Helpers for cache-invalidation tests: subscribe to what a mounted page would
+// have, run a mutation, and see exactly which queries refetched. Only the tags
+// matter, so every request gets an empty page.
 
 // Answers every request to the API with an empty PagedModel, whatever its
 // method or path. Cache tests only look at which requests were sent.
@@ -32,15 +29,9 @@ export function isSettled(store: TestStore) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Dispatchable = ThunkAction<PromiseLike<unknown>, any, any, UnknownAction>;
 
-// Starts the given queries (as subscriptions that stay open, like mounted
-// components) and waits for their first loads, then runs `mutation` and waits
-// for the refetches it caused to finish.
-//
-// Returns the mutation's own request and the refetches as sorted
-// "METHOD /path" strings. Waiting for the store to settle, rather than for a
-// request count, means an unexpected extra refetch is caught too: RTK Query
-// starts every invalidated refetch as the mutation's fulfilled action is
-// handled, before `dispatch(mutation)` resolves.
+// Starts `queries` as open subscriptions, waits for their first loads, runs
+// `mutation` and returns its request plus the refetches as sorted "METHOD
+// /path". Waits for the store to settle, so an extra refetch shows.
 export async function refetchesAfter(
   store: TestStore,
   queries: Dispatchable[],

@@ -39,31 +39,29 @@ public class JwtFilter extends OncePerRequestFilter {
 	      throws ServletException, IOException {
 
 		try {
-			String authHeader = request.getHeader("Authorization"); // "Bearer eyJhbG..."
+			String authHeader = request.getHeader("Authorization");
 			String token = null;
 			String username = null;
 
 			if (authHeader != null && authHeader.startsWith("Bearer ")) {
-				token = authHeader.substring(7); // strip "Bearer " → the raw token
-				username = jwtService.extractUsername(token); // ← verifies signature, reads username
+				token = authHeader.substring(7);
+				username = jwtService.extractUsername(token);
 			}
 
 			if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-				UserDetails userDetails = userDetailsService.loadUserByUsername(username); // load from DB
-				// token matches this account (name, id, token version) and is not expired?
+				UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 				if (userDetails instanceof AppUserPrincipal principal && jwtService.validateToken(token, principal)) {
-					// build an "authenticated" stamp and put it in the security context
 					UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails,
 					      null, userDetails.getAuthorities());
 					authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-					SecurityContextHolder.getContext().setAuthentication(authToken); // ← "this request is legit"
+					SecurityContextHolder.getContext().setAuthentication(authToken);
 				}
 			}
 		} catch (ExpiredJwtException ex) {
 			logger.warn("Expired JWT on " + request.getRequestURI());
 			handlerExceptionResolver.resolveException(request, response, null,
 			      new UnauthorizedException("Your session has expired. Please log in again."));
-			return; // must not continue the chain because it failed.
+			return;
 
 		} catch (JwtException | IllegalArgumentException ex) {
 			logger.warn("Rejected JWT on " + request.getRequestURI() + ": " + ex.getMessage());
@@ -72,24 +70,22 @@ public class JwtFilter extends OncePerRequestFilter {
 			return;
 
 		} catch (UsernameNotFoundException ex) {
-			// A correctly signed token whose user no longer exists (the account was
-			// deleted).
-			// A 401 makes the frontend log out instead of retrying with a dead token.
+			// A correctly signed token for a deleted account. A 401 makes the frontend
+			// log out instead of retrying with a dead token.
 			logger.warn("JWT for a missing user on " + request.getRequestURI() + ": " + ex.getMessage());
 			handlerExceptionResolver.resolveException(request, response, null,
 			      new UnauthorizedException("Your account no longer exists. Please log in again."));
 			return;
 		}
 
-		filterChain.doFilter(request, response); // hand off to the next filter
+		filterChain.doFilter(request, response);
 	}
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
 		String path = request.getRequestURI();
-		// Allow login/register endpoints to bypass JWT. These must match the controller
-		// mappings
-		// exactly, or a stale token left in the client turns a sign-up into a 401.
+		// Must match the login/sign-up mappings exactly, or a stale token left in the
+		// client turns a sign-up into a 401.
 		return path.startsWith("/api/instagram/users/login") || path.startsWith("/api/instagram/users/sign-up");
 	}
 }

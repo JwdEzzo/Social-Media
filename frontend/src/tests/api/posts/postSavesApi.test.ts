@@ -44,10 +44,9 @@ describe("postSavesApi request shape", () => {
 });
 
 describe("togglePostSave cache invalidation", () => {
-  // The bookmark on post 5 refreshes post 5's save state and count and the
-  // profile's saved tab. Its like state and the liked tab are a different
-  // tag type, so a save must not refetch them (and vice versa, in
-  // postLikesApi.test.ts).
+  // The bookmark on post 5 refreshes its save state, count and the saved
+  // tab. The like state and liked tab are another tag type and must not
+  // refetch (the reverse is in postLikesApi.test.ts).
   it("refetches that post's save state and count and the saved tab only", async () => {
     const { sent, refetched } = await refetchesAfter(
       makeTestStore(),
