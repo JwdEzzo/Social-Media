@@ -20,7 +20,7 @@ export const commentRepliesApi = api.injectEndpoints({
         method: "POST",
       }),
       // Only this comment's reply count and list, not the generic CommentReply tag
-      invalidatesTags: (result, error, arg) => [
+      invalidatesTags: (_result, _error, arg) => [
         { type: "CommentReply", id: `COMMENT_${arg.commentId}` },
         { type: "CommentReply", id: `COUNT_${arg.commentId}` },
       ],
@@ -48,7 +48,7 @@ export const commentRepliesApi = api.injectEndpoints({
         url: `/comment-replies/comment/${commentId}/reply-count`,
         method: "GET",
       }),
-      providesTags: (result, error, commentId) => [
+      providesTags: (_result, _error, commentId) => [
         { type: "CommentReply", id: `COUNT_${commentId}` },
       ],
     }),

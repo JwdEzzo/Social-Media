@@ -49,7 +49,7 @@ export const notificationApi = api.injectEndpoints({
         url: `/notifications/mark-as-read/${id}`,
         method: "PUT",
       }),
-      invalidatesTags: (result, error, id) => [
+      invalidatesTags: (_result, _error, id) => [
         { type: "Notification", id },
         { type: "Notification", id: "LIST" },
       ],

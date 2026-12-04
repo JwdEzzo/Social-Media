@@ -8,7 +8,6 @@
     "skipLibCheck": true,
 
     // Shadcn Config
-    "ignoreDeprecations": "6.0",
     "paths": {
       "@/*": ["./src/*"]
     },

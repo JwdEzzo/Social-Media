@@ -7,7 +7,7 @@ export const commentLikesApi = api.injectEndpoints({
         url: `/comment-likes/comment/${commentId}`,
         method: "POST",
       }),
-      invalidatesTags: (result, error, commentId) => [
+      invalidatesTags: (_result, _error, commentId) => [
         { type: "CommentLike", id: commentId },
       ],
     }),
@@ -16,7 +16,7 @@ export const commentLikesApi = api.injectEndpoints({
         url: `/comment-likes/comment/${commentId}/like-count`,
         method: "GET",
       }),
-      providesTags: (result, error, commentId) => [
+      providesTags: (_result, _error, commentId) => [
         { type: "CommentLike", id: commentId },
       ],
     }),
@@ -25,7 +25,7 @@ export const commentLikesApi = api.injectEndpoints({
         url: `/comment-likes/comment/${commentId}/is-liked`,
         method: "GET",
       }),
-      providesTags: (result, error, commentId) => [
+      providesTags: (_result, _error, commentId) => [
         { type: "CommentLike", id: commentId },
       ],
     }),

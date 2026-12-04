@@ -19,7 +19,7 @@ export const postSavesApi = api.injectEndpoints({
         url: `/post-saves/post/${postId}/is-saved`,
         method: "GET",
       }),
-      providesTags: (result, error, postId) => [
+      providesTags: (_result, _error, postId) => [
         { type: "PostSave", id: postId },
       ],
     }),
@@ -28,7 +28,7 @@ export const postSavesApi = api.injectEndpoints({
         url: `/post-saves/post/${postId}/save-count`,
         method: "GET",
       }),
-      providesTags: (result, error, postId) => [
+      providesTags: (_result, _error, postId) => [
         { type: "PostSave", id: postId },
       ],
     }),

@@ -19,7 +19,7 @@ export const commentApi = api.injectEndpoints({
         body: requestDto,
         method: "POST",
       }),
-      invalidatesTags: (result, error, arg) => [
+      invalidatesTags: (_result, _error, arg) => [
         { type: "Comment", id: "LIST" },
         { type: "Comment", id: arg.postId },
       ],
@@ -48,7 +48,7 @@ export const commentApi = api.injectEndpoints({
         url: `/comments/post/${postId}/comment-count`,
         method: "GET",
       }),
-      providesTags: (result, error, postId) => [
+      providesTags: (_result, _error, postId) => [
         { type: "Comment", id: "LIST" },
         { type: "Comment", id: postId },
       ],
@@ -61,7 +61,7 @@ export const commentApi = api.injectEndpoints({
           method: "PUT",
           body: { content } satisfies EditCommentRequest,
         }),
-        invalidatesTags: (result, error, { commentId }) => [
+        invalidatesTags: (_result, _error, { commentId }) => [
           { type: "Comment", id: commentId },
           { type: "Comment", id: "LIST" },
         ],

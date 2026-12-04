@@ -19,7 +19,7 @@ export const postLikesApi = api.injectEndpoints({
         url: `/post-likes/post/${postId}/like-count`,
         method: "GET",
       }),
-      providesTags: (result, error, postId) => [
+      providesTags: (_result, _error, postId) => [
         { type: "PostLike", id: postId },
       ],
     }),
@@ -28,7 +28,7 @@ export const postLikesApi = api.injectEndpoints({
         url: `/post-likes/post/${postId}/is-liked`,
         method: "GET",
       }),
-      providesTags: (result, error, postId) => [
+      providesTags: (_result, _error, postId) => [
         { type: "PostLike", id: postId },
       ],
     }),
