@@ -4,7 +4,8 @@ import {
   INVALID_CREDENTIALS_MESSAGE,
 } from "@/utils/login-error";
 
-// Errors as baseQueryWithReauth normalizes them (ApiError: status + message)
+// Errors as toApiError normalizes them (ApiError: status + message). authApi's
+// base query does that too since B56 (authApi.test.ts pins it).
 describe("describeLoginError (B31)", () => {
   it("a 401 is a wrong username or password, shown under the password", () => {
     expect(

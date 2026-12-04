@@ -79,15 +79,14 @@ describe("Login", () => {
     expect(screen.queryByText(INVALID_CREDENTIALS_MESSAGE)).toBeNull();
   });
 
-  // Extended: the banner should carry the server's own message ("try again
-  // in a minute" is the useful part). It shows "Couldn't log in. Please try
-  // again." instead: authApi's plain fetchBaseQuery hands the component
-  // RTK's raw error, `{ status, data: { message } }`, and
-  // describeLoginError's getErrorMessage reads a top-level `message`, which
-  // only the normalised ApiError has. login-error.test.ts passes because it
-  // feeds describeLoginError ApiError-shaped objects, a shape this endpoint
-  // never produces.
-  it.skip("B56: a 429 shows the server's throttle message, not the generic fallback", async () => {
+  // The banner carries the server's own message ("try again in a minute" is
+  // the useful part). It used to show "Couldn't log in. Please try again.":
+  // authApi's plain fetchBaseQuery handed the component RTK's raw error,
+  // `{ status, data: { message } }`, and describeLoginError's
+  // getErrorMessage reads a top-level `message`, which only the normalised
+  // ApiError has (B56). This goes through the real endpoint, so it catches
+  // the shape login-error.test.ts can only assume.
+  it("B56: a 429 shows the server's throttle message, not the generic fallback", async () => {
     // Arrange
     serveLogin(() =>
       HttpResponse.json(

@@ -62,12 +62,13 @@ describe("login", () => {
     );
 
     expect(store.getState().auth.token).toBe("token");
-    // The raw fetchBaseQuery error, not an ApiError: describeLoginError gets
-    // this shape. It reads `status` (fine) and a top-level `message`, which
-    // this shape doesn't have, so the server's text is lost (B56).
+    // Normalised to an ApiError like every other endpoint's error:
+    // describeLoginError reads its `status` and top-level `message`. RTK's
+    // raw `{ status, data }` lost the server's text in the banner (B56).
     expect(result.error).toEqual({
       status: 401,
-      data: { success: false, status: 401, message: "Bad credentials" },
+      message: "Bad credentials",
+      fieldErrors: {},
     });
   });
 });

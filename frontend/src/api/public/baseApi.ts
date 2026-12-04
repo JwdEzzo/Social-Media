@@ -20,7 +20,8 @@ const envelopeSchema = zod.object({
   errors: zod.record(zod.array(zod.string())).optional(),
 });
 
-function toApiError(error: FetchBaseQueryError): ApiError {
+// Exported for authApi, whose login errors need the same shape (B56)
+export function toApiError(error: FetchBaseQueryError): ApiError {
   if (error.status === "FETCH_ERROR" || error.status === "TIMEOUT_ERROR") {
     return {
       status: error.status,
