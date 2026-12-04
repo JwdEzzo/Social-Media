@@ -1020,6 +1020,7 @@ public class AppUserServiceTest {
 	void deleteUser_deletesUser_whenUserPassesCorrectPassword() {
 		// Arrange
 		AppUser john = new AppUser();
+		john.setId(7L);
 		john.setUsername("john");
 		john.setPassword("hashed");
 		when(appUserRepository.findByUsername("john")).thenReturn(Optional.of(john));
@@ -1029,7 +1030,7 @@ public class AppUserServiceTest {
 		appUserService.deleteUser("john", "password123");
 
 		// Assert
-		verify(appUserRepository).delete(john);
+		verify(appUserRepository).deleteAccountById(7L);
 	}
 
 	// A stolen token alone must not be enough to delete the account.
@@ -1045,7 +1046,7 @@ public class AppUserServiceTest {
 		// Act + Assert
 		assertThrows(ForbiddenException.class, () -> appUserService.deleteUser("john", "wrong-password"));
 
-		verify(appUserRepository, never()).delete(any());
+		verify(appUserRepository, never()).deleteAccountById(any());
 	}
 
 	// An unknown user must be a 404 before any password work.
@@ -1057,7 +1058,7 @@ public class AppUserServiceTest {
 		// Act + Assert
 		assertThrows(NotFoundException.class, () -> appUserService.deleteUser("john", "whatever"));
 		verifyNoInteractions(encoder);
-		verify(appUserRepository, never()).delete(any());
+		verify(appUserRepository, never()).deleteAccountById(any());
 	}
 
 	// =================================================================

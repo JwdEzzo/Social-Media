@@ -172,12 +172,11 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	 * with alice's save of it.
 	 *
 	 * <p>
-	 * <b>Why the whole stack.</b> {@code AppUserServiceTest} only sees {@code repository.delete}
-	 * called. Whether that removal works depends on JPA cascading through {@code AppUser.posts},
-	 * {@code comments} and {@code likes} plus the database cascades for everything else, and only a
-	 * real delete shows the two cooperate. alice has no like or comment on someone else's post here:
-	 * with her own commented post, either one currently fails the whole delete (B52, see the
-	 * disabled test below).
+	 * <b>Why the whole stack.</b> {@code AppUserServiceTest} only sees
+	 * {@code repository.deleteAccountById} called. That is a single bulk {@code DELETE} on
+	 * {@code app_users}, so every row listed here goes only because its FK has
+	 * {@code ON DELETE CASCADE}; only a real delete shows the schema really has them all. alice's
+	 * comment on someone else's post is covered by the next test.
 	 */
 	@Test
 	void deletingAnAccount_removesAllItsRows_andKeepsOtherUsersContent() throws Exception {
@@ -242,14 +241,18 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	/**
 	 * alice owns a post that others commented on and has commented on bob's post herself, the
 	 * normal state of any active account. Deleting it must still answer 204 and remove her
-	 * comment on bob's post. It answers 500: during the flush Hibernate's
-	 * {@code TransientObjectException} ("persistent instance references an unsaved transient
-	 * instance of AppUser") aborts the delete, so the account cannot be deleted at all. A like on
-	 * bob's post instead of the comment fails the same way. Either part alone (only the post with
-	 * comments, or only the comment on bob's post) deletes fine.
+	 * comment on bob's post.
+	 *
+	 * <p>
+	 * <b>The regression this guards (B52).</b> The delete used to be {@code em.remove(alice)}, which
+	 * cascades in memory through {@code AppUser.posts/comments/likes}. Loading her comment pulled
+	 * bob's post into the session, and batch fetching initialised its {@code comments} along with
+	 * her own post's. The flush then walked from bob's still-managed post, through
+	 * {@code CascadeType.ALL}, to her removed comment and its removed author, and threw
+	 * {@code TransientObjectException}: a 500, nothing deleted. A like on bob's post failed the same
+	 * way; either part alone deleted fine.
 	 */
 	@Test
-	@Disabled("B52: deleting an account that owns a commented post and liked or commented elsewhere fails with 500")
 	void deletingAnAccount_withACommentOnSomeoneElsesPost_succeeds() throws Exception {
 		givenTree("alice's post");
 		Post bobsPost = givenPost(bob, "bob's own");

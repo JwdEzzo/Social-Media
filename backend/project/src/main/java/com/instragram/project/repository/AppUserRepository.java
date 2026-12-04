@@ -5,10 +5,23 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
+
+	/**
+	 * Delete an account with one SQL statement. The database removes its rows
+	 * through the ON DELETE CASCADE on every child FK (@OnDelete), so nothing is
+	 * loaded. Don't use delete(user) for accounts: it cascades in memory through
+	 * AppUser.posts/comments/likes, and once another user's post is in the session
+	 * with a collection holding one of this user's comments or likes, the flush
+	 * fails with TransientObjectException (B52). Needs a transaction.
+	 */
+	@Modifying
+	@Query("delete from AppUser au where au.id = :id")
+	void deleteAccountById(@Param("id") Long id);
 
 	Optional<AppUser> findByUsername(String username);
 

@@ -328,14 +328,15 @@ public class AppUserService {
 	 *            the caller's own username, resolved from the SecurityContext.
 	 *            Never accept this from the request.
 	 */
+	@Transactional
 	public void deleteUser(String username, String password) {
 		// Step 1: Retrieve the caller and verify the password
 		AppUser user = getUserByUsernameOrThrow(username);
 		if (!encoder.matches(password, user.getPassword())) {
 			throw new ForbiddenException("The credentials provided are not valid.");
 		}
-		// Step 2: Delete the user
-		appUserRepository.delete(user);
+		// Step 2: Delete the user; the database cascades remove the rest
+		appUserRepository.deleteAccountById(user.getId());
 		log.info("User account deleted successfully: " + username);
 	}
 
