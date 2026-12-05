@@ -1,0 +1,7 @@
+# The image runs its own npm ci; a Windows node_modules has the wrong native binaries
+node_modules/
+dist/
+# Local-only scratch files (gitignored), so the image builds what a clone builds
+src/Trash/
+# Local Vite env files are per-developer settings, not part of a clone's build
+.env*
