@@ -1,0 +1,5 @@
+# Real DB_PASSWORD and JWT_SECRET: never send them to the build or into an image
+.env
+# The image builds its own jar
+target/
+.vscode/
