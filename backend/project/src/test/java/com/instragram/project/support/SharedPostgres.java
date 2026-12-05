@@ -5,7 +5,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 /**
  * The one Postgres container for the whole test JVM, shared by both test bases. Static and left to
  * Ryuk: a JUnit {@code @Container} or {@code @ImportTestcontainers} would stop it under a cached
- * context. Both contexts create-drop the schema, so keep {@code schema-test.properties} shared.
+ * context. Flyway migrates it once, when the first context starts (see {@code schema-test.properties}).
  */
 public final class SharedPostgres {
 

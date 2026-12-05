@@ -36,9 +36,9 @@ class SchemaParityTest extends RepositoryTestBase {
 	}
 
 	/*
-	 * One row per plain ON CONFLICT in the repositories. Catches an entity losing the
-	 * @UniqueConstraint it needs; the index must be non-partial. An empty name means Hibernate
-	 * names it, so only columns are checked.
+	 * One row per plain ON CONFLICT in the repositories. Catches a migration dropping or changing a
+	 * constraint one needs (validate doesn't check constraints); the index must be non-partial. An
+	 * empty name means the constraint has a Hibernate-generated name, so only columns are checked.
 	 */
 	@ParameterizedTest(name = "{0} ({2}) {1}")
 	@CsvSource({ //
@@ -61,7 +61,7 @@ class SchemaParityTest extends RepositoryTestBase {
 	}
 
 	// The follow-request ON CONFLICT repeats "WHERE status = 'PENDING'", so it needs this partial
-	// index from schema-extras.sql. Catches the script not running, or losing its WHERE.
+	// index from the migrations. Catches a migration dropping it, or losing its WHERE.
 	@Test
 	void pendingFollowRequestIndex_isPartialOnPending() {
 		// Act

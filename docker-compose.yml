@@ -32,8 +32,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
       # The origin the browser loads the frontend from (the default is Vite's :5173)
       CORS_ALLOWED_ORIGINS: http://localhost:3000
-      # Default profile on purpose: ddl-auto=update creates the tables in the
-      # empty database until Flyway takes over (NEXT_STEPS session 3)
+      # Default profile: Flyway creates the tables in the empty database on the
+      # first start, then Hibernate validates them (as prod does)
     ports:
       - "8080:8080"
     depends_on:

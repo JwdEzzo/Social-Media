@@ -64,8 +64,7 @@ public class AppUser {
 	private AccountStatus accountStatus;
 
 	// Copied into every JWT as the "ver" claim. Bumping it (on a password change)
-	// makes every token issued before that point invalid. The column default lets
-	// ddl-auto add it to existing rows.
+	// makes every token issued before that point invalid.
 	@Column(name = "token_version", nullable = false, columnDefinition = "integer default 0")
 	private int tokenVersion;
 

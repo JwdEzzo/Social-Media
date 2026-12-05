@@ -135,11 +135,16 @@ public abstract class IntegrationTestBase {
 	@Autowired
 	private NotificationRepository notificationRepository;
 
+	/**
+	 * Keeps Flyway's history: emptied, it would make the next context to start (the repository tests
+	 * share the database) find tables but no history and fail to migrate.
+	 */
 	@BeforeEach
 	void truncateAllTables() {
 		List<String> tables = jdbc.queryForList("""
 		      SELECT quote_ident(table_name) FROM information_schema.tables
 		      WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+		        AND table_name <> 'flyway_schema_history'
 		      """, String.class);
 		tx.executeWithoutResult(status -> jdbc.execute(
 		      "TRUNCATE " + String.join(", ", tables) + " RESTART IDENTITY CASCADE"));
