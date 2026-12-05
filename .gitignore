@@ -2,3 +2,5 @@ frontend/src/Trash/TrashCreatePostModal.tsx
 frontend/src/Trash/TrashPostFormModal.tsx
 gitignore
 docs/
+# docker compose secrets (DB_PASSWORD, JWT_SECRET); see .env.example
+.env
