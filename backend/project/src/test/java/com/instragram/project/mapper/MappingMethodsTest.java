@@ -34,6 +34,7 @@ import com.instragram.project.model.Post;
 import com.instragram.project.model.RecentSearch;
 import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.PostRepository;
+import com.instragram.project.storage.ImageStorage;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -65,6 +66,8 @@ class MappingMethodsTest {
 	PostRepository postRepository;
 	@Mock
 	CommentRepository commentRepository;
+	@Mock
+	ImageStorage imageStorage;
 
 	@InjectMocks
 	MappingMethods mappingMethods;
@@ -254,8 +257,8 @@ class MappingMethodsTest {
 		assertEquals(CREATED, response.getCreatedAt());
 	}
 
-	// The image URL is built from the POST id (10) and the author's picture from
-	// the USER id (1). Distinct ids catch building either from the wrong one.
+	// The image URL is the signed URL of the post's own key, read from the post
+	// row (no extra query).
 	@Test
 	void convertPostEntityToGetPostResponse_copiesFieldsAndBuildsImageUrl() {
 		// Arrange
@@ -265,8 +268,10 @@ class MappingMethodsTest {
 		post.setId(10L);
 		post.setAppUser(john);
 		post.setDescription("at the beach");
+		post.setImageKey("posts/k.png");
 		post.setCreatedAt(CREATED);
 		post.setUpdatedAt(UPDATED);
+		when(imageStorage.presignedGetUrl("posts/k.png")).thenReturn("http://signed/posts/k.png");
 
 		// Act
 		GetPostResponse response = mappingMethods.convertPostEntityToGetPostResponse(post);
@@ -274,7 +279,7 @@ class MappingMethodsTest {
 		// Assert
 		assertEquals(10L, response.getId());
 		assertEquals("john", response.getUsername());
-		assertEquals("http://localhost/api/instagram/posts/image/10", response.getImageUrl());
+		assertEquals("http://signed/posts/k.png", response.getImageUrl());
 		assertNull(response.getProfilePictureUrl());
 		assertEquals("at the beach", response.getDescription());
 		assertEquals(CREATED, response.getCreatedAt());

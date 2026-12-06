@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,7 +22,6 @@ import com.instragram.project.dto.post.request.EditPostWithUploadRequest;
 import com.instragram.project.dto.post.response.GetPostResponse;
 import com.instragram.project.exception.NotFoundException;
 import com.instragram.project.model.AppUser;
-import com.instragram.project.model.PostImage;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.service.PostService;
 import com.instragram.project.web.WebLayerTestBase;
@@ -282,40 +280,6 @@ class PostControllerTest extends WebLayerTestBase {
 
 		// Act + Assert
 		mockMvc.perform(get(BASE + "/user/bobby123/count")).andExpect(status().isOk()).andExpect(jsonPath("$").value(12));
-	}
-
-	// ------------------------------------------------------------- post image
-
-	// Public image: bytes as stored, the stored type and an exact length.
-	@Test
-	void getPostImage_returnsBytesWithStoredTypeAndLength() throws Exception {
-		// Arrange
-		PostImage image = new PostImage();
-		image.setImageData(new byte[]{(byte) 0x89, 0x50, 0x4E});
-		image.setImageType("image/png");
-		when(postService.getPostImage(5L)).thenReturn(image);
-
-		// Act + Assert
-		mockMvc.perform(get(BASE + "/image/5"))
-		      .andExpect(status().isOk())
-		      .andExpect(header().string("Content-Type", "image/png"))
-		      .andExpect(header().string("Content-Length", "3"))
-		      .andExpect(content().bytes(new byte[]{(byte) 0x89, 0x50, 0x4E}));
-	}
-
-	// No stored type: application/octet-stream, not a 500 from parsing null.
-	@Test
-	void getPostImage_fallsBackToOctetStream_whenStoredTypeIsNull() throws Exception {
-		// Arrange
-		PostImage image = new PostImage();
-		image.setImageData(new byte[]{1});
-		when(postService.getPostImage(5L)).thenReturn(image);
-
-		// Act + Assert
-		mockMvc.perform(get(BASE + "/image/5"))
-		      .andExpect(status().isOk())
-		      .andExpect(header().string("Content-Type", "application/octet-stream"))
-		      .andExpect(header().string("Content-Length", "1"));
 	}
 
 	// -------------------------------------------------- caller's own lists

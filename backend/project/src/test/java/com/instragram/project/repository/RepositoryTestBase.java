@@ -11,6 +11,7 @@ import com.instragram.project.model.Post;
 import com.instragram.project.model.PostLike;
 import com.instragram.project.model.PostSave;
 import com.instragram.project.support.SharedPostgres;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -62,11 +63,12 @@ public abstract class RepositoryTestBase {
 		return u;
 	}
 
-	/** Persists a post by {@code owner}. */
+	/** Persists a post by {@code owner}, with a random image key (no object is stored). */
 	protected Post post(AppUser owner, String description) {
 		Post p = new Post();
 		p.setAppUser(owner);
 		p.setDescription(description);
+		p.setImageKey("posts/" + UUID.randomUUID() + ".png");
 		return em.persist(p);
 	}
 

@@ -17,7 +17,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.instragram.project.mapper.MappingMethods;
 import com.instragram.project.model.AppUser;
-import com.instragram.project.model.PostImage;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.repository.PostRepository;
 import com.instragram.project.security.ratelimit.AuthThrottle;
@@ -111,10 +110,6 @@ class SecurityAccessTest extends WebLayerTestBase {
 		// Harmless answers for the public GETs, so each one returns 200 instead of
 		// failing on a null Page or null image bytes. Counts and booleans already
 		// default to 0 / false.
-		PostImage image = new PostImage();
-		image.setImageData(new byte[]{1, 2, 3});
-		image.setImageType("image/png");
-		when(postService.getPostImage(anyLong())).thenReturn(image);
 		when(appUserService.getProfileImageBytes(anyLong())).thenReturn(new byte[]{1, 2, 3});
 		when(appUserService.getProfileImageContentType(anyLong())).thenReturn("image/png");
 		when(postService.getAllPosts(any(), any())).thenReturn(Page.empty());
@@ -150,7 +145,6 @@ class SecurityAccessTest extends WebLayerTestBase {
 		return Stream.of("/api/instagram/users/id/1/profile-image/preview",
 		      "/api/instagram/posts",
 		      "/api/instagram/posts/get-by-id/1",
-		      "/api/instagram/posts/image/1",
 		      "/api/instagram/posts/user/alice001",
 		      "/api/instagram/posts/user/alice001/count",
 		      "/api/instagram/post-likes/post/1/like-count",
@@ -213,6 +207,14 @@ class SecurityAccessTest extends WebLayerTestBase {
 	void unknownUrl_returns401_whenAnonymous() throws Exception {
 		// Act + Assert
 		assertUnauthorizedJson(mockMvc.perform(get("/api/instagram/does-not-exist")), AUTH_REQUIRED);
+	}
+
+	// Post images now come only as signed URLs inside post JSON. Catches the old
+	// byte endpoint's public pattern surviving, which would open the path again.
+	@Test
+	void removedPostImageEndpoint_requiresAuthentication() throws Exception {
+		// Act + Assert
+		assertUnauthorizedJson(mockMvc.perform(get("/api/instagram/posts/image/1")), AUTH_REQUIRED);
 	}
 
 	// Once authenticated, the same unknown path reaches MVC and gets the 404 JSON

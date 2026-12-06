@@ -8,10 +8,11 @@ import com.instragram.project.exception.NotFoundException;
 import com.instragram.project.mapper.MappingMethods;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Post;
-import com.instragram.project.model.PostImage;
 import com.instragram.project.repository.AppUserRepository;
-import com.instragram.project.repository.PostImageRepository;
 import com.instragram.project.repository.PostRepository;
+import com.instragram.project.storage.ImageCleanup;
+import com.instragram.project.storage.ImageKeys;
+import com.instragram.project.storage.ImageStorage;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
@@ -28,12 +29,13 @@ import org.springframework.web.multipart.MultipartFile;
 public class PostService {
 
 	private final PostRepository postRepository;
-	private final PostImageRepository postImageRepository;
 	private final AppUserRepository appUserRepository;
 	private final MappingMethods mappingMethods;
 	private final FollowService followService;
 	private final NotificationService notificationService;
 	private final ImageUploadValidator imageUploadValidator;
+	private final ImageStorage imageStorage;
+	private final ImageCleanup imageCleanup;
 
 	@Transactional
 	public void createPostWithUpload(String description, MultipartFile image, String username) {
@@ -44,16 +46,13 @@ public class PostService {
 		}
 		try {
 			// Image first: a rejected file must not leave an image-less post behind
-			PostImage postImage = new PostImage();
-			applyImage(postImage, image);
+			String key = storeImage(image);
 
 			Post post = new Post();
 			post.setDescription(description);
 			post.setAppUser(appUser);
+			post.setImageKey(key);
 			postRepository.save(post);
-
-			postImage.setPost(post);
-			postImageRepository.save(postImage);
 
 		} catch (IOException ex) {
 			throw new RuntimeException("Failed to save uploaded image", ex);
@@ -133,22 +132,14 @@ public class PostService {
 
 		MultipartFile image = requestDto.getImage();
 		if (image != null && !image.isEmpty()) {
-			PostImage postImage = postImageRepository.findByPostId(postId).orElseGet(PostImage::new);
-			postImage.setPost(oldPost);
-			applyImage(postImage, image);
-			postImageRepository.save(postImage);
+			String oldKey = oldPost.getImageKey();
+			oldPost.setImageKey(storeImage(image));
+			imageCleanup.deleteAfterCommit(oldKey);
 		}
 
 		oldPost.setUpdatedAt(now);
 		postRepository.save(oldPost);
 
-	}
-
-	public void deletePost(Long postId) {
-
-		Post post = getPostOrThrow(postId);
-
-		postRepository.delete(post);
 	}
 
 	@Transactional
@@ -159,28 +150,25 @@ public class PostService {
 			throw new ForbiddenException("You do not have permission to delete this post.");
 		}
 		// Notifications first: the cleanup looks up the post's comments and replies
+		String imageKey = post.getImageKey();
 		notificationService.deleteAllForPost(postId);
 		postRepository.delete(post);
+		imageCleanup.deleteAfterCommit(imageKey);
 	}
 
-	public void deleteAllPosts() {
-		postRepository.deleteAll();
-	}
-
-	public PostImage getPostImage(Long postId) {
-		return postImageRepository.findByPostId(postId)
-		      .orElseThrow(() -> new NotFoundException("No image is stored for post " + postId + "."));
-	}
-
-	// Stores the type detected from the bytes, never the client's Content-Type
-	private void applyImage(PostImage postImage, MultipartFile image) throws IOException {
+	/**
+	 * Validates and uploads under a new key, and removes the object again if the
+	 * transaction rolls back. The type (and so the extension) is the one detected
+	 * from the bytes, never the client's Content-Type or filename.
+	 */
+	private String storeImage(MultipartFile image) throws IOException {
 		byte[] data = image.getBytes();
 		String type = imageUploadValidator.requireAllowedType(data,
 		      "The uploaded file must be a JPEG, PNG, GIF or WebP image.");
-		postImage.setImageData(data);
-		postImage.setImageName(image.getOriginalFilename());
-		postImage.setImageType(type);
-		postImage.setImageSize(image.getSize());
+		String key = ImageKeys.newKey("posts", type);
+		imageStorage.put(key, data, type);
+		imageCleanup.deleteOnRollback(key);
+		return key;
 	}
 
 	private AppUser getUserOrThrow(String username) {

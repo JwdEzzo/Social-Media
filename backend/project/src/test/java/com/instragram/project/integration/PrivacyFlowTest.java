@@ -261,20 +261,18 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Known decision: a private account's images are served anonymously, since {@code <img src>}
-	 * sends no token. Closing this needs signed or cookie-authed image URLs on the frontend first.
+	 * Images now come only as short-lived signed URLs inside JSON that already passed
+	 * {@code canView}; the old byte endpoint, which served a private account's images to anyone
+	 * who guessed a post id, is gone and falls under default deny. Catches its public pattern
+	 * or the endpoint coming back.
 	 */
 	@Test
-	void imagesOfPrivateAccount_areServedToAnonymous_byDesign() throws Exception {
-		byte[] postBytes = {1, 2, 3, 4};
+	void privateAccountImages_haveNoPublicEndpoint() throws Exception {
 		byte[] avatarBytes = {5, 6, 7};
-		givenPostImage(post, postBytes, "image/png");
+		givenPostImage(post, new byte[]{1, 2, 3, 4}, "image/png");
 		givenProfilePicture(alice, avatarBytes, "image/jpeg");
 
-		mvc.perform(getAs(null, API + "/posts/image/" + post.getId()))
-		      .andExpect(status().isOk())
-		      .andExpect(content().contentType("image/png"))
-		      .andExpect(content().bytes(postBytes));
+		mvc.perform(getAs(null, API + "/posts/image/" + post.getId())).andExpect(status().isUnauthorized());
 		mvc.perform(getAs(null, API + "/users/id/" + alice.getId() + "/profile-image/preview"))
 		      .andExpect(status().isOk())
 		      .andExpect(content().contentType("image/jpeg"))

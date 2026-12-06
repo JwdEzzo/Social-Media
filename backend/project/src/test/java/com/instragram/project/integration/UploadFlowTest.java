@@ -11,6 +11,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,7 +22,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Images from upload to the bytes the image endpoints serve. Files are sent as
+ * Images from upload to the bytes their signed URLs serve. Files are sent as
  * {@code application/octet-stream}, so a stored {@code image/png} can only come from the bytes.
  * The 413 lives in {@code GlobalExceptionHandlerTest}: MockMvc skips the container's size check.
  */
@@ -38,27 +39,28 @@ class UploadFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * alice uploads a PNG as a new post: the image endpoint returns the identical bytes with
-	 * {@code Content-Type: image/png}. Catches bytes altered on the way in or out and a content type
-	 * taken from the client (it sent {@code application/octet-stream}).
+	 * alice uploads a PNG as a new post: the signed {@code imageUrl} in the post JSON serves the
+	 * identical bytes with {@code Content-Type: image/png}. Catches bytes altered on the way in or
+	 * out, a content type taken from the client (it sent {@code application/octet-stream}), and a
+	 * URL the browser can't load.
 	 */
 	@Test
-	void uploadedPng_isServedBackByteForByte_withTheDetectedType() throws Exception {
+	void uploadedPng_isServedBackByteForByte_fromStorage_withTheDetectedType() throws Exception {
 		byte[] png = image("png");
 
 		createPost(alice, "a lake at dawn", file("image", "lake.png", png)).andExpect(status().isNoContent());
 		long postId = onlyPostId(alice);
 
-		mvc.perform(getAs(null, API + "/posts/image/" + postId))
-		      .andExpect(status().isOk())
-		      .andExpect(content().contentType("image/png"))
-		      .andExpect(content().bytes(png));
+		HttpResponse<byte[]> served = fetch(imageUrlOf(alice, postId));
+		assertThat(served.statusCode()).isEqualTo(200);
+		assertThat(served.headers().firstValue("Content-Type")).hasValue("image/png");
+		assertThat(served.body()).isEqualTo(png);
 	}
 
 	/**
-	 * A text file named {@code lake.png} is refused with 400 and leaves neither a post nor an
-	 * image row. Catches validation by file name, and a post saved before its image is checked
-	 * (an image-less post would 404 in every grid). The row counts are what the 400 can't show.
+	 * A text file named {@code lake.png} is refused with 400 and leaves no post. Catches
+	 * validation by file name, and a post saved before its image is checked (an image-less post
+	 * would break every grid). The row count is what the 400 can't show.
 	 */
 	@Test
 	void textFileNamedPng_is400_andLeavesNoPost() throws Exception {
@@ -69,41 +71,43 @@ class UploadFlowTest extends IntegrationTestBase {
 		      .andExpect(jsonPath("$.message").value(NOT_AN_IMAGE));
 
 		assertThat(count("SELECT count(*) FROM posts")).isZero();
-		assertThat(count("SELECT count(*) FROM post_images")).isZero();
 	}
 
 	/**
-	 * An edit with a GIF serves the GIF and updates the same {@code post_images} row in place.
-	 * Catches an insert (the unique {@code post_id} would make it a 500) or stale bytes.
+	 * An edit with a GIF stores it under a new key, deletes the old object once the edit commits,
+	 * and hands out a new URL that serves the GIF. Catches an overwrite in place (a cached URL
+	 * would show the wrong bytes), an orphaned old object, or a stale URL from the cache.
 	 */
 	@Test
-	void editWithNewImage_replacesItInPlace() throws Exception {
+	void editWithNewImage_swapsTheKey_andDeletesTheOldObject() throws Exception {
 		createPost(alice, "a lake at dawn", file("image", "lake.png", image("png"))).andExpect(status().isNoContent());
 		long postId = onlyPostId(alice);
-		long imageRowId = jdbc.queryForObject("SELECT id FROM post_images WHERE post_id = ?", Long.class, postId);
+		String oldKey = imageKeyOf(postId);
+		String oldUrl = imageUrlOf(alice, postId);
 		byte[] gif = image("gif");
 
 		editPost(alice, postId, "a lake at dusk", file("image", "dusk.gif", gif)).andExpect(status().isNoContent());
 
-		mvc.perform(getAs(alice, API + "/posts/get-by-id/" + postId))
-		      .andExpect(jsonPath("$.description").value("a lake at dusk"));
-		mvc.perform(getAs(null, API + "/posts/image/" + postId))
-		      .andExpect(content().contentType("image/gif"))
-		      .andExpect(content().bytes(gif));
-		assertThat(count("SELECT count(*) FROM post_images WHERE post_id = ?", postId)).isEqualTo(1);
-		assertThat(jdbc.queryForObject("SELECT id FROM post_images WHERE post_id = ?", Long.class, postId)).isEqualTo(
-		      imageRowId);
+		String newKey = imageKeyOf(postId);
+		assertThat(newKey).isNotEqualTo(oldKey).endsWith(".gif");
+		assertThat(storedObjectExists(oldKey)).isFalse();
+		String newUrl = imageUrlOf(alice, postId);
+		assertThat(newUrl).isNotEqualTo(oldUrl);
+		HttpResponse<byte[]> served = fetch(newUrl);
+		assertThat(served.headers().firstValue("Content-Type")).hasValue("image/gif");
+		assertThat(served.body()).isEqualTo(gif);
 	}
 
 	/**
 	 * An edit with a new caption and a rejected file is a 400 and the caption does not change: the
 	 * description is set before the file is checked, so only the transaction rollback undoes it.
+	 * The key and its object stay as they were.
 	 */
 	@Test
 	void editWithRejectedImage_rollsBackTheCaptionToo() throws Exception {
-		byte[] png = image("png");
-		createPost(alice, "a lake at dawn", file("image", "lake.png", png)).andExpect(status().isNoContent());
+		createPost(alice, "a lake at dawn", file("image", "lake.png", image("png"))).andExpect(status().isNoContent());
 		long postId = onlyPostId(alice);
+		String key = imageKeyOf(postId);
 
 		editPost(alice, postId, "a lake at dusk",
 		      file("image", "dusk.png", "<html>not an image</html>".getBytes(StandardCharsets.UTF_8)))
@@ -112,7 +116,8 @@ class UploadFlowTest extends IntegrationTestBase {
 
 		mvc.perform(getAs(alice, API + "/posts/get-by-id/" + postId))
 		      .andExpect(jsonPath("$.description").value("a lake at dawn"));
-		mvc.perform(getAs(null, API + "/posts/image/" + postId)).andExpect(content().bytes(png));
+		assertThat(imageKeyOf(postId)).isEqualTo(key);
+		assertThat(storedObjectExists(key)).isTrue();
 	}
 
 	/**
@@ -167,6 +172,21 @@ class UploadFlowTest extends IntegrationTestBase {
 		      .getResponse()
 		      .getContentAsString();
 		return ((Number) JsonPath.read(body, "$.content[0].id")).longValue();
+	}
+
+	/** The {@code imageUrl} of {@code postId} as {@code viewer} sees it in the post JSON. */
+	private String imageUrlOf(AppUser viewer, long postId) throws Exception {
+		String body = mvc.perform(getAs(viewer, API + "/posts/get-by-id/" + postId))
+		      .andExpect(status().isOk())
+		      .andReturn()
+		      .getResponse()
+		      .getContentAsString();
+		return JsonPath.read(body, "$.imageUrl");
+	}
+
+	/** The object key stored on the post row. */
+	private String imageKeyOf(long postId) {
+		return jdbc.queryForObject("SELECT image_key FROM posts WHERE id = ?", String.class, postId);
 	}
 
 	/** A multipart part whose client content type says nothing about what it is. */

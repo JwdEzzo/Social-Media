@@ -11,7 +11,6 @@ import com.instragram.project.model.Follow;
 import com.instragram.project.model.FollowRequest;
 import com.instragram.project.model.Notification;
 import com.instragram.project.model.Post;
-import com.instragram.project.model.PostImage;
 import com.instragram.project.model.PostLike;
 import com.instragram.project.model.PostSave;
 import com.instragram.project.model.ProfilePicture;
@@ -23,7 +22,6 @@ import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.FollowRepository;
 import com.instragram.project.repository.FollowRequestRepository;
 import com.instragram.project.repository.NotificationRepository;
-import com.instragram.project.repository.PostImageRepository;
 import com.instragram.project.repository.PostLikeRepository;
 import com.instragram.project.repository.PostRepository;
 import com.instragram.project.repository.PostSaveRepository;
@@ -39,6 +37,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -129,9 +128,6 @@ public abstract class IntegrationTestBase {
 	private PostRepository postRepository;
 
 	@Autowired
-	private PostImageRepository postImageRepository;
-
-	@Autowired
 	private ProfilePictureRepository profilePictureRepository;
 
 	@Autowired
@@ -206,23 +202,19 @@ public abstract class IntegrationTestBase {
 		return appUserRepository.save(user);
 	}
 
-	/** Saves a post by {@code owner}, without an image. */
+	/** Saves a post by {@code owner} with a fresh image key but no stored object (see givenPostImage). */
 	protected Post givenPost(AppUser owner, String description) {
 		Post post = new Post();
 		post.setAppUser(owner);
 		post.setDescription(description);
+		post.setImageKey("posts/" + UUID.randomUUID() + ".png");
 		return postRepository.save(post);
 	}
 
-	/** Stores {@code bytes} as {@code post}'s image. */
-	protected PostImage givenPostImage(Post post, byte[] bytes, String contentType) {
-		PostImage image = new PostImage();
-		image.setPost(post);
-		image.setImageData(bytes);
-		image.setImageName("image");
-		image.setImageType(contentType);
-		image.setImageSize((long) bytes.length);
-		return postImageRepository.save(image);
+	/** Stores {@code bytes} in the bucket under {@code post}'s key and returns the key. */
+	protected String givenPostImage(Post post, byte[] bytes, String contentType) {
+		imageStorage.put(post.getImageKey(), bytes, contentType);
+		return post.getImageKey();
 	}
 
 	/** Stores {@code bytes} as {@code user}'s profile picture. */

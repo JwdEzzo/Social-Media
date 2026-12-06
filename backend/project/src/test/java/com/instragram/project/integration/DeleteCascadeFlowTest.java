@@ -61,8 +61,7 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 
 		assertAll(
 		      () -> assertThat(count("SELECT count(*) FROM posts WHERE id = ?", doomed.post().getId())).isZero(),
-		      () -> assertThat(
-		            count("SELECT count(*) FROM post_images WHERE post_id = ?", doomed.post().getId())).isZero(),
+		      () -> assertThat(storedObjectExists(doomed.post().getImageKey())).as("image object").isFalse(),
 		      () -> assertThat(
 		            count("SELECT count(*) FROM post_likes WHERE post_id = ?", doomed.post().getId())).isZero(),
 		      () -> assertThat(
@@ -315,8 +314,7 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 	private void assertTreeIntact(PostTree t) {
 		assertAll("untouched tree", //
 		      () -> assertThat(count("SELECT count(*) FROM posts WHERE id = ?", t.post().getId())).isEqualTo(1),
-		      () -> assertThat(count("SELECT count(*) FROM post_images WHERE post_id = ?", t.post().getId()))
-		            .isEqualTo(1),
+		      () -> assertThat(storedObjectExists(t.post().getImageKey())).as("image object").isTrue(),
 		      () -> assertThat(count("SELECT count(*) FROM post_likes WHERE post_id = ?", t.post().getId())).isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM post_saves WHERE post_id = ?", t.post().getId())).isEqualTo(1),
 		      () -> assertThat(count("SELECT count(*) FROM comment WHERE id = ?", t.comment().getId())).isEqualTo(1),
