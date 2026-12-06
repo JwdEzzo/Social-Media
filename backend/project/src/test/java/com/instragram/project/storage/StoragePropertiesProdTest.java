@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -55,6 +56,17 @@ class StoragePropertiesProdTest {
 		runnerWithProdPropertiesAnd(ALL_SET).run(context -> {
 			assertThat(context).hasNotFailed();
 			assertThat(context.getBean(StorageProperties.class).bucket()).isEqualTo("instagram");
+		});
+	}
+
+	/** A null timeout means "no timeout" to the SDK, so the defaults must always bind. */
+	@ParameterizedTest
+	@ValueSource(strings = "all set")
+	void storageTimeoutsHaveDefaults_whenNotConfigured(String ignored) {
+		runnerWithProdPropertiesAnd(ALL_SET).run(context -> {
+			StorageProperties props = context.getBean(StorageProperties.class);
+			assertThat(props.callTimeout()).isEqualTo(Duration.ofSeconds(10));
+			assertThat(props.attemptTimeout()).isEqualTo(Duration.ofSeconds(5));
 		});
 	}
 

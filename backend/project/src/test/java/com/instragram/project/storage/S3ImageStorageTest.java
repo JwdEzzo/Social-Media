@@ -37,7 +37,8 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 class S3ImageStorageTest {
 
 	private static final StorageProperties PROPS = new StorageProperties("http://minio:9000",
-	      "http://localhost:9000", "test-bucket", "ak", "sk", "auto", Duration.ofHours(1));
+	      "http://localhost:9000", "test-bucket", "ak", "sk", "auto", Duration.ofHours(1), Duration.ofSeconds(10),
+	      Duration.ofSeconds(5));
 
 	@Mock
 	private S3Client client;

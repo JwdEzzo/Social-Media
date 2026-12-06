@@ -32,6 +32,10 @@ public class StorageConfig {
 		      // reject or mishandle some of them. Send them only where S3 requires one.
 		      .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
 		      .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
+		      // Without these a storage service that stalls holds the caller's DB
+		      // connection for 30s per attempt, and ten stalled uploads drain the pool.
+		      .overrideConfiguration(o -> o.apiCallTimeout(props.callTimeout())
+		            .apiCallAttemptTimeout(props.attemptTimeout()))
 		      .build();
 	}
 
