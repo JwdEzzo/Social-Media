@@ -5,6 +5,7 @@ import com.instragram.project.exception.BadRequestException;
 import com.instragram.project.exception.ConflictException;
 import com.instragram.project.exception.ForbiddenException;
 import com.instragram.project.exception.NotFoundException;
+import com.instragram.project.exception.StorageException;
 import com.instragram.project.exception.TooManyRequestsException;
 import com.instragram.project.exception.UnauthorizedException;
 import com.instragram.project.utils.FieldViolation;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.exception.SdkClientException;
 
 /**
  * Test-only controller for {@code GlobalExceptionHandlerTest}: one endpoint per exception,
@@ -140,6 +142,11 @@ public class ThrowingController {
 		      driver);
 		throw new DataIntegrityViolationException("could not execute statement; constraint [uk_secret_constraint]",
 		      hibernate);
+	}
+
+	@GetMapping("/test/storage")
+	public void storage() {
+		throw new StorageException("put failed for posts/x.png", SdkClientException.create("secret-host:9000 refused"));
 	}
 
 	@GetMapping("/test/unexpected")
