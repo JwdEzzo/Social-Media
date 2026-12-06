@@ -29,7 +29,15 @@ import com.instragram.project.repository.PostRepository;
 import com.instragram.project.repository.PostSaveRepository;
 import com.instragram.project.repository.ProfilePictureRepository;
 import com.instragram.project.security.jwt.JwtService;
+import com.instragram.project.storage.ImageStorage;
+import com.instragram.project.support.SharedMinio;
 import com.instragram.project.support.SharedPostgres;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +49,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -67,6 +77,18 @@ public abstract class IntegrationTestBase {
 	/** The JVM-wide container; see {@link SharedPostgres} for why it is wired this way. */
 	@ServiceConnection
 	static final PostgreSQLContainer<?> POSTGRES = SharedPostgres.POSTGRES;
+
+	/** Points {@code app.storage.*} at the JVM-wide MinIO; see {@link SharedMinio}. */
+	@DynamicPropertySource
+	static void storage(DynamicPropertyRegistry registry) {
+		registry.add("app.storage.endpoint", SharedMinio.MINIO::getS3URL);
+		registry.add("app.storage.public-endpoint", SharedMinio.MINIO::getS3URL);
+		registry.add("app.storage.bucket", () -> SharedMinio.BUCKET);
+		registry.add("app.storage.access-key", SharedMinio.MINIO::getUserName);
+		registry.add("app.storage.secret-key", SharedMinio.MINIO::getPassword);
+	}
+
+	private static final HttpClient HTTP = HttpClient.newHttpClient();
 
 	/** The password every fixture user has, for tests that log a fixture user in over HTTP. */
 	protected static final String PASSWORD = "password123";
@@ -95,6 +117,10 @@ public abstract class IntegrationTestBase {
 
 	@Autowired
 	protected JwtService jwtService;
+
+	/** The real S3 storage, backed by {@link SharedMinio}. */
+	@Autowired
+	protected ImageStorage imageStorage;
 
 	@Autowired
 	private PasswordEncoder passwordEncoder;
@@ -317,6 +343,16 @@ public abstract class IntegrationTestBase {
 		return count(
 		      "SELECT count(*) FROM notification WHERE recipient_id = ? AND sender_id = ? AND notification_type = ?",
 		      recipient.getId(), sender.getId(), type);
+	}
+
+	/** Whether the bucket holds {@code key}. */
+	protected boolean storedObjectExists(String key) {
+		return SharedMinio.exists(key);
+	}
+
+	/** A real HTTP GET, as a browser would load an image from a presigned URL. */
+	protected HttpResponse<byte[]> fetch(String url) throws IOException, InterruptedException {
+		return HTTP.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), BodyHandlers.ofByteArray());
 	}
 
 	/** A GET to {@code url} as {@code user}, or anonymous (no header) when {@code user} is null. */
