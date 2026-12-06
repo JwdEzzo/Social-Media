@@ -1,5 +1,6 @@
 package com.instragram.project.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -7,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,13 +20,14 @@ import com.instragram.project.dto.post.response.GetPostResponse;
 import com.instragram.project.exception.BadRequestException;
 import com.instragram.project.exception.ForbiddenException;
 import com.instragram.project.exception.NotFoundException;
+import com.instragram.project.exception.StorageException;
 import com.instragram.project.mapper.MappingMethods;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Post;
-import com.instragram.project.model.PostImage;
 import com.instragram.project.repository.AppUserRepository;
-import com.instragram.project.repository.PostImageRepository;
 import com.instragram.project.repository.PostRepository;
+import com.instragram.project.storage.ImageCleanup;
+import com.instragram.project.storage.ImageStorage;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
@@ -53,7 +56,9 @@ class PostServiceTest {
 	@Mock
 	PostRepository postRepository;
 	@Mock
-	PostImageRepository postImageRepository;
+	ImageStorage imageStorage;
+	@Mock
+	ImageCleanup imageCleanup;
 	@Mock
 	AppUserRepository appUserRepository;
 	@Mock
@@ -82,6 +87,7 @@ class PostServiceTest {
 		alisPost.setId(10L);
 		alisPost.setDescription("old caption");
 		alisPost.setAppUser(ali);
+		alisPost.setImageKey("posts/old.png");
 	}
 
 	private static AppUser user(Long id, String username) {
@@ -109,15 +115,16 @@ class PostServiceTest {
 
 	/*
 	 * The client claims "text/plain" while the validator detects "image/jpeg";
-	 * the stored type must be the detected one. Post and PostImage are built
-	 * inside the service, so captors read them.
+	 * the stored type and the key's extension must come from the detected one.
+	 * InOrder pins the sequence: check, store, register the rollback cleanup,
+	 * and only then the row, so a row never points at an object that isn't there.
 	 */
 	@Test
-	void createPostWithUpload_savesPostAndImageWithDetectedType() {
+	void createPostWithUpload_storesImageUnderNewKey_withDetectedType() {
 		// Arrange
 		when(appUserRepository.findByUsername("ali")).thenReturn(Optional.of(ali));
 		byte[] bytes = {1, 2, 3};
-		MockMultipartFile image = new MockMultipartFile("image", "beach.jpg", "text/plain", bytes);
+		MockMultipartFile image = new MockMultipartFile("image", "beach.png", "text/plain", bytes);
 		// anyString(): the message wording is not what this test is about
 		when(imageUploadValidator.requireAllowedType(eq(bytes), anyString())).thenReturn("image/jpeg");
 
@@ -125,18 +132,38 @@ class PostServiceTest {
 		postService.createPostWithUpload("at the beach", image, "ali");
 
 		// Assert
+		ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
+		verify(imageStorage).put(key.capture(), eq(bytes), eq("image/jpeg"));
+		assertThat(key.getValue()).matches("posts/[0-9a-f-]{36}\\.jpg");
+
 		ArgumentCaptor<Post> post = ArgumentCaptor.forClass(Post.class);
 		verify(postRepository).save(post.capture());
+		assertEquals(key.getValue(), post.getValue().getImageKey());
 		assertEquals("at the beach", post.getValue().getDescription());
 		assertSame(ali, post.getValue().getAppUser());
 
-		ArgumentCaptor<PostImage> postImage = ArgumentCaptor.forClass(PostImage.class);
-		verify(postImageRepository).save(postImage.capture());
-		assertSame(post.getValue(), postImage.getValue().getPost());
-		assertSame(bytes, postImage.getValue().getImageData());
-		assertEquals("beach.jpg", postImage.getValue().getImageName());
-		assertEquals("image/jpeg", postImage.getValue().getImageType());
-		assertEquals(3L, postImage.getValue().getImageSize());
+		InOrder order = inOrder(imageUploadValidator, imageStorage, imageCleanup, postRepository);
+		order.verify(imageUploadValidator).requireAllowedType(eq(bytes), anyString());
+		order.verify(imageStorage).put(key.getValue(), bytes, "image/jpeg");
+		order.verify(imageCleanup).deleteOnRollback(key.getValue());
+		order.verify(postRepository).save(post.getValue());
+	}
+
+	// Storage down: the request fails before any row is written, so there is
+	// no post without an image and nothing to clean up.
+	@Test
+	void createPostWithUpload_savesNoPost_whenStorageFails() {
+		// Arrange
+		when(appUserRepository.findByUsername("ali")).thenReturn(Optional.of(ali));
+		byte[] bytes = {1, 2, 3};
+		MockMultipartFile image = new MockMultipartFile("image", "a.png", "image/png", bytes);
+		when(imageUploadValidator.requireAllowedType(eq(bytes), anyString())).thenReturn("image/png");
+		doThrow(new StorageException("down", null)).when(imageStorage).put(anyString(), any(), anyString());
+
+		// Act + Assert
+		assertThrows(StorageException.class, () -> postService.createPostWithUpload("caption", image, "ali"));
+		verify(postRepository, never()).save(any());
+		verifyNoInteractions(imageCleanup);
 	}
 
 	// A post with no image can't be shown, so a missing file is a 400.
@@ -147,7 +174,7 @@ class PostServiceTest {
 
 		// Act + Assert
 		assertThrows(BadRequestException.class, () -> postService.createPostWithUpload("caption", null, "ali"));
-		verifyNoInteractions(postRepository, postImageRepository);
+		verifyNoInteractions(postRepository, imageStorage);
 	}
 
 	// Browsers send an empty part when no file is picked; that is "missing" too.
@@ -159,13 +186,13 @@ class PostServiceTest {
 
 		// Act + Assert
 		assertThrows(BadRequestException.class, () -> postService.createPostWithUpload("caption", empty, "ali"));
-		verifyNoInteractions(imageUploadValidator, postRepository, postImageRepository);
+		verifyNoInteractions(imageUploadValidator, postRepository, imageStorage);
 	}
 
-	// The image is checked before the post is saved. Reordering would leave a
-	// post with no image in the feed whenever a file is rejected.
+	// The image is checked before anything is stored or saved. Reordering would
+	// store a rejected file, or leave a post with no image in the feed.
 	@Test
-	void createPostWithUpload_savesNothing_whenImageTypeIsRejected() {
+	void createPostWithUpload_storesNothing_whenTypeIsRejected() {
 		// Arrange
 		when(appUserRepository.findByUsername("ali")).thenReturn(Optional.of(ali));
 		byte[] bytes = {0x25, 0x50, 0x44, 0x46}; // "%PDF"
@@ -175,7 +202,7 @@ class PostServiceTest {
 
 		// Act + Assert
 		assertThrows(BadRequestException.class, () -> postService.createPostWithUpload("caption", pdf, "ali"));
-		verifyNoInteractions(postRepository, postImageRepository);
+		verifyNoInteractions(postRepository, imageStorage, imageCleanup);
 	}
 
 	// A token for a deleted account must be a 404 before the upload is read.
@@ -187,7 +214,7 @@ class PostServiceTest {
 
 		// Act + Assert
 		assertThrows(NotFoundException.class, () -> postService.createPostWithUpload("caption", image, "ghost"));
-		verifyNoInteractions(imageUploadValidator, postRepository, postImageRepository);
+		verifyNoInteractions(imageUploadValidator, postRepository, imageStorage);
 	}
 
 	// =================================================================
@@ -405,9 +432,9 @@ class PostServiceTest {
 	// `ali` the lookup returns.
 
 	// A caption-only edit changes the text and timestamp and leaves the image
-	// tables alone.
+	// and its key alone.
 	@Test
-	void updatePostWithUpload_updatesCaptionOnly_whenNoImageIsSent() throws IOException {
+	void updatePostWithUpload_keepsKey_whenNoImageIsSent() throws IOException {
 		// Arrange
 		when(appUserRepository.findByUsername("ali")).thenReturn(Optional.of(ali));
 		when(postRepository.findById(10L)).thenReturn(Optional.of(alisPost));
@@ -417,9 +444,10 @@ class PostServiceTest {
 
 		// Assert
 		assertEquals("new caption", alisPost.getDescription());
+		assertEquals("posts/old.png", alisPost.getImageKey());
 		assertNotNull(alisPost.getUpdatedAt());
 		verify(postRepository).save(alisPost);
-		verifyNoInteractions(postImageRepository, imageUploadValidator);
+		verifyNoInteractions(imageStorage, imageCleanup, imageUploadValidator);
 	}
 
 	// An empty file part counts as "no new image", so the old image stays.
@@ -435,55 +463,33 @@ class PostServiceTest {
 
 		// Assert
 		verify(postRepository).save(alisPost);
-		verifyNoInteractions(postImageRepository, imageUploadValidator);
+		verifyNoInteractions(imageStorage, imageCleanup, imageUploadValidator);
 	}
 
-	// A new image overwrites the existing row. Saving a second row would make
-	// findByPostId fail for that post from then on.
+	/*
+	 * A new image goes under a new key, never over the old object: a rollback
+	 * then deletes only the new one, and the old one goes only after the commit
+	 * that stopped the row pointing at it.
+	 */
 	@Test
-	void updatePostWithUpload_replacesExistingImage_whenImageIsSent() throws IOException {
-		// Arrange
-		when(appUserRepository.findByUsername("ali")).thenReturn(Optional.of(ali));
-		when(postRepository.findById(10L)).thenReturn(Optional.of(alisPost));
-		byte[] bytes = {7, 7};
-		MockMultipartFile image = new MockMultipartFile("image", "new.gif", "image/gif", bytes);
-		when(imageUploadValidator.requireAllowedType(eq(bytes), anyString())).thenReturn("image/gif");
-		PostImage existing = new PostImage();
-		existing.setImageName("old.png");
-		when(postImageRepository.findByPostId(10L)).thenReturn(Optional.of(existing));
-
-		// Act
-		postService.updatePostWithUpload(10L, new EditPostWithUploadRequest("new caption", image), "ali");
-
-		// Assert
-		verify(postImageRepository).save(existing);
-		assertSame(alisPost, existing.getPost());
-		assertSame(bytes, existing.getImageData());
-		assertEquals("new.gif", existing.getImageName());
-		assertEquals("image/gif", existing.getImageType());
-		verify(postRepository).save(alisPost);
-	}
-
-	// Older posts may have lost their image row. An edit with an image must
-	// create one rather than fail.
-	@Test
-	void updatePostWithUpload_createsImageRow_whenPostHasNone() throws IOException {
+	void updatePostWithUpload_swapsToNewKey_andDeletesOldAfterCommit() throws IOException {
 		// Arrange
 		when(appUserRepository.findByUsername("ali")).thenReturn(Optional.of(ali));
 		when(postRepository.findById(10L)).thenReturn(Optional.of(alisPost));
 		byte[] bytes = {7, 7};
 		MockMultipartFile image = new MockMultipartFile("image", "new.png", "image/png", bytes);
-		when(imageUploadValidator.requireAllowedType(eq(bytes), anyString())).thenReturn("image/png");
-		when(postImageRepository.findByPostId(10L)).thenReturn(Optional.empty());
+		when(imageUploadValidator.requireAllowedType(eq(bytes), anyString())).thenReturn("image/gif");
 
 		// Act
-		postService.updatePostWithUpload(10L, new EditPostWithUploadRequest(null, image), "ali");
+		postService.updatePostWithUpload(10L, new EditPostWithUploadRequest("new caption", image), "ali");
 
 		// Assert
-		ArgumentCaptor<PostImage> saved = ArgumentCaptor.forClass(PostImage.class);
-		verify(postImageRepository).save(saved.capture());
-		assertSame(alisPost, saved.getValue().getPost());
-		assertSame(bytes, saved.getValue().getImageData());
+		String newKey = alisPost.getImageKey();
+		assertThat(newKey).matches("posts/[0-9a-f-]{36}\\.gif");
+		verify(imageStorage).put(newKey, bytes, "image/gif");
+		verify(imageCleanup).deleteOnRollback(newKey);
+		verify(imageCleanup).deleteAfterCommit("posts/old.png");
+		verify(postRepository).save(alisPost);
 	}
 
 	// Only the author may edit. Without the check, anyone could rewrite another
@@ -499,7 +505,7 @@ class PostServiceTest {
 		      new EditPostWithUploadRequest("hacked", null), "bob"));
 		assertEquals("old caption", alisPost.getDescription());
 		verify(postRepository, never()).save(any());
-		verifyNoInteractions(postImageRepository, imageUploadValidator);
+		verifyNoInteractions(imageStorage, imageCleanup, imageUploadValidator);
 	}
 
 	// A rejected image must stop the whole edit: neither the image nor the post
@@ -511,15 +517,15 @@ class PostServiceTest {
 		when(postRepository.findById(10L)).thenReturn(Optional.of(alisPost));
 		byte[] bytes = {0x25, 0x50, 0x44, 0x46};
 		MockMultipartFile pdf = new MockMultipartFile("image", "cv.pdf", "image/png", bytes);
-		when(postImageRepository.findByPostId(10L)).thenReturn(Optional.of(new PostImage()));
 		when(imageUploadValidator.requireAllowedType(eq(bytes), anyString())).thenThrow(
 		      new BadRequestException("The uploaded file must be a JPEG, PNG, GIF or WebP image."));
 
 		// Act + Assert
 		assertThrows(BadRequestException.class, () -> postService.updatePostWithUpload(10L,
 		      new EditPostWithUploadRequest("new caption", pdf), "ali"));
-		verify(postImageRepository, never()).save(any());
+		assertEquals("posts/old.png", alisPost.getImageKey());
 		verify(postRepository, never()).save(any());
+		verifyNoInteractions(imageStorage, imageCleanup);
 	}
 
 	// Editing a deleted post must be a 404.
@@ -569,6 +575,19 @@ class PostServiceTest {
 		order.verify(postRepository).delete(alisPost);
 	}
 
+	// Storage has no cascade: the post's object is deleted once the delete commits.
+	@Test
+	void deletePostByUser_deletesTheImageAfterCommit() {
+		// Arrange
+		when(postRepository.findById(10L)).thenReturn(Optional.of(alisPost));
+
+		// Act
+		postService.deletePostByUser("ali", 10L);
+
+		// Assert
+		verify(imageCleanup).deleteAfterCommit("posts/old.png");
+	}
+
 	// Only the author may delete, and a refused delete must not touch the
 	// notifications either.
 	@Test
@@ -579,7 +598,7 @@ class PostServiceTest {
 		// Act + Assert
 		assertThrows(ForbiddenException.class, () -> postService.deletePostByUser("bob", 10L));
 		verify(postRepository, never()).delete(any());
-		verifyNoInteractions(notificationService);
+		verifyNoInteractions(notificationService, imageCleanup);
 	}
 
 	// Deleting twice must be a 404 the second time.
@@ -591,66 +610,5 @@ class PostServiceTest {
 		// Act + Assert
 		assertThrows(NotFoundException.class, () -> postService.deletePostByUser("ali", 99L));
 		verifyNoInteractions(notificationService);
-	}
-
-	// The unchecked delete (no endpoint uses it) deletes the post it was asked
-	// for.
-	@Test
-	void deletePost_deletesPost_whenItExists() {
-		// Arrange
-		when(postRepository.findById(10L)).thenReturn(Optional.of(alisPost));
-
-		// Act
-		postService.deletePost(10L);
-
-		// Assert
-		verify(postRepository).delete(alisPost);
-	}
-
-	// An unknown id must be a 404, not a silent no-op.
-	@Test
-	void deletePost_throwsNotFound_whenPostDoesNotExist() {
-		// Arrange
-		when(postRepository.findById(99L)).thenReturn(Optional.empty());
-
-		// Act + Assert
-		assertThrows(NotFoundException.class, () -> postService.deletePost(99L));
-		verify(postRepository, never()).delete(any());
-	}
-
-	// deleteAllPosts (no endpoint uses it) wipes the table.
-	@Test
-	void deleteAllPosts_deletesEveryPost() {
-		// Act
-		postService.deleteAllPosts();
-
-		// Assert
-		verify(postRepository).deleteAll();
-	}
-
-	// =================================================================
-	// ========================== POST IMAGE ===========================
-	// =================================================================
-
-	// The image endpoint needs bytes and type from one row, so the service
-	// returns the row itself.
-	@Test
-	void getPostImage_returnsStoredImage_whenItExists() {
-		// Arrange
-		PostImage image = new PostImage();
-		when(postImageRepository.findByPostId(10L)).thenReturn(Optional.of(image));
-
-		// Act + Assert
-		assertSame(image, postService.getPostImage(10L));
-	}
-
-	// A post without an image row must be a 404, not an NPE in the controller.
-	@Test
-	void getPostImage_throwsNotFound_whenNoImageIsStored() {
-		// Arrange
-		when(postImageRepository.findByPostId(99L)).thenReturn(Optional.empty());
-
-		// Act + Assert
-		assertThrows(NotFoundException.class, () -> postService.getPostImage(99L));
 	}
 }

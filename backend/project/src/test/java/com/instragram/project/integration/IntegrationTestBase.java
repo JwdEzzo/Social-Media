@@ -11,10 +11,8 @@ import com.instragram.project.model.Follow;
 import com.instragram.project.model.FollowRequest;
 import com.instragram.project.model.Notification;
 import com.instragram.project.model.Post;
-import com.instragram.project.model.PostImage;
 import com.instragram.project.model.PostLike;
 import com.instragram.project.model.PostSave;
-import com.instragram.project.model.ProfilePicture;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.repository.CommentLikeRepository;
 import com.instragram.project.repository.CommentReplyLikeRepository;
@@ -23,14 +21,22 @@ import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.FollowRepository;
 import com.instragram.project.repository.FollowRequestRepository;
 import com.instragram.project.repository.NotificationRepository;
-import com.instragram.project.repository.PostImageRepository;
 import com.instragram.project.repository.PostLikeRepository;
 import com.instragram.project.repository.PostRepository;
 import com.instragram.project.repository.PostSaveRepository;
-import com.instragram.project.repository.ProfilePictureRepository;
 import com.instragram.project.security.jwt.JwtService;
+import com.instragram.project.storage.ImageKeys;
+import com.instragram.project.storage.ImageStorage;
+import com.instragram.project.support.SharedMinio;
 import com.instragram.project.support.SharedPostgres;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +47,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -67,6 +75,18 @@ public abstract class IntegrationTestBase {
 	/** The JVM-wide container; see {@link SharedPostgres} for why it is wired this way. */
 	@ServiceConnection
 	static final PostgreSQLContainer<?> POSTGRES = SharedPostgres.POSTGRES;
+
+	/** Points {@code app.storage.*} at the JVM-wide MinIO; see {@link SharedMinio}. */
+	@DynamicPropertySource
+	static void storage(DynamicPropertyRegistry registry) {
+		registry.add("app.storage.endpoint", SharedMinio.MINIO::getS3URL);
+		registry.add("app.storage.public-endpoint", SharedMinio.MINIO::getS3URL);
+		registry.add("app.storage.bucket", () -> SharedMinio.BUCKET);
+		registry.add("app.storage.access-key", SharedMinio.MINIO::getUserName);
+		registry.add("app.storage.secret-key", SharedMinio.MINIO::getPassword);
+	}
+
+	private static final HttpClient HTTP = HttpClient.newHttpClient();
 
 	/** The password every fixture user has, for tests that log a fixture user in over HTTP. */
 	protected static final String PASSWORD = "password123";
@@ -96,17 +116,15 @@ public abstract class IntegrationTestBase {
 	@Autowired
 	protected JwtService jwtService;
 
+	/** The real S3 storage, backed by {@link SharedMinio}. */
+	@Autowired
+	protected ImageStorage imageStorage;
+
 	@Autowired
 	private PasswordEncoder passwordEncoder;
 
 	@Autowired
 	private PostRepository postRepository;
-
-	@Autowired
-	private PostImageRepository postImageRepository;
-
-	@Autowired
-	private ProfilePictureRepository profilePictureRepository;
 
 	@Autowired
 	private CommentRepository commentRepository;
@@ -180,34 +198,28 @@ public abstract class IntegrationTestBase {
 		return appUserRepository.save(user);
 	}
 
-	/** Saves a post by {@code owner}, without an image. */
+	/** Saves a post by {@code owner} with a fresh image key but no stored object (see givenPostImage). */
 	protected Post givenPost(AppUser owner, String description) {
 		Post post = new Post();
 		post.setAppUser(owner);
 		post.setDescription(description);
+		post.setImageKey("posts/" + UUID.randomUUID() + ".png");
 		return postRepository.save(post);
 	}
 
-	/** Stores {@code bytes} as {@code post}'s image. */
-	protected PostImage givenPostImage(Post post, byte[] bytes, String contentType) {
-		PostImage image = new PostImage();
-		image.setPost(post);
-		image.setImageData(bytes);
-		image.setImageName("image");
-		image.setImageType(contentType);
-		image.setImageSize((long) bytes.length);
-		return postImageRepository.save(image);
+	/** Stores {@code bytes} in the bucket under {@code post}'s key and returns the key. */
+	protected String givenPostImage(Post post, byte[] bytes, String contentType) {
+		imageStorage.put(post.getImageKey(), bytes, contentType);
+		return post.getImageKey();
 	}
 
-	/** Stores {@code bytes} as {@code user}'s profile picture. */
-	protected ProfilePicture givenProfilePicture(AppUser user, byte[] bytes, String contentType) {
-		ProfilePicture picture = new ProfilePicture();
-		picture.setAppUser(user);
-		picture.setImageData(bytes);
-		picture.setImageName("avatar");
-		picture.setImageType(contentType);
-		picture.setImageSize((long) bytes.length);
-		return profilePictureRepository.save(picture);
+	/** Stores {@code bytes} in the bucket as {@code user}'s profile picture, saves the key and returns it. */
+	protected String givenProfilePicture(AppUser user, byte[] bytes, String contentType) {
+		String key = ImageKeys.newKey("avatars", contentType);
+		imageStorage.put(key, bytes, contentType);
+		user.setProfilePictureKey(key);
+		appUserRepository.save(user);
+		return key;
 	}
 
 	/** Saves a comment by {@code author} on {@code post}. */
@@ -317,6 +329,16 @@ public abstract class IntegrationTestBase {
 		return count(
 		      "SELECT count(*) FROM notification WHERE recipient_id = ? AND sender_id = ? AND notification_type = ?",
 		      recipient.getId(), sender.getId(), type);
+	}
+
+	/** Whether the bucket holds {@code key}. */
+	protected boolean storedObjectExists(String key) {
+		return SharedMinio.exists(key);
+	}
+
+	/** A real HTTP GET, as a browser would load an image from a presigned URL. */
+	protected HttpResponse<byte[]> fetch(String url) throws IOException, InterruptedException {
+		return HTTP.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), BodyHandlers.ofByteArray());
 	}
 
 	/** A GET to {@code url} as {@code user}, or anonymous (no header) when {@code user} is null. */

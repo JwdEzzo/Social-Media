@@ -261,23 +261,18 @@ class PrivacyFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Known decision: a private account's images are served anonymously, since {@code <img src>}
-	 * sends no token. Closing this needs signed or cookie-authed image URLs on the frontend first.
+	 * Images now come only as short-lived signed URLs inside JSON that already passed
+	 * {@code canView}; the old byte endpoints, which served a private account's post images and
+	 * avatar to anyone who guessed an id, are gone and fall under default deny. Catches either
+	 * public pattern or endpoint coming back.
 	 */
 	@Test
-	void imagesOfPrivateAccount_areServedToAnonymous_byDesign() throws Exception {
-		byte[] postBytes = {1, 2, 3, 4};
-		byte[] avatarBytes = {5, 6, 7};
-		givenPostImage(post, postBytes, "image/png");
-		givenProfilePicture(alice, avatarBytes, "image/jpeg");
+	void privateAccountImages_haveNoPublicEndpoint() throws Exception {
+		givenPostImage(post, new byte[]{1, 2, 3, 4}, "image/png");
+		givenProfilePicture(alice, new byte[]{5, 6, 7}, "image/jpeg");
 
-		mvc.perform(getAs(null, API + "/posts/image/" + post.getId()))
-		      .andExpect(status().isOk())
-		      .andExpect(content().contentType("image/png"))
-		      .andExpect(content().bytes(postBytes));
+		mvc.perform(getAs(null, API + "/posts/image/" + post.getId())).andExpect(status().isUnauthorized());
 		mvc.perform(getAs(null, API + "/users/id/" + alice.getId() + "/profile-image/preview"))
-		      .andExpect(status().isOk())
-		      .andExpect(content().contentType("image/jpeg"))
-		      .andExpect(content().bytes(avatarBytes));
+		      .andExpect(status().isUnauthorized());
 	}
 }

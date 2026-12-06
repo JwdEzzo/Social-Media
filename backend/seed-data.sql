@@ -11,8 +11,17 @@
 --   email     <username>@seed.dev   <- this is how the seed rows are identified later
 --   password  password123
 --
+-- Images: post N gets the object key seed/post-N.jpg, which the minio-init service in
+-- docker-compose.yml fills (5 placeholder photos from backend/seed-images, copied to 100 keys).
+-- Start it first (`docker compose up -d minio minio-init`), or the posts show broken images.
+-- Users get no profile picture (profile_picture_key stays NULL, so the default avatar shows).
+--
+-- Don't run this twice without the UNDO block in between: the keys go by series index, so a
+-- second run gives two posts the same key, and deleting one would delete the other's image.
+--
 -- Runs in a single transaction: if any statement fails, nothing is written.
--- To remove the seed data again, see the UNDO block at the bottom of this file.
+-- To remove the seed data again, see the UNDO block at the bottom of this file. It leaves
+-- the seed/ objects in the bucket, ready for the next run.
 -- =====================================================================================
 
 BEGIN;
@@ -49,13 +58,12 @@ WITH
             'Beach > mountains 🏖️',
             'Exploring the world one city at a time'] AS bios
   )
-INSERT INTO app_users (username, email, password, bio_text, profile_picture_url, account_status, created_at, updated_at)
+INSERT INTO app_users (username, email, password, bio_text, account_status, created_at, updated_at)
 SELECT
   u.username,
   u.username || '@seed.dev',
   pw.hash,
   words.bios[1 + (g % array_length(words.bios, 1))],
-  'https://i.pravatar.cc/300?img=' || (1 + (g % 70)),        -- pravatar has 70 faces
   CASE WHEN g % 10 = 0 THEN 'PRIVATE' ELSE 'PUBLIC' END,     -- every 10th account is private
   u.joined,
   u.joined
@@ -113,10 +121,10 @@ WITH
                  'Sunrise run 🏃 #morningroutine',
                  'Grateful for days like this 🙏'] AS c
   )
-INSERT INTO posts (description, image_url, app_user_id, created_at, updated_at)
+INSERT INTO posts (description, image_key, app_user_id, created_at, updated_at)
 SELECT
   captions.c[1 + floor(random() * array_length(captions.c, 1))::int],
-  'https://picsum.photos/seed/seedpost' || p.g || '/1080/1080',     -- a stable random photo per post
+  'seed/post-' || p.g || '.jpg',                                    -- one object per post (minio-init)
   u.id,
   u.created_at + p.r * (localtimestamp - u.created_at),
   u.created_at + p.r * (localtimestamp - u.created_at)
@@ -251,7 +259,6 @@ DELETE FROM posts               WHERE id IN (SELECT id FROM seed_p);
 DELETE FROM follows             WHERE follower_id IN (SELECT id FROM seed_u) OR following_id IN (SELECT id FROM seed_u);
 DELETE FROM follow_requests     WHERE requester_user_id IN (SELECT id FROM seed_u) OR receiver_user_id IN (SELECT id FROM seed_u);
 DELETE FROM notification        WHERE sender_id IN (SELECT id FROM seed_u) OR recipient_id IN (SELECT id FROM seed_u);
-DELETE FROM profile_pictures    WHERE app_user_id IN (SELECT id FROM seed_u);
 DELETE FROM app_users           WHERE id IN (SELECT id FROM seed_u);
 
 COMMIT;

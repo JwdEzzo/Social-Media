@@ -277,4 +277,16 @@ class GlobalExceptionHandlerTest extends WebLayerTestBase {
 		      .andExpect(content().string(not(containsString("at com.instragram"))))
 		      .andExpect(content().string(not(containsString("trace"))));
 	}
+
+	// Storage down or misconfigured. Catches a StorageException falling through to
+	// the generic 500, or the SDK's message (host, key) reaching the client.
+	@Test
+	void storageException_is503_withGenericMessage() throws Exception {
+		// Act + Assert
+		getAsAlice("/test/storage").andExpect(status().isServiceUnavailable())
+		      .andExpect(jsonPath("$.status").value(503))
+		      .andExpect(jsonPath("$.message").value("Image storage is unavailable right now. Please try again later."))
+		      .andExpect(content().string(not(containsString("secret-host"))))
+		      .andExpect(content().string(not(containsString("posts/x.png"))));
+	}
 }

@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -464,40 +463,6 @@ class AppUserControllerTest extends WebLayerTestBase {
 		verify(appUserService).getUsersWhoLikedPost(eq(9L), eq("alice001"), pageable.capture());
 		assertEquals(20, pageable.getValue().getPageSize());
 		assertEquals(Sort.unsorted(), pageable.getValue().getSort());
-	}
-
-	// ------------------------------------------------------------ profile image
-
-	// Public (an <img src> sends no token): the bytes come back untouched, with
-	// the stored content type and an exact Content-Length.
-	@Test
-	void getProfileImage_returnsBytesWithStoredTypeAndLength_whenAnonymous() throws Exception {
-		// Arrange
-		byte[] bytes = {(byte) 0xFF, (byte) 0xD8, 0x01, 0x02};
-		when(appUserService.getProfileImageBytes(2L)).thenReturn(bytes);
-		when(appUserService.getProfileImageContentType(2L)).thenReturn("image/jpeg");
-
-		// Act + Assert
-		mockMvc.perform(get(BASE + "/id/2/profile-image/preview"))
-		      .andExpect(status().isOk())
-		      .andExpect(header().string("Content-Type", "image/jpeg"))
-		      .andExpect(header().string("Content-Length", "4"))
-		      .andExpect(content().bytes(bytes));
-	}
-
-	// An image stored without a type falls back to application/octet-stream
-	// instead of failing to parse a null media type (a 500).
-	@Test
-	void getProfileImage_fallsBackToOctetStream_whenStoredTypeIsNull() throws Exception {
-		// Arrange
-		when(appUserService.getProfileImageBytes(2L)).thenReturn(new byte[]{1, 2});
-		when(appUserService.getProfileImageContentType(2L)).thenReturn(null);
-
-		// Act + Assert
-		mockMvc.perform(get(BASE + "/id/2/profile-image/preview"))
-		      .andExpect(status().isOk())
-		      .andExpect(header().string("Content-Type", "application/octet-stream"))
-		      .andExpect(header().string("Content-Length", "2"));
 	}
 
 	// ------------------------------------------------------ update credentials

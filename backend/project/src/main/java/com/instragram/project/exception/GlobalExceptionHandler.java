@@ -254,6 +254,17 @@ public class GlobalExceptionHandler {
 		return handleGeneric(ex);
 	}
 
+	/**
+	 * Object storage is down or refused the request. Its message names keys and
+	 * wraps the SDK's error, so it is logged, never returned.
+	 */
+	@ExceptionHandler(StorageException.class)
+	public ResponseEntity<ApiResponse<Void>> handleStorage(StorageException ex) {
+		log.error("Image storage failed: {}", ex.getMessage(), ex);
+		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+		      .body(ApiResponse.error(503, "Image storage is unavailable right now. Please try again later."));
+	}
+
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
 		log.error("Unhandled exception", ex);

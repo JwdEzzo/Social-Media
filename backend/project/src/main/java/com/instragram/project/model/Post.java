@@ -36,6 +36,10 @@ public class Post {
 	@Column(name = "description")
 	private String description;
 
+	/** The image's object key in storage; clients get a signed URL for it, never the key's bytes from us. */
+	@Column(name = "image_key", nullable = false)
+	private String imageKey;
+
 	@Column(name = "created_at")
 	private LocalDateTime createdAt;
 

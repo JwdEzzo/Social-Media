@@ -4,7 +4,6 @@ import com.instragram.project.dto.TextLimits;
 import com.instragram.project.dto.post.request.EditPostWithUploadRequest;
 import com.instragram.project.dto.post.response.GetPostResponse;
 import com.instragram.project.model.AppUser;
-import com.instragram.project.model.PostImage;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.service.PostService;
 import jakarta.validation.Valid;
@@ -12,14 +11,11 @@ import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -146,19 +142,6 @@ public class PostController {
 	public ResponseEntity<Long> getPostCount(@PathVariable String username) {
 		long count = postService.getPostCount(username);
 		return ResponseEntity.ok(count);
-	}
-
-	@GetMapping(value = "/image/{postId}")
-	public ResponseEntity<Resource> getPostImage(@PathVariable Long postId) {
-		PostImage postImage = postService.getPostImage(postId);
-		byte[] bytes = postImage.getImageData();
-		String contentType = postImage.getImageType();
-		ByteArrayResource resource = new ByteArrayResource(bytes);
-		return ResponseEntity.ok()
-		      .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
-		      .contentType(MediaType
-		            .parseMediaType(contentType != null ? contentType : MediaType.APPLICATION_OCTET_STREAM_VALUE))
-		      .body(resource);
 	}
 
 	@PutMapping(value = "/edit-with-upload/{postId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

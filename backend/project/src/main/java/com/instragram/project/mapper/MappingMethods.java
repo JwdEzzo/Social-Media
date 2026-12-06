@@ -23,11 +23,11 @@ import com.instragram.project.model.Post;
 import com.instragram.project.model.RecentSearch;
 import com.instragram.project.repository.CommentRepository;
 import com.instragram.project.repository.PostRepository;
+import com.instragram.project.storage.ImageStorage;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Component
 public class MappingMethods {
@@ -38,11 +38,14 @@ public class MappingMethods {
 
 	private final CommentRepository commentRepository;
 
+	private final ImageStorage imageStorage;
+
 	public MappingMethods(PasswordEncoder encoder, PostRepository postRepository,
-	      CommentRepository commentRepository) {
+	      CommentRepository commentRepository, ImageStorage imageStorage) {
 		this.encoder = encoder;
 		this.postRepository = postRepository;
 		this.commentRepository = commentRepository;
+		this.imageStorage = imageStorage;
 	}
 
 	public SignUpResponse convertAppUserEntityToSignUpResponse(AppUser appUser) {
@@ -68,30 +71,17 @@ public class MappingMethods {
 		response.setUsername(post.getAppUser().getUsername());
 		response.setProfilePictureUrl(buildProfilePictureUrl(post.getAppUser()));
 
-		response.setImageUrl(buildPostImageUrl(post.getId()));
+		response.setImageUrl(imageStorage.presignedGetUrl(post.getImageKey()));
 		response.setDescription(post.getDescription());
 		response.setCreatedAt(post.getCreatedAt());
 		response.setUpdatedAt(post.getUpdatedAt());
 		return response;
 	}
 
-	// Absolute URL, built from the current request's host
-	private String buildPostImageUrl(Long postId) {
-		return ServletUriComponentsBuilder.fromCurrentContextPath()
-		      .path("/api/instagram/posts/image/{postId}")
-		      .buildAndExpand(postId)
-		      .toUriString();
-	}
-
 	// null when the user has no profile picture
 	public String buildProfilePictureUrl(AppUser appUser) {
-		if (!appUser.isHasProfilePicture()) {
-			return null;
-		}
-		return ServletUriComponentsBuilder.fromCurrentContextPath()
-		      .path("/api/instagram/users/id/{userId}/profile-image/preview")
-		      .buildAndExpand(appUser.getId())
-		      .toUriString();
+		String key = appUser.getProfilePictureKey();
+		return key == null ? null : imageStorage.presignedGetUrl(key);
 	}
 
 	public GetUserResponse convertAppUserEntityToGetUserResponse(AppUser appUser) {

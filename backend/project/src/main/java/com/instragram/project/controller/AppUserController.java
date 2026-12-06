@@ -21,13 +21,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -157,18 +154,6 @@ public class AppUserController {
 	      @SortableBy("id") @PageableDefault(size = 20) Pageable pageable, Authentication authentication) {
 		return ResponseEntity.ok(
 		      new PagedModel<>(appUserService.getUsersWhoLikedPost(postId, authentication.getName(), pageable)));
-	}
-
-	@GetMapping(value = "/id/{id}/profile-image/preview")
-	public ResponseEntity<Resource> getProfileImage(@PathVariable Long id) {
-		byte[] bytes = appUserService.getProfileImageBytes(id);
-		String contentType = appUserService.getProfileImageContentType(id);
-		ByteArrayResource resource = new ByteArrayResource(bytes);
-		return ResponseEntity.ok()
-		      .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(bytes.length))
-		      .contentType(MediaType
-		            .parseMediaType(contentType != null ? contentType : MediaType.APPLICATION_OCTET_STREAM_VALUE))
-		      .body(resource);
 	}
 
 	// Returns a new token, since a rename or password change voids the old one
