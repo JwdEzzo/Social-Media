@@ -262,20 +262,17 @@ class PrivacyFlowTest extends IntegrationTestBase {
 
 	/**
 	 * Images now come only as short-lived signed URLs inside JSON that already passed
-	 * {@code canView}; the old byte endpoint, which served a private account's images to anyone
-	 * who guessed a post id, is gone and falls under default deny. Catches its public pattern
-	 * or the endpoint coming back.
+	 * {@code canView}; the old byte endpoints, which served a private account's post images and
+	 * avatar to anyone who guessed an id, are gone and fall under default deny. Catches either
+	 * public pattern or endpoint coming back.
 	 */
 	@Test
 	void privateAccountImages_haveNoPublicEndpoint() throws Exception {
-		byte[] avatarBytes = {5, 6, 7};
 		givenPostImage(post, new byte[]{1, 2, 3, 4}, "image/png");
-		givenProfilePicture(alice, avatarBytes, "image/jpeg");
+		givenProfilePicture(alice, new byte[]{5, 6, 7}, "image/jpeg");
 
 		mvc.perform(getAs(null, API + "/posts/image/" + post.getId())).andExpect(status().isUnauthorized());
 		mvc.perform(getAs(null, API + "/users/id/" + alice.getId() + "/profile-image/preview"))
-		      .andExpect(status().isOk())
-		      .andExpect(content().contentType("image/jpeg"))
-		      .andExpect(content().bytes(avatarBytes));
+		      .andExpect(status().isUnauthorized());
 	}
 }

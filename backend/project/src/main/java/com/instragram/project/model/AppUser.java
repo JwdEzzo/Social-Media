@@ -52,8 +52,9 @@ public class AppUser {
 
 	private String bioText;
 
-	@Column(name = "has_profile_picture", nullable = false, columnDefinition = "boolean default false")
-	private boolean hasProfilePicture;
+	/** The avatar's object key in storage; null when the user has no picture. */
+	@Column(name = "profile_picture_key")
+	private String profilePictureKey;
 
 	private LocalDateTime createdAt;
 

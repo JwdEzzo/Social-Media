@@ -19,14 +19,15 @@ import com.instragram.project.exception.UnauthorizedException;
 import com.instragram.project.mapper.MappingMethods;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Post;
-import com.instragram.project.model.ProfilePicture;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.repository.FollowRepository;
 import com.instragram.project.repository.PostLikeRepository;
 import com.instragram.project.repository.PostRepository;
-import com.instragram.project.repository.ProfilePictureRepository;
 import com.instragram.project.security.jwt.JwtService;
 import com.instragram.project.security.users.AppUserPrincipal;
+import com.instragram.project.storage.ImageCleanup;
+import com.instragram.project.storage.ImageKeys;
+import com.instragram.project.storage.ImageStorage;
 import com.instragram.project.utils.FieldViolation;
 import com.instragram.project.utils.SqlErrors;
 import jakarta.transaction.Transactional;
@@ -39,7 +40,6 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -60,12 +60,13 @@ public class AppUserService {
 	private final AuthenticationManager authenticationManager;
 	private final FollowRepository followRepository;
 	private final MappingMethods mappingMethods;
-	private final ProfilePictureRepository profilePictureRepository;
 	private final PostLikeRepository postLikeRepository;
 	private final FollowService followService;
 	private final NotificationService notificationService;
 	private final PostRepository postRepository;
 	private final ImageUploadValidator imageUploadValidator;
+	private final ImageStorage imageStorage;
+	private final ImageCleanup imageCleanup;
 
 	@Transactional
 	public SignUpResponse signUp(SignUpRequest request) {
@@ -246,19 +247,19 @@ public class AppUserService {
 			String type = imageUploadValidator.requireAllowedType(data,
 			      "The uploaded profile picture must be a JPEG, PNG, GIF or WebP image.");
 
-			// Step 3: Update the timestamp, flag the profile picture, and save the user
-			user.setUpdatedAt(LocalDateTime.now());
-			user.setHasProfilePicture(true);
-			appUserRepository.save(user);
+			// Step 3: Store under a new key; the object goes again if the save rolls back
+			String key = ImageKeys.newKey("avatars", type);
+			imageStorage.put(key, data, type);
+			imageCleanup.deleteOnRollback(key);
 
-			ProfilePicture picture = profilePictureRepository.findByAppUserId(user.getId())
-			      .orElseGet(ProfilePicture::new);
-			picture.setAppUser(user);
-			picture.setImageData(data);
-			picture.setImageName(image.getOriginalFilename());
-			picture.setImageType(type);
-			picture.setImageSize(image.getSize());
-			profilePictureRepository.save(picture);
+			// Step 4: Point the user at the new key and save; the old object goes after commit
+			String oldKey = user.getProfilePictureKey();
+			user.setProfilePictureKey(key);
+			user.setUpdatedAt(LocalDateTime.now());
+			appUserRepository.save(user);
+			if (oldKey != null) {
+				imageCleanup.deleteAfterCommit(oldKey);
+			}
 		} catch (IOException e) {
 			throw new RuntimeException("Failed to save uploaded image", e);
 		}
@@ -298,27 +299,19 @@ public class AppUserService {
 		if (!encoder.matches(password, user.getPassword())) {
 			throw new ForbiddenException("The credentials provided are not valid.");
 		}
-		// Step 2: Notifications first: entity_id has no FK, and the cleanup looks up
+		// Step 2: Collect every object key the account owns while its posts still exist
+		List<String> imageKeys = new ArrayList<>(postRepository.findImageKeysByAppUserId(user.getId()));
+		if (user.getProfilePictureKey() != null) {
+			imageKeys.add(user.getProfilePictureKey());
+		}
+		// Step 3: Notifications first: entity_id has no FK, and the cleanup looks up
 		// the posts, comments and replies that the delete removes
 		notificationService.deleteAllForAccount(user.getId());
-		// Step 3: Delete the user; the database cascades remove the rest
+		// Step 4: Delete the user; the database cascades remove the rest
 		appUserRepository.deleteAccountById(user.getId());
+		// Step 5: The objects go only once the rows are gone for good
+		imageCleanup.deleteAllAfterCommit(imageKeys);
 		log.info("User account deleted successfully: " + username);
-	}
-
-	@Transactional
-	public byte[] getProfileImageBytes(Long id) {
-		return profilePictureRepository.findByAppUserId(id)
-		      .map(ProfilePicture::getImageData)
-		      .orElseThrow(() -> new NotFoundException("No profile picture is stored for user with id " + id + "."));
-	}
-
-	/** APPLICATION_OCTET_STREAM when the user has no profile picture. */
-	@Transactional
-	public String getProfileImageContentType(Long id) {
-		return profilePictureRepository.findByAppUserId(id)
-		      .map(ProfilePicture::getImageType)
-		      .orElse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
 	}
 
 	// ===================== PRIVATE HELPERS =====================

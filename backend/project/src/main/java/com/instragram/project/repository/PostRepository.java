@@ -1,6 +1,7 @@
 package com.instragram.project.repository;
 
 import com.instragram.project.model.Post;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -177,4 +178,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	Page<Post> findPrivateAccountPostsIfFollowing(@Param("followerUsername") String followerUsername,
 	      @Param("targetUsername") String targetUsername, Pageable pageable);
 
+	/** Every image key of {@code userId}'s posts, for deleting the objects with the account. */
+	@Query("select p.imageKey from Post p where p.appUser.id = :userId")
+	List<String> findImageKeysByAppUserId(@Param("userId") Long userId);
 }

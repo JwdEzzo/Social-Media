@@ -1,13 +1,12 @@
 package com.instragram.project.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -34,21 +33,23 @@ import com.instragram.project.exception.BadRequestException;
 import com.instragram.project.exception.ConflictException;
 import com.instragram.project.exception.ForbiddenException;
 import com.instragram.project.exception.NotFoundException;
+import com.instragram.project.exception.StorageException;
 import com.instragram.project.exception.UnauthorizedException;
 import com.instragram.project.mapper.MappingMethods;
 import com.instragram.project.model.AppUser;
 import com.instragram.project.model.Post;
-import com.instragram.project.model.ProfilePicture;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.repository.FollowRepository;
 import com.instragram.project.repository.PostLikeRepository;
 import com.instragram.project.repository.PostRepository;
-import com.instragram.project.repository.ProfilePictureRepository;
 import com.instragram.project.security.jwt.JwtService;
 import com.instragram.project.security.users.AppUserPrincipal;
+import com.instragram.project.storage.ImageCleanup;
+import com.instragram.project.storage.ImageStorage;
 import com.instragram.project.utils.FieldViolation;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -63,7 +64,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -93,7 +93,9 @@ public class AppUserServiceTest {
 	@Mock
 	PostLikeRepository postLikeRepository;
 	@Mock
-	ProfilePictureRepository profilePictureRepository;
+	ImageStorage imageStorage;
+	@Mock
+	ImageCleanup imageCleanup;
 	@Mock
 	ImageUploadValidator imageUploadValidator;
 	@Mock
@@ -696,7 +698,7 @@ public class AppUserServiceTest {
 		assertEquals("hello", john.getBioText());
 		assertNotNull(john.getUpdatedAt());
 		verify(appUserRepository).save(john);
-		verifyNoInteractions(imageUploadValidator, profilePictureRepository);
+		verifyNoInteractions(imageUploadValidator, imageStorage, imageCleanup);
 	}
 
 	// A null bio means the field wasn't sent (picture-only upload). Treating it
@@ -746,15 +748,16 @@ public class AppUserServiceTest {
 		appUserService.updateUserProfileWithUpload("john", new UpdateProfileRequest("hello"), empty);
 
 		// Assert
-		assertFalse(john.isHasProfilePicture());
+		assertNull(john.getProfilePictureKey());
 		verify(appUserRepository).save(john);
-		verifyNoInteractions(imageUploadValidator, profilePictureRepository);
+		verifyNoInteractions(imageUploadValidator, imageStorage, imageCleanup);
 	}
 
 	/*
-	 * First upload builds a new row. The client claims "text/plain" while the
-	 * validator detects "image/png" from the bytes; the stored type must be the
-	 * detected one.
+	 * First upload stores the object under a new avatars/ key. The client claims
+	 * "text/plain" while the validator detects "image/png" from the bytes; the stored
+	 * type and the key's extension must be the detected ones. With no old key there
+	 * is nothing to delete after commit.
 	 */
 	@Test
 	void updateUserProfileWithUpload_storesNewPictureWithDetectedType_whenUserHasNone() {
@@ -765,48 +768,65 @@ public class AppUserServiceTest {
 		MockMultipartFile image = new MockMultipartFile("profileImage", "me.png", "text/plain", bytes);
 		// anyString(): the message wording is not what this test is about
 		when(imageUploadValidator.requireAllowedType(eq(bytes), anyString())).thenReturn("image/png");
-		when(profilePictureRepository.findByAppUserId(1L)).thenReturn(Optional.empty());
 
 		// Act
 		appUserService.updateUserProfileWithUpload("john", new UpdateProfileRequest(null), image);
 
 		// Assert
-		assertTrue(john.isHasProfilePicture());
+		ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
+		verify(imageStorage).put(key.capture(), eq(bytes), eq("image/png"));
+		assertThat(key.getValue()).matches("avatars/[0-9a-f-]{36}\\.png");
+		assertEquals(key.getValue(), john.getProfilePictureKey());
+		verify(imageCleanup).deleteOnRollback(key.getValue());
+		verify(imageCleanup, never()).deleteAfterCommit(any());
 		verify(appUserRepository).save(john);
-		ArgumentCaptor<ProfilePicture> saved = ArgumentCaptor.forClass(ProfilePicture.class);
-		verify(profilePictureRepository).save(saved.capture());
-		ProfilePicture picture = saved.getValue();
-		assertSame(john, picture.getAppUser());
-		assertSame(bytes, picture.getImageData());
-		assertEquals("me.png", picture.getImageName());
-		assertEquals("image/png", picture.getImageType());
-		assertEquals(4L, picture.getImageSize());
 	}
 
-	// A second upload must overwrite the existing row. Saving a new one would
-	// leave two rows, and findByAppUserId would then fail for that user.
+	// A new picture gets a new key, so the old object is never overwritten; it goes
+	// only once the swap has committed.
 	@Test
-	void updateUserProfileWithUpload_replacesExistingPicture_whenUserAlreadyHasOne() {
+	void updateUserProfileWithUpload_replacesPicture_andDeletesOldAfterCommit() {
 		// Arrange
 		AppUser john = user(1L, "john");
+		john.setProfilePictureKey("avatars/old.png");
 		when(appUserRepository.findByUsername("john")).thenReturn(Optional.of(john));
 		byte[] bytes = {9, 9};
 		MockMultipartFile image = new MockMultipartFile("profileImage", "new.webp", "image/webp", bytes);
 		when(imageUploadValidator.requireAllowedType(eq(bytes), anyString())).thenReturn("image/webp");
-		ProfilePicture existing = new ProfilePicture();
-		existing.setImageName("old.png");
-		when(profilePictureRepository.findByAppUserId(1L)).thenReturn(Optional.of(existing));
 
 		// Act
 		appUserService.updateUserProfileWithUpload("john", new UpdateProfileRequest(null), image);
 
 		// Assert
-		verify(profilePictureRepository).save(existing);
-		assertEquals("new.webp", existing.getImageName());
-		assertSame(bytes, existing.getImageData());
+		String newKey = john.getProfilePictureKey();
+		assertThat(newKey).matches("avatars/[0-9a-f-]{36}\\.webp");
+		verify(imageStorage).put(newKey, bytes, "image/webp");
+		verify(imageCleanup).deleteOnRollback(newKey);
+		verify(imageCleanup).deleteAfterCommit("avatars/old.png");
+		verify(appUserRepository).save(john);
 	}
 
-	// A rejected file must save nothing: no flag on the user, no picture row.
+	// Storage down must fail the request with the user unsaved, not save a key
+	// that points at nothing.
+	@Test
+	void updateUserProfileWithUpload_savesNothing_whenStorageFails() {
+		// Arrange
+		AppUser john = user(1L, "john");
+		when(appUserRepository.findByUsername("john")).thenReturn(Optional.of(john));
+		byte[] bytes = {1, 2};
+		MockMultipartFile image = new MockMultipartFile("profileImage", "me.png", "image/png", bytes);
+		when(imageUploadValidator.requireAllowedType(eq(bytes), anyString())).thenReturn("image/png");
+		doThrow(new StorageException("down", null)).when(imageStorage).put(anyString(), any(), anyString());
+
+		// Act + Assert
+		assertThrows(StorageException.class,
+		      () -> appUserService.updateUserProfileWithUpload("john", new UpdateProfileRequest(null), image));
+		assertNull(john.getProfilePictureKey());
+		verify(appUserRepository, never()).save(any());
+		verifyNoInteractions(imageCleanup);
+	}
+
+	// A rejected file must save nothing: no key on the user, no stored object.
 	// Otherwise the profile would point at an image that isn't there.
 	@Test
 	void updateUserProfileWithUpload_throwsBadRequest_whenImageTypeIsNotAllowed() {
@@ -821,9 +841,9 @@ public class AppUserServiceTest {
 		// Act + Assert
 		assertThrows(BadRequestException.class,
 		      () -> appUserService.updateUserProfileWithUpload("john", new UpdateProfileRequest(null), image));
-		assertFalse(john.isHasProfilePicture());
+		assertNull(john.getProfilePictureKey());
 		verify(appUserRepository, never()).save(any());
-		verifyNoInteractions(profilePictureRepository);
+		verifyNoInteractions(imageStorage, imageCleanup);
 	}
 
 	// An unreadable upload must fail loudly with the IOException kept as the
@@ -847,7 +867,7 @@ public class AppUserServiceTest {
 		assertInstanceOf(IOException.class, e.getCause());
 		assertSame(ioError, e.getCause());
 		verify(appUserRepository, never()).save(any());
-		verifyNoInteractions(imageUploadValidator, profilePictureRepository);
+		verifyNoInteractions(imageUploadValidator, imageStorage, imageCleanup);
 	}
 
 	// A token for a deleted account must give 404, not save a ghost profile.
@@ -860,7 +880,7 @@ public class AppUserServiceTest {
 		assertThrows(NotFoundException.class,
 		      () -> appUserService.updateUserProfileWithUpload("ghost", new UpdateProfileRequest("hi"), null));
 		verify(appUserRepository, never()).save(any());
-		verifyNoInteractions(profilePictureRepository);
+		verifyNoInteractions(imageStorage, imageCleanup);
 	}
 
 	// =================================================================
@@ -918,104 +938,39 @@ public class AppUserServiceTest {
 	}
 
 	// =================================================================
-	// ========================= PROFILE IMAGE =========================
-	// =================================================================
-
-	// The bytes returned must be the stored ones, untouched.
-	@Test
-	void getProfileImageBytes_returnsStoredBytes_whenPictureExists() {
-		// Arrange
-		byte[] bytes = {1, 2, 3};
-		ProfilePicture picture = new ProfilePicture();
-		picture.setImageData(bytes);
-		when(profilePictureRepository.findByAppUserId(7L)).thenReturn(Optional.of(picture));
-
-		// Act
-		byte[] result = appUserService.getProfileImageBytes(7L);
-
-		// Assert
-		assertSame(bytes, result);
-	}
-
-	// No picture must be a 404, not a 200 with an empty body that the browser
-	// would show as a broken image.
-	@Test
-	void getProfileImageBytes_throwsNotFound_whenNoPictureExists() {
-		// Arrange
-		when(profilePictureRepository.findByAppUserId(8L)).thenReturn(Optional.empty());
-
-		// Act + Assert
-		assertThrows(NotFoundException.class, () -> appUserService.getProfileImageBytes(8L));
-	}
-
-	// The stored type becomes the Content-Type header, so the browser renders
-	// the image instead of downloading it.
-	@Test
-	void getProfileImageContentType_returnsStoredType_whenPictureExists() {
-		// Arrange
-		ProfilePicture picture = new ProfilePicture();
-		picture.setImageType("image/png");
-		when(profilePictureRepository.findByAppUserId(7L)).thenReturn(Optional.of(picture));
-
-		// Act
-		String contentType = appUserService.getProfileImageContentType(7L);
-
-		// Assert
-		assertEquals("image/png", contentType);
-	}
-
-	// No picture must still give a usable header value, not null.
-	@Test
-	void getProfileImageContentType_returnsOctetStream_whenNoPictureExists() {
-		// Arrange
-		when(profilePictureRepository.findByAppUserId(8L)).thenReturn(Optional.empty());
-
-		// Act
-		String contentType = appUserService.getProfileImageContentType(8L);
-
-		// Assert
-		assertEquals(MediaType.APPLICATION_OCTET_STREAM_VALUE, contentType);
-	}
-
-	// Old rows may lack a type. Optional.map turns the null into empty, so the
-	// fallback applies here too and the controller never gets a null Content-Type.
-	@Test
-	void getProfileImageContentType_returnsOctetStream_whenPictureHasNoType() {
-		// Arrange
-		ProfilePicture picture = new ProfilePicture(); // imageType never set, so it's null
-		when(profilePictureRepository.findByAppUserId(9L)).thenReturn(Optional.of(picture));
-
-		// Act
-		String contentType = appUserService.getProfileImageContentType(9L);
-
-		// Assert
-		assertEquals(MediaType.APPLICATION_OCTET_STREAM_VALUE, contentType);
-	}
-
-	// =================================================================
 	// ========================== DELETE USER ==========================
 	// =================================================================
 
-	// The right password deletes the account. Notification cleanup comes first: its
-	// subqueries look up the account's posts, comments and replies, which the delete
-	// removes.
+	/*
+	 * The right password deletes the account. The image keys are read first, while
+	 * the posts still exist; notification cleanup comes next, since its subqueries
+	 * look up the account's posts, comments and replies, which the delete removes.
+	 * Every object the account owns (post images and the avatar) goes after commit.
+	 */
 	@Test
-	void deleteUser_deletesUser_whenUserPassesCorrectPassword() {
+	void deleteUser_deletesEveryObjectTheAccountOwns_afterCommit() {
 		// Arrange
 		AppUser john = new AppUser();
 		john.setId(7L);
 		john.setUsername("john");
 		john.setPassword("hashed");
+		john.setProfilePictureKey("avatars/j.png");
 		when(appUserRepository.findByUsername("john")).thenReturn(Optional.of(john));
 		when(encoder.matches("password123", "hashed")).thenReturn(true);
+		when(postRepository.findImageKeysByAppUserId(7L)).thenReturn(List.of("posts/a.png", "posts/b.png"));
 
 		// Act
 		appUserService.deleteUser("john", "password123");
 
 		// Assert
-		InOrder order = inOrder(notificationService, appUserRepository);
+		InOrder order = inOrder(postRepository, notificationService, appUserRepository);
+		order.verify(postRepository).findImageKeysByAppUserId(7L);
 		order.verify(notificationService).deleteAllForAccount(7L);
 		order.verify(appUserRepository).deleteAccountById(7L);
+		@SuppressWarnings("unchecked")
+		ArgumentCaptor<Collection<String>> keys = ArgumentCaptor.forClass(Collection.class);
+		verify(imageCleanup).deleteAllAfterCommit(keys.capture());
+		assertThat(keys.getValue()).containsExactlyInAnyOrder("posts/a.png", "posts/b.png", "avatars/j.png");
 	}
 
 	// A stolen token alone must not be enough to delete the account.
@@ -1032,7 +987,7 @@ public class AppUserServiceTest {
 		assertThrows(ForbiddenException.class, () -> appUserService.deleteUser("john", "wrong-password"));
 
 		verify(appUserRepository, never()).deleteAccountById(any());
-		verifyNoInteractions(notificationService);
+		verifyNoInteractions(notificationService, imageCleanup);
 	}
 
 	// An unknown user must be a 404 before any password work.

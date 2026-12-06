@@ -108,10 +108,7 @@ class SecurityAccessTest extends WebLayerTestBase {
 		alice.setTokenVersion(0);
 
 		// Harmless answers for the public GETs, so each one returns 200 instead of
-		// failing on a null Page or null image bytes. Counts and booleans already
-		// default to 0 / false.
-		when(appUserService.getProfileImageBytes(anyLong())).thenReturn(new byte[]{1, 2, 3});
-		when(appUserService.getProfileImageContentType(anyLong())).thenReturn("image/png");
+		// failing on a null Page. Counts and booleans already default to 0 / false.
 		when(postService.getAllPosts(any(), any())).thenReturn(Page.empty());
 		when(postService.getPostsByUsername(any(), any(), any())).thenReturn(Page.empty());
 		when(commentService.findByPostId(any(), any(), any())).thenReturn(Page.empty());
@@ -142,8 +139,7 @@ class SecurityAccessTest extends WebLayerTestBase {
 
 	/** One row per PUBLIC_GETS pattern, in the same order, with concrete ids. */
 	static Stream<String> publicGets() {
-		return Stream.of("/api/instagram/users/id/1/profile-image/preview",
-		      "/api/instagram/posts",
+		return Stream.of("/api/instagram/posts",
 		      "/api/instagram/posts/get-by-id/1",
 		      "/api/instagram/posts/user/alice001",
 		      "/api/instagram/posts/user/alice001/count",
@@ -161,7 +157,7 @@ class SecurityAccessTest extends WebLayerTestBase {
 	}
 
 	// A logged-out visitor reaches every PUBLIC_GETS pattern. Catches a dropped or
-	// mistyped pattern, which would break every <img src> on public pages. 200, not
+	// mistyped pattern, which would break the logged-out feed and profiles. 200, not
 	// "not 401", so a 500 fails too.
 	@ParameterizedTest
 	@MethodSource("publicGets")
@@ -215,6 +211,15 @@ class SecurityAccessTest extends WebLayerTestBase {
 	void removedPostImageEndpoint_requiresAuthentication() throws Exception {
 		// Act + Assert
 		assertUnauthorizedJson(mockMvc.perform(get("/api/instagram/posts/image/1")), AUTH_REQUIRED);
+	}
+
+	// Avatars too: only signed URLs inside user JSON. Catches the old preview
+	// endpoint's public pattern surviving.
+	@Test
+	void removedProfileImageEndpoint_requiresAuthentication() throws Exception {
+		// Act + Assert
+		assertUnauthorizedJson(mockMvc.perform(get("/api/instagram/users/id/1/profile-image/preview")),
+		      AUTH_REQUIRED);
 	}
 
 	// Once authenticated, the same unknown path reaches MVC and gets the 404 JSON

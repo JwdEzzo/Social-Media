@@ -13,7 +13,6 @@ import com.instragram.project.model.Notification;
 import com.instragram.project.model.Post;
 import com.instragram.project.model.PostLike;
 import com.instragram.project.model.PostSave;
-import com.instragram.project.model.ProfilePicture;
 import com.instragram.project.repository.AppUserRepository;
 import com.instragram.project.repository.CommentLikeRepository;
 import com.instragram.project.repository.CommentReplyLikeRepository;
@@ -25,8 +24,8 @@ import com.instragram.project.repository.NotificationRepository;
 import com.instragram.project.repository.PostLikeRepository;
 import com.instragram.project.repository.PostRepository;
 import com.instragram.project.repository.PostSaveRepository;
-import com.instragram.project.repository.ProfilePictureRepository;
 import com.instragram.project.security.jwt.JwtService;
+import com.instragram.project.storage.ImageKeys;
 import com.instragram.project.storage.ImageStorage;
 import com.instragram.project.support.SharedMinio;
 import com.instragram.project.support.SharedPostgres;
@@ -128,9 +127,6 @@ public abstract class IntegrationTestBase {
 	private PostRepository postRepository;
 
 	@Autowired
-	private ProfilePictureRepository profilePictureRepository;
-
-	@Autowired
 	private CommentRepository commentRepository;
 
 	@Autowired
@@ -217,15 +213,13 @@ public abstract class IntegrationTestBase {
 		return post.getImageKey();
 	}
 
-	/** Stores {@code bytes} as {@code user}'s profile picture. */
-	protected ProfilePicture givenProfilePicture(AppUser user, byte[] bytes, String contentType) {
-		ProfilePicture picture = new ProfilePicture();
-		picture.setAppUser(user);
-		picture.setImageData(bytes);
-		picture.setImageName("avatar");
-		picture.setImageType(contentType);
-		picture.setImageSize((long) bytes.length);
-		return profilePictureRepository.save(picture);
+	/** Stores {@code bytes} in the bucket as {@code user}'s profile picture, saves the key and returns it. */
+	protected String givenProfilePicture(AppUser user, byte[] bytes, String contentType) {
+		String key = ImageKeys.newKey("avatars", contentType);
+		imageStorage.put(key, bytes, contentType);
+		user.setProfilePictureKey(key);
+		appUserRepository.save(user);
+		return key;
 	}
 
 	/** Saves a comment by {@code author} on {@code post}. */

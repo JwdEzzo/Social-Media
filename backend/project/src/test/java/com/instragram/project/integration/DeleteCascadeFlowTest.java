@@ -125,7 +125,7 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 
 	/**
 	 * Deleting alice's account takes everything of hers (posts and their trees, her saves, follows,
-	 * requests, searches, picture, notifications) and leaves other users' content. The service does
+	 * requests, searches, notifications) and leaves other users' content. The service does
 	 * one bulk DELETE, so this is where a missing {@code ON DELETE CASCADE} shows.
 	 */
 	@Test
@@ -171,8 +171,6 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 		            .isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM recent_searches WHERE app_user_id = ?", a)).as("searches")
 		            .isZero(),
-		      () -> assertThat(count("SELECT count(*) FROM profile_pictures WHERE app_user_id = ?", a)).as("picture")
-		            .isZero(),
 		      () -> assertThat(count("SELECT count(*) FROM notification WHERE sender_id = ? OR recipient_id = ?", a, a))
 		            .as("notifications sent or received")
 		            .isZero(),
@@ -186,6 +184,31 @@ class DeleteCascadeFlowTest extends IntegrationTestBase {
 		            "carol's follow")
 		            .isEqualTo(1),
 		      () -> assertThat(notifications(bob, carol, "COMMENT")).as("bob's notification from carol").isEqualTo(1));
+	}
+
+	/**
+	 * Deleting alice's account deletes every object she owns once the delete commits (her post
+	 * images and her avatar) and leaves bob's. Catches keys read after the bulk delete (the posts
+	 * are gone by then, so nothing would be collected) and a forgotten avatar.
+	 */
+	@Test
+	void deletingAnAccount_removesAllItsImageObjects_andKeepsOtherUsers() throws Exception {
+		String alicesFirst = givenPostImage(givenPost(alice, "one"), new byte[]{1}, "image/png");
+		String alicesSecond = givenPostImage(givenPost(alice, "two"), new byte[]{2}, "image/png");
+		String alicesAvatar = givenProfilePicture(alice, new byte[]{3}, "image/png");
+		String bobsImage = givenPostImage(givenPost(bob, "bob's"), new byte[]{4}, "image/png");
+
+		mvc.perform(delete(API + "/users/username/alice001").header(HttpHeaders.AUTHORIZATION, bearer(alice))
+		      .contentType(MediaType.APPLICATION_JSON)
+		      .content("""
+		            {"password": "password123"}
+		            """))
+		      .andExpect(status().isNoContent());
+
+		assertAll(() -> assertThat(storedObjectExists(alicesFirst)).as("alice's first post image").isFalse(),
+		      () -> assertThat(storedObjectExists(alicesSecond)).as("alice's second post image").isFalse(),
+		      () -> assertThat(storedObjectExists(alicesAvatar)).as("alice's avatar").isFalse(),
+		      () -> assertThat(storedObjectExists(bobsImage)).as("bob's post image").isTrue());
 	}
 
 	/**

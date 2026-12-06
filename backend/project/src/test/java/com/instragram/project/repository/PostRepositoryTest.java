@@ -1,5 +1,6 @@
 package com.instragram.project.repository;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.instragram.project.model.AppUser;
@@ -44,6 +45,7 @@ class PostRepositoryTest extends RepositoryTestBase {
 	private AppUser stranger;
 	private AppUser pending;
 	private Map<String, Long> postIds;
+	private Map<String, String> postKeys;
 
 	@BeforeEach
 	void buildCast() {
@@ -57,6 +59,7 @@ class PostRepositoryTest extends RepositoryTestBase {
 		Post other = post(pubOwner, "Lunch");
 		Post priv = post(privOwner, "SUNSET in the hills");
 		postIds = Map.of("pub", pub.getId(), "other", other.getId(), "priv", priv.getId());
+		postKeys = Map.of("pub", pub.getImageKey(), "other", other.getImageKey(), "priv", priv.getImageKey());
 
 		follow(follower, pubOwner);
 		follow(follower, privOwner);
@@ -293,5 +296,17 @@ class PostRepositoryTest extends RepositoryTestBase {
 	})
 	void findPrivateAccountPostsIfFollowing_requiresAFollow(String viewer, String expected) {
 		assertVisible((v, p) -> repository.findPrivateAccountPostsIfFollowing(v, "privowner", p), viewer, expected);
+	}
+
+	// Account delete collects these to remove the objects after commit
+	@Test
+	void findImageKeysByAppUserId_returnsOnlyThatUsersKeys() {
+		assertThat(repository.findImageKeysByAppUserId(pubOwner.getId()))
+		      .containsExactlyInAnyOrder(postKeys.get("pub"), postKeys.get("other"));
+	}
+
+	@Test
+	void findImageKeysByAppUserId_isEmpty_forUserWithoutPosts() {
+		assertThat(repository.findImageKeysByAppUserId(stranger.getId())).isEmpty();
 	}
 }

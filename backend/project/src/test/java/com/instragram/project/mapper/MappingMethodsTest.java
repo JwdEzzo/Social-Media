@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.instragram.project.dto.comment.request.WriteCommentRequest;
@@ -38,21 +39,17 @@ import com.instragram.project.storage.ImageStorage;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * The service tests mock MappingMethods, so this is the only place its real
- * code runs. Tests that reach {@code buildProfilePictureUrl} bind a request,
- * which {@link #clearRequest} unbinds.
+ * code runs. Image URLs come from the mocked ImageStorage, so a URL assert
+ * checks which key was signed.
  */
 @ExtendWith(MockitoExtension.class)
 class MappingMethodsTest {
@@ -71,15 +68,6 @@ class MappingMethodsTest {
 
 	@InjectMocks
 	MappingMethods mappingMethods;
-
-	@AfterEach
-	void clearRequest() {
-		RequestContextHolder.resetRequestAttributes();
-	}
-
-	private static void bindRequest() {
-		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
-	}
 
 	// Every field set to a distinct value, so a converter that copies one field
 	// into another (bio into username, createdAt into updatedAt) fails.
@@ -197,30 +185,30 @@ class MappingMethodsTest {
 	}
 
 	// No picture must give a null URL, which the frontend turns into the default
-	// avatar. A URL here would point at an endpoint that answers 404.
+	// avatar, and must not ask storage to sign a null key.
 	@Test
 	void buildProfilePictureUrl_returnsNull_whenUserHasNoPicture() {
 		// Arrange
-		AppUser john = john(); // hasProfilePicture defaults to false
+		AppUser john = john(); // profilePictureKey defaults to null
 
 		// Act + Assert
 		assertNull(mappingMethods.buildProfilePictureUrl(john));
+		verifyNoInteractions(imageStorage);
 	}
 
-	// The URL must be absolute and carry the user's id. A relative URL would
-	// resolve against the frontend's origin, not the API's.
+	// The URL is storage's signed URL for the user's own key.
 	@Test
-	void buildProfilePictureUrl_pointsAtPreviewEndpoint_whenUserHasPicture() {
+	void buildProfilePictureUrl_signsTheKey_whenUserHasPicture() {
 		// Arrange
-		bindRequest();
 		AppUser john = john();
-		john.setHasProfilePicture(true);
+		john.setProfilePictureKey("avatars/j.png");
+		when(imageStorage.presignedGetUrl("avatars/j.png")).thenReturn("http://signed/avatars/j.png");
 
 		// Act
 		String url = mappingMethods.buildProfilePictureUrl(john);
 
 		// Assert
-		assertEquals("http://localhost/api/instagram/users/id/1/profile-image/preview", url);
+		assertEquals("http://signed/avatars/j.png", url);
 	}
 
 	// A request card shows both people. Only bob has a picture, so a converter
@@ -228,14 +216,14 @@ class MappingMethodsTest {
 	@Test
 	void convertFollowRequestToResponse_copiesBothSidesAndStatus() {
 		// Arrange
-		bindRequest();
 		AppUser ali = new AppUser();
 		ali.setId(1L);
 		ali.setUsername("ali");
 		AppUser bob = new AppUser();
 		bob.setId(2L);
 		bob.setUsername("bob");
-		bob.setHasProfilePicture(true);
+		bob.setProfilePictureKey("avatars/b.png");
+		when(imageStorage.presignedGetUrl("avatars/b.png")).thenReturn("http://signed/avatars/b.png");
 		FollowRequest request = new FollowRequest();
 		request.setId(5L);
 		request.setRequester(ali);
@@ -251,19 +239,18 @@ class MappingMethodsTest {
 		assertEquals("ali", response.getRequesterUsername());
 		assertNull(response.getRequesterProfilePictureUrl());
 		assertEquals("bob", response.getTargetUsername());
-		assertEquals("http://localhost/api/instagram/users/id/2/profile-image/preview",
-		      response.getTargetProfilePictureUrl());
+		assertEquals("http://signed/avatars/b.png", response.getTargetProfilePictureUrl());
 		assertEquals("PENDING", response.getStatus());
 		assertEquals(CREATED, response.getCreatedAt());
 	}
 
-	// The image URL is the signed URL of the post's own key, read from the post
-	// row (no extra query).
+	// Both URLs are signed URLs of keys read from the rows (no extra query), the
+	// post's own key for the image and the author's for the avatar.
 	@Test
 	void convertPostEntityToGetPostResponse_copiesFieldsAndBuildsImageUrl() {
 		// Arrange
-		bindRequest();
 		AppUser john = john();
+		john.setProfilePictureKey("avatars/j.png");
 		Post post = new Post();
 		post.setId(10L);
 		post.setAppUser(john);
@@ -272,6 +259,7 @@ class MappingMethodsTest {
 		post.setCreatedAt(CREATED);
 		post.setUpdatedAt(UPDATED);
 		when(imageStorage.presignedGetUrl("posts/k.png")).thenReturn("http://signed/posts/k.png");
+		when(imageStorage.presignedGetUrl("avatars/j.png")).thenReturn("http://signed/avatars/j.png");
 
 		// Act
 		GetPostResponse response = mappingMethods.convertPostEntityToGetPostResponse(post);
@@ -280,7 +268,7 @@ class MappingMethodsTest {
 		assertEquals(10L, response.getId());
 		assertEquals("john", response.getUsername());
 		assertEquals("http://signed/posts/k.png", response.getImageUrl());
-		assertNull(response.getProfilePictureUrl());
+		assertEquals("http://signed/avatars/j.png", response.getProfilePictureUrl());
 		assertEquals("at the beach", response.getDescription());
 		assertEquals(CREATED, response.getCreatedAt());
 		assertEquals(UPDATED, response.getUpdatedAt());
@@ -291,16 +279,15 @@ class MappingMethodsTest {
 	@Test
 	void convertAppUserEntityToGetUserResponse_includesPictureUrl_whenUserHasPicture() {
 		// Arrange
-		bindRequest();
 		AppUser john = john();
-		john.setHasProfilePicture(true);
+		john.setProfilePictureKey("avatars/j.png");
+		when(imageStorage.presignedGetUrl("avatars/j.png")).thenReturn("http://signed/avatars/j.png");
 
 		// Act
 		GetUserResponse response = mappingMethods.convertAppUserEntityToGetUserResponse(john);
 
 		// Assert
-		assertEquals("http://localhost/api/instagram/users/id/1/profile-image/preview",
-		      response.getProfilePictureUrl());
+		assertEquals("http://signed/avatars/j.png", response.getProfilePictureUrl());
 	}
 
 	// The post comes from the repository by the request's postId, and the author

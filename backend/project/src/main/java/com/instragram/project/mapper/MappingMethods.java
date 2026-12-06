@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Component
 public class MappingMethods {
@@ -81,13 +80,8 @@ public class MappingMethods {
 
 	// null when the user has no profile picture
 	public String buildProfilePictureUrl(AppUser appUser) {
-		if (!appUser.isHasProfilePicture()) {
-			return null;
-		}
-		return ServletUriComponentsBuilder.fromCurrentContextPath()
-		      .path("/api/instagram/users/id/{userId}/profile-image/preview")
-		      .buildAndExpand(appUser.getId())
-		      .toUriString();
+		String key = appUser.getProfilePictureKey();
+		return key == null ? null : imageStorage.presignedGetUrl(key);
 	}
 
 	public GetUserResponse convertAppUserEntityToGetUserResponse(AppUser appUser) {

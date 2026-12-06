@@ -2,7 +2,6 @@ package com.instragram.project.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -121,27 +120,29 @@ class UploadFlowTest extends IntegrationTestBase {
 	}
 
 	/**
-	 * Uploading then replacing a profile picture serves the new bytes, keeps one row and sets the
-	 * account's flag (without it the frontend shows the default avatar).
+	 * Uploading then replacing a profile picture swaps the account's key, deletes the old object
+	 * once the swap commits, and the signed {@code profilePictureUrl} serves the new bytes. Catches
+	 * an overwrite in place, an orphaned old object, and a URL that doesn't load.
 	 */
 	@Test
-	void profilePicture_uploadThenReplace_keepsOneRow_andThePreviewServesTheNewOne() throws Exception {
+	void profilePicture_uploadThenReplace_deletesTheOldObject_andServesTheNewOne() throws Exception {
 		// step: first picture
 		updateProfilePicture(alice, file("profileImage", "me.png", image("png"))).andExpect(status().isNoContent());
-		mvc.perform(getAs(null, API + "/users/id/" + alice.getId() + "/profile-image/preview"))
-		      .andExpect(content().contentType("image/png"));
+		String oldKey = avatarKeyOf(alice);
+		assertThat(oldKey).startsWith("avatars/").endsWith(".png");
+		assertThat(fetch(avatarUrlOf(alice)).headers().firstValue("Content-Type")).hasValue("image/png");
 
 		// step: replace it
 		byte[] gif = image("gif");
 		updateProfilePicture(alice, file("profileImage", "me.gif", gif)).andExpect(status().isNoContent());
 
-		mvc.perform(getAs(null, API + "/users/id/" + alice.getId() + "/profile-image/preview"))
-		      .andExpect(status().isOk())
-		      .andExpect(content().contentType("image/gif"))
-		      .andExpect(content().bytes(gif));
-		assertThat(count("SELECT count(*) FROM profile_pictures WHERE app_user_id = ?", alice.getId())).isEqualTo(1);
-		assertThat(jdbc.queryForObject("SELECT has_profile_picture FROM app_users WHERE id = ?", Boolean.class,
-		      alice.getId())).isTrue();
+		String newKey = avatarKeyOf(alice);
+		assertThat(newKey).isNotEqualTo(oldKey).endsWith(".gif");
+		assertThat(storedObjectExists(oldKey)).isFalse();
+		HttpResponse<byte[]> served = fetch(avatarUrlOf(alice));
+		assertThat(served.statusCode()).isEqualTo(200);
+		assertThat(served.headers().firstValue("Content-Type")).hasValue("image/gif");
+		assertThat(served.body()).isEqualTo(gif);
 	}
 
 	private ResultActions createPost(AppUser owner, String description, MockMultipartFile image) throws Exception {
@@ -182,6 +183,22 @@ class UploadFlowTest extends IntegrationTestBase {
 		      .getResponse()
 		      .getContentAsString();
 		return JsonPath.read(body, "$.imageUrl");
+	}
+
+	/** {@code user}'s own {@code profilePictureUrl}, from {@code GET /users/me}. */
+	private String avatarUrlOf(AppUser user) throws Exception {
+		String body = mvc.perform(getAs(user, API + "/users/me"))
+		      .andExpect(status().isOk())
+		      .andReturn()
+		      .getResponse()
+		      .getContentAsString();
+		return JsonPath.read(body, "$.profilePictureUrl");
+	}
+
+	/** The avatar's object key stored on the user row. */
+	private String avatarKeyOf(AppUser user) {
+		return jdbc.queryForObject("SELECT profile_picture_key FROM app_users WHERE id = ?", String.class,
+		      user.getId());
 	}
 
 	/** The object key stored on the post row. */

@@ -55,13 +55,12 @@ public class SecurityConfig {
 	}
 
 	/**
-	 * GETs open to logged-out visitors. Post images are not here: they come as
-	 * signed storage URLs inside responses that already passed the visibility
-	 * check. The avatar preview is ({@code <img src>} sends no token). Everything else needs a JWT, so a new endpoint stays closed until it
+	 * GETs open to logged-out visitors. Images are not here: post pictures and
+	 * avatars come as signed storage URLs inside responses that already passed the
+	 * visibility check. Everything else needs a JWT, so a new endpoint stays closed until it
 	 * is listed here. {@code @PreAuthorize} on a listed path still applies.
 	 */
 	private static final String[] PUBLIC_GETS = {
-	      "/api/instagram/users/id/*/profile-image/preview",
 	      "/api/instagram/posts",
 	      "/api/instagram/posts/get-by-id/*",
 	      "/api/instagram/posts/user/*",
