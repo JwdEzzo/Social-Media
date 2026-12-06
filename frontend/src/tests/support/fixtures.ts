@@ -54,13 +54,15 @@ export function aCurrentUser(overrides: Partial<GetCurrentUserResponse> = {}) {
 
 // Backend: PostControllerTest (id, username, imageUrl, description, and that
 // imageData is absent); fields match
-// dto/post/response/GetPostResponse.java.
+// dto/post/response/GetPostResponse.java. imageUrl is shaped like the backend's
+// presigned storage URL (bucket host, object key, signature query).
 export function aPost(overrides: Partial<GetPostResponse> = {}) {
   return {
     id: 1,
     username: "alice001",
     profilePictureUrl: null,
-    imageUrl: "/api/instagram/posts/image/1",
+    imageUrl:
+      "http://localhost:9000/instagram/posts/3f1c2a4e-0000-4000-8000-000000000001.png?X-Amz-Signature=test",
     description: "A post",
     createdAt: "2026-11-01T10:00:00",
     updatedAt: "2026-11-01T10:00:00",
